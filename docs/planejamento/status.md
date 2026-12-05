@@ -16,8 +16,8 @@ Ao entregar cada pacote, adicionar uma linha com ID, estado (`planejado`, `em an
 
 | Pacote | Estado | Commit | Testes em Docker | Integrações pendentes | Revisão Codex |
 | --- | --- | --- | --- | --- | --- |
-| PK-01 | em revisão | `ffc59b1` (branch `pk-01-fundacao`) | CI `infra/scripts/ci.sh` aprovada: 68/68 backend, 36/36 frontend, 40/40 E2E, 0 vulnerabilidades e 0 segredos | M04 (PK-03), M25 (PK-03), M24 (PK-12), SMTP (D05) e módulos donos de arquivos | pendente |
-| PK-02 | em revisão | `9af9d5d` (branch `pk-02-site`, inclui PK-01) | Vitest 51/51; E2E sobre o build 148/148 (4 ignorados sem credenciais); E2E na pilha dev 112/112 (40 de build ignorados); Lighthouse mobile mediana LCP 2,10 s (/) e 1,95 s (/demonstracao), CLS ≤ 0,008 | `og:image` sem arte aprovada; SBOM e avisos .NET no PK-14; revisão manual com leitor de tela | pendente |
+| PK-01 | em revisão | `ffc59b1` (integrado à `main` em `42ecc23`) | CI `infra/scripts/ci.sh` aprovada: 68/68 backend, 36/36 frontend, 40/40 E2E, 0 vulnerabilidades e 0 segredos | M04 (PK-03), M25 (PK-03), M24 (PK-12), SMTP (D05) e módulos donos de arquivos | pendente |
+| PK-02 | em revisão | `9af9d5d` (integrado à `main` em `42ecc23`; índigo em `3ee93a2`) | Vitest 51/51; E2E sobre o build 148/148 (4 ignorados sem credenciais); E2E na pilha dev 112/112 (40 de build ignorados); Lighthouse mobile mediana LCP 2,10 s (/) e 1,95 s (/demonstracao), CLS ≤ 0,008 | `og:image` sem arte aprovada; SBOM e avisos .NET no PK-14; revisão manual com leitor de tela | pendente |
 
 ### PK-01 — evidências
 
@@ -83,3 +83,7 @@ Iniciado por autorização expressa do proprietário antes da aprovação do PK-
 - **Licenças:** AGPL-3.0 publicada no site, com as licenças OFL das fontes e `terceiros.txt` gerado das dependências de runtime.
 - **Rodapé:** traz a versão publicada e o link do código correspondente, configuráveis por build args.
 - Conteúdo, domínio e contatos são provisórios; ver D11.
+
+## Integração e execução autônoma (2026-12-05)
+
+Por decisão do proprietário, PK-01 e PK-02 foram integrados à `main` (`42ecc23`) antes da revisão do Codex, e as branches de trabalho foram encerradas. O proprietário também autorizou a implementação autônoma de PK-03 a PK-12 sem aguardar aprovação entre pacotes; PK-13 e PK-14 concentram a validação conjunta. A revisão independente do Codex continua aplicável a cada pacote registrado aqui.
