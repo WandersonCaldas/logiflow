@@ -148,6 +148,14 @@ public sealed class PrivacyTests(TestEnvironment env)
         await again.SignInAsync(pp1.Email, membershipId: pp1.Membership, mfaCode: pp1.RecoveryCodes.Dequeue());
         await again.ActAsync(id, "approve").AssertStatusAsync(HttpStatusCode.UnprocessableEntity, "REGRA_VIOLADA");
 
+        var dual = Guid.NewGuid().ToString();
+        var denied = await again.SendCorrelatedAsync(HttpMethod.Post, $"{Cases}/{id}/acoes",
+            new { action = "approve", reason = "Tentativa fictícia" }, dual,
+            ifMatch: $"\"v{(long)(await again.GetJsonAsync($"{Cases}/{id}"))["version"]!}\"");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, denied.StatusCode);
+        // A recusa é desfeita com o comando, mas fica na trilha restrita de segurança (sem dados do titular).
+        Assert.True(await env.DbAsync(db => db.SecurityEvents.AnyAsync(e => e.EventType == "privacy-dual-control" && e.CorrelationId == dual)));
+
         var approved = await pp2.Api.ActOkAsync(id, "approve");
         Assert.Equal("approved", (string?)approved["status"]);
 

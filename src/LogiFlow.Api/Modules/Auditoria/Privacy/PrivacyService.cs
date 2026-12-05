@@ -51,8 +51,17 @@ public static class PrivacyRules
 /// </summary>
 public sealed class PrivacyService(
     AppDbContext db, RequestContext rc, AuditWriter audit, Idempotency idempotency, PrivacyProtector protector,
-    IEnumerable<IPersonalDataSource> sources, JobService jobs, TimeProvider clock)
+    IEnumerable<IPersonalDataSource> sources, JobService jobs, SecurityEventWriter security, TimeProvider clock)
 {
+    /// <summary>Recusa relevante (NT-07): o comando é desfeito, mas a tentativa fica na trilha restrita de segurança.</summary>
+    private async Task<Exception> DeniedAsync(string eventType, string outcome, string detail)
+    {
+        await security.WriteAsync(eventType, outcome, null, rc.CorrelationId);
+        return Errors.Rule(detail);
+    }
+
+    private const string DualControl = "A anonimização exige aprovação por outra pessoa, diferente de quem propôs.";
+
     private static readonly Dictionary<string, Expression<Func<PrivacyCase, object>>> Sort = new()
     {
         ["createdAt"] = c => c.CreatedAt, ["receivedAt"] = c => c.ReceivedAt, ["dueDate"] = c => c.DueDate,
@@ -207,7 +216,7 @@ public sealed class PrivacyService(
             case "approve":
                 // Dupla validação para descarte irreversível: identidade de conta, inclusive entre vínculos/papéis.
                 if (PrivacyRules.IsIrreversible(c.CaseType) && c.ProposerAccountId == account)
-                    throw Errors.Rule("A anonimização exige aprovação por outra pessoa, diferente de quem propôs.");
+                    throw await DeniedAsync("privacy-dual-control", "denied", DualControl);
                 c.ApproverId = me;
                 c.ApproverAccountId = account;
                 break;
@@ -263,9 +272,10 @@ public sealed class PrivacyService(
         if (PrivacyRules.IsIrreversible(c.CaseType))
         {
             if (c.ProposerAccountId == c.ApproverAccountId)
-                throw Errors.Rule("A anonimização exige aprovação por outra pessoa, diferente de quem propôs.");
+                throw await DeniedAsync("privacy-dual-control", "denied", DualControl);
             if (c.LegalHold || await HeldAsync(c, ct))
-                throw Errors.Rule("Retenção legal ativa impede a eliminação. Restrinja o acesso (bloqueio) e documente.");
+                throw await DeniedAsync("privacy-legal-hold", "blocked",
+                    "Retenção legal ativa impede a eliminação. Restrinja o acesso (bloqueio) e documente.");
         }
 
         var subject = new PrivacySubject(c.TenantId, c.ClientId, c.Id, protector.Unprotect(c.SubjectRef));
