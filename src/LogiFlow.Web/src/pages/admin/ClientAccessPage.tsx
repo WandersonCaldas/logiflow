@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminAccessApi } from '../../api/endpoints';
+import { clientsApi } from '../../api/cadastros';
 import type { Delivery, InvitationView } from '../../api/types';
 import { useAuth, usePermissions } from '../../auth/session';
 import { Button } from '../../components/Button';
@@ -36,9 +37,10 @@ export function ClientAccessPage() {
   const [target, setTarget] = useState<InvitationView>();
   const errors = useFormErrors('acesso-cliente', ['email']);
 
-  // Cadastro de clientes é do M04 (PK-03); sem ele, a tela identifica o cliente pelo código.
-  const client = useQuery({ queryKey: ['admin', 'clients', id], queryFn: () => adminAccessApi.getClient(id), enabled: perms.has('clientes.read'), retry: false });
-  const clientName = client.data?.name ?? `Cliente ${id.slice(0, 8)}`;
+  // Cadastro de clientes do M04 (PK-03, EP-04-02); sem leitura de clientes, a tela identifica o cliente pelo id.
+  const client = useQuery({ queryKey: ['admin', 'clients', 'detail', id], queryFn: () => clientsApi.get(id), enabled: perms.has('clientes.read'), retry: false });
+  const clientName = client.data ? `${client.data.code} · ${client.data.name}` : `Cliente ${id.slice(0, 8)}`;
+  const portalBlocked = client.data ? !client.data.portalEnabled || !client.data.active : false;
 
   const query = useQuery({
     queryKey: ['admin', 'client-invites', id, list.page, list.pageSize],
@@ -95,16 +97,21 @@ export function ClientAccessPage() {
     <div className="lf-page">
       <PageHeader
         title="Acesso inicial do cliente"
-        crumbs={[{ label: 'Cadastros' }, { label: 'Clientes' }, { label: clientName }, { label: 'Acesso' }]}
+        crumbs={[{ label: 'Cadastros' }, { label: 'Clientes', to: '/admin/cadastros/clientes' }, { label: clientName }, { label: 'Acesso' }]}
         description={`${auth.context?.tenantName ?? ''} · ${clientName}`}
         actions={
-          !pending ? (
+          !pending && !portalBlocked ? (
             <Button variant="primary" onClick={() => setIssuing(true)}>
               {query.data && query.data.total > 0 ? 'Emitir novo convite' : 'Emitir convite'}
             </Button>
           ) : null
         }
       />
+      {portalBlocked ? (
+        <Alert tone="warning" title={client.data?.active ? 'Portal do cliente desabilitado.' : 'Cliente inativo.'}>
+          Habilite o portal em um cliente ativo no cadastro de clientes para emitir o convite do administrador inicial.
+        </Alert>
+      ) : null}
       {accepted ? (
         <Alert tone="success" title="Administrador inicial ativo.">
           {accepted.email} aceitou o convite. Convites seguintes são geridos pelo administrador do cliente.

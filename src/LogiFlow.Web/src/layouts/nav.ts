@@ -53,6 +53,39 @@ export const clientNav: NavGroup[] = [
   },
 ];
 
+// ---- PK-03 · Cadastros (M04/M05/M06) e Configurações (M25/M20) ----
+adminNav.splice(1, 0, {
+  id: 'cadastros',
+  label: 'Cadastros',
+  items: [
+    { label: 'Clientes', to: '/admin/cadastros/clientes', icon: 'briefcase', any: ['clientes.read'], searchable: true },
+    { label: 'Destinatários', to: '/admin/cadastros/destinatarios', icon: 'mail', any: ['clientes.read-recipients'] },
+    { label: 'Entregadores', to: '/admin/cadastros/entregadores', icon: 'account', any: ['frota.read'], searchable: true },
+    { label: 'Veículos', to: '/admin/cadastros/veiculos', icon: 'swap', any: ['frota.read-vehicles'], searchable: true },
+    { label: 'Disponibilidade', to: '/admin/cadastros/disponibilidade', icon: 'clock', any: ['frota.read-availability'] },
+    { label: 'Áreas', to: '/admin/cadastros/areas', icon: 'globe', any: ['servicos.read-areas'], searchable: true },
+    { label: 'Serviços', to: '/admin/cadastros/servicos', icon: 'file', any: ['servicos.read'], searchable: true },
+  ],
+});
+adminNav
+  .find((g) => g.id === 'administracao')
+  ?.items.push({
+    label: 'Configurações',
+    to: '/admin/configuracoes',
+    icon: 'panel',
+    any: ['configuracoes.read', 'configuracoes.read-calendar', 'configuracoes.read-reasons', 'indicadores.read-policy'],
+    match: '/admin/configuracoes',
+  });
+clientNav.splice(1, 0, {
+  id: 'cadastros',
+  label: 'Cadastros',
+  items: [
+    { label: 'Destinatários', to: '/cliente/destinatarios', icon: 'mail', any: ['clientes.read-book'], searchable: true },
+    { label: 'Cobertura', to: '/cliente/cobertura', icon: 'globe', any: ['servicos.check-client'] },
+  ],
+});
+// ---- fim PK-03 ----
+
 export interface HeaderLinks {
   notifications: { to: string; cap: string };
   jobs: { to: string; cap: string };

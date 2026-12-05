@@ -22,6 +22,23 @@ import { NotificationsPage } from './pages/shared/NotificationsPage';
 import { JobsPage } from './pages/shared/JobsPage';
 import { TeamInvitationsPage, TeamPage } from './pages/client/TeamPage';
 
+// ---- PK-03 · imports ----
+import { ClientsPage } from './pages/admin/cadastros/ClientsPage';
+import { RecipientsPage } from './pages/admin/cadastros/RecipientsPage';
+import { CouriersPage } from './pages/admin/cadastros/CouriersPage';
+import { AvailabilityPage } from './pages/admin/cadastros/AvailabilityPage';
+import { VehiclesPage } from './pages/admin/cadastros/VehiclesPage';
+import { AreasPage } from './pages/admin/cadastros/AreasPage';
+import { ServicesPage } from './pages/admin/cadastros/ServicesPage';
+import { firstConfigPath } from './pages/admin/cadastros/shared';
+import { SettingsPage } from './pages/admin/config/SettingsPage';
+import { CalendarsPage } from './pages/admin/config/CalendarsPage';
+import { ReasonsPage } from './pages/admin/config/ReasonsPage';
+import { SlaPoliciesPage } from './pages/admin/config/SlaPoliciesPage';
+import { BookPage } from './pages/client/BookPage';
+import { CoveragePage } from './pages/client/CoveragePage';
+// ---- fim PK-03 ----
+
 function Root() {
   useSessionLifecycle();
   return <Outlet />;
@@ -67,6 +84,19 @@ export const routes: RouteObject[] = [
           { path: 'notificacoes', element: guard(['notificacoes.read'], <NotificationsPage portal="admin" />) },
           { path: 'processamentos', element: guard(['notificacoes.read-jobs'], <JobsPage portal="admin" />) },
           { path: 'arquivos/:id', element: guard(['notificacoes.read-file'], <FilePage />) },
+          // ---- PK-03 · Cadastros e Configurações ----
+          { path: 'cadastros/clientes', element: guard(['clientes.read'], <ClientsPage />) },
+          { path: 'cadastros/destinatarios', element: guard(['clientes.read-recipients'], <RecipientsPage />) },
+          { path: 'cadastros/entregadores', element: guard(['frota.read'], <CouriersPage />) },
+          { path: 'cadastros/disponibilidade', element: guard(['frota.read-availability'], <AvailabilityPage />) },
+          { path: 'cadastros/veiculos', element: guard(['frota.read-vehicles'], <VehiclesPage />) },
+          { path: 'cadastros/areas', element: guard(['servicos.read-areas'], <AreasPage />) },
+          { path: 'cadastros/servicos', element: guard(['servicos.read'], <ServicesPage />) },
+          { path: 'configuracoes', element: guard(['configuracoes.read', 'configuracoes.read-calendar', 'configuracoes.read-reasons', 'indicadores.read-policy'], <ConfigIndex />) },
+          { path: 'configuracoes/calendarios', element: guard(['configuracoes.read-calendar'], <CalendarsPage />) },
+          { path: 'configuracoes/motivos', element: guard(['configuracoes.read-reasons'], <ReasonsPage />) },
+          { path: 'configuracoes/prazos', element: guard(['indicadores.read-policy'], <SlaPoliciesPage />) },
+          // ---- fim PK-03 ----
           { path: '*', element: <NotFoundPage backTo="/admin" backLabel="Voltar ao painel" /> },
         ],
       },
@@ -83,6 +113,10 @@ export const routes: RouteObject[] = [
           { path: 'equipe/convites', element: guard(['acesso.invite-team'], <TeamInvitationsPage />) },
           { path: 'notificacoes', element: guard(['notificacoes.read-client'], <NotificationsPage portal="client" />) },
           { path: 'processamentos', element: guard(['notificacoes.read-client-jobs'], <JobsPage portal="client" />) },
+          // ---- PK-03 · Cadastros do cliente ----
+          { path: 'destinatarios', element: guard(['clientes.read-book'], <BookPage />) },
+          { path: 'cobertura', element: guard(['servicos.check-client'], <CoveragePage />) },
+          // ---- fim PK-03 ----
           { path: '*', element: <NotFoundPage backTo="/cliente" backLabel="Voltar ao painel" /> },
         ],
       },
@@ -94,6 +128,13 @@ function UsersOrRoles() {
   const p = usePermissions();
   return <Navigate to={p.has('acesso.read') ? '/admin/acessos/usuarios' : '/admin/acessos/perfis'} replace />;
 }
+
+// ---- PK-03 · Configurações: primeira aba visível ----
+function ConfigIndex() {
+  const p = usePermissions();
+  return p.has('configuracoes.read') ? <SettingsPage /> : <Navigate to={firstConfigPath(p.has)} replace />;
+}
+// ---- fim PK-03 ----
 
 export function createRouter() {
   return createBrowserRouter(routes);

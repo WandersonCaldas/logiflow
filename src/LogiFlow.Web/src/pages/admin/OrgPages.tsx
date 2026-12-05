@@ -186,7 +186,8 @@ const BRANCH_LABELS = { code: 'Código', name: 'Nome', timezone: 'Fuso horário'
 function useCalendarOptions(branches: BranchView[] | undefined): Option[] {
   const perms = usePermissions();
   const cal = useQuery({ queryKey: ['admin', 'calendars', 'options'], queryFn: orgApi.listCalendars, enabled: perms.has('configuracoes.read-calendar'), retry: false, staleTime: 300_000 });
-  if (cal.data?.items.length) return cal.data.items.map((c) => ({ value: c.id, label: `${c.name} (${c.code})` }));
+  // PK-03: versões substituídas de calendário não são oferecidas.
+  if (cal.data?.items.length) return cal.data.items.filter((c) => (c as { status?: string }).status !== 'superseded').map((c) => ({ value: c.id, label: `${c.name} (${c.code})` }));
   // Sem leitura de calendários (M25), oferecer os calendários já usados pelas filiais visíveis.
   const seen = new Map<string, string>();
   for (const b of branches ?? []) if (!seen.has(b.calendarId)) seen.set(b.calendarId, `Calendário da filial ${b.code}`);
