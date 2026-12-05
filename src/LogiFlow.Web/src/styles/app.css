@@ -1156,7 +1156,12 @@ code,
 }
 
 /* Tabela */
+/*
+ * position: relative ancora os rótulos visualmente ocultos das ações de linha na região rolável da tabela, e não na
+ * página: evita rolagem horizontal do documento quando a tabela é mais larga que a tela.
+ */
 .lf-table-wrap {
+  position: relative;
   overflow-x: auto;
   background: var(--lf-surface);
   border: 1px solid var(--lf-border);
@@ -3285,6 +3290,18 @@ code,
 /* Resumo de erros com vários campos: alvos de link com 24 px (WCAG 2.2 · 2.5.8). */
 .lf-alert li a {
   display: inline-block;
-  min-height: 24px;
-  line-height: 24px;
+  min-height: var(--lf-target-min);
+  line-height: var(--lf-target-min);
+}
+
+/* PK-05 · com mais grupos, o menu lateral passa da altura da janela: a rolagem fica na navegação para que o rodapé
+   fixo ("Recolher menu") não cubra os últimos itens (tamanho de alvo, WCAG 2.5.8). */
+.lf-sidebar {
+  overflow-y: hidden;
+}
+
+.lf-sidebar .lf-nav {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-color: rgb(255 255 255 / 25%) transparent;
 }

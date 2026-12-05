@@ -321,7 +321,7 @@ export function AvailabilityPage() {
   const editingSlot = editing && editing !== 'novo' ? items.find((a) => a.id === editing) : undefined;
   const ready = !branches.isPending || !perms.has('organizacao.read-branches');
   return (
-    <div className="lf-page lf-cadastros">
+    <div className="lf-page">
       <PageHeader
         title="Disponibilidade"
         crumbs={[{ label: 'Cadastros' }, { label: 'Disponibilidade' }]}

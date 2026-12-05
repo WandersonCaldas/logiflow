@@ -235,7 +235,7 @@ export function AreasPage() {
     </Button>
   ) : null;
   return (
-    <div className="lf-page lf-cadastros">
+    <div className="lf-page">
       <PageHeader
         title="Áreas de cobertura"
         crumbs={[{ label: 'Cadastros' }, { label: 'Áreas' }]}

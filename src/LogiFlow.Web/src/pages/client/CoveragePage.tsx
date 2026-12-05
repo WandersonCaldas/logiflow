@@ -25,7 +25,7 @@ export function CoveragePage() {
     enabled: perms.has('servicos.read-client') || perms.has('servicos.check-client'),
   });
   return (
-    <div className="lf-page lf-cadastros">
+    <div className="lf-page">
       <PageHeader title="Cobertura" crumbs={[{ label: 'Cobertura' }]} description="Verifique se um endereço é atendido e se o pedido cabe no serviço antes de solicitar." />
       <section className="lf-panel" aria-labelledby="cobertura-consulta">
         <h2 id="cobertura-consulta" className="lf-section-title">

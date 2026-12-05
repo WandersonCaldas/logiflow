@@ -151,7 +151,7 @@ export function RecipientsPage() {
   const client = clients.data?.find((c) => c.id === clientId);
   const clientLabel = client ? `${client.code} · ${client.name}` : undefined;
   return (
-    <div className="lf-page lf-cadastros">
+    <div className="lf-page">
       <PageHeader
         title="Destinatários"
         crumbs={[{ label: 'Cadastros' }, { label: 'Destinatários' }]}
@@ -189,7 +189,7 @@ export function BookPage() {
   const canManage = perms.has('clientes.manage-book');
   const [, setEditing] = useEditParam();
   return (
-    <div className="lf-page lf-cadastros">
+    <div className="lf-page">
       <PageHeader
         title="Destinatários"
         crumbs={[{ label: 'Cadastros' }, { label: 'Destinatários' }]}

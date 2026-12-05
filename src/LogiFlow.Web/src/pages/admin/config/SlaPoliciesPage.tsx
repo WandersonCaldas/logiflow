@@ -214,7 +214,7 @@ export function SlaPoliciesPage() {
     </Button>
   ) : null;
   return (
-    <div className="lf-page lf-cadastros">
+    <div className="lf-page">
       <PageHeader
         title="Prazos de SLA"
         crumbs={[{ label: 'Configurações', to: '/admin/configuracoes' }, { label: 'Prazos de SLA' }]}

@@ -329,7 +329,7 @@ export function CalendarsPage() {
     </Button>
   ) : null;
   return (
-    <div className="lf-page lf-cadastros">
+    <div className="lf-page">
       <PageHeader title="Calendários" crumbs={[{ label: 'Configurações', to: '/admin/configuracoes' }, { label: 'Calendários' }]} count={query.data?.total} actions={newButton} />
       <ConfigTabs />
       <ListBody

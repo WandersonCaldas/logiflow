@@ -291,7 +291,7 @@ export function ClientsPage() {
 
   const formClient = inList ?? detail.data;
   return (
-    <div className="lf-page lf-cadastros">
+    <div className="lf-page">
       <PageHeader
         title="Clientes"
         crumbs={[{ label: 'Cadastros' }, { label: 'Clientes' }]}
