@@ -260,6 +260,60 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
   SELECT f.id, f.tenant_id FROM io.file_asset f WHERE f.state = 'quarantined'
   ORDER BY f.created_at LIMIT p_limit $$;
 
+-- M23 · leasing com relógio da aplicação (p_now, relógio injetável) e recuperação de lease vencida.
+CREATE OR REPLACE FUNCTION sys.fn_lease_jobs(p_limit int, p_lease_seconds int, p_now timestamptz)
+RETURNS TABLE (id uuid, tenant_id uuid)
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  UPDATE sys.job j SET lease_until = p_now + make_interval(secs => p_lease_seconds),
+                       status = 'running', attempts = j.attempts + 1
+  WHERE j.id IN (SELECT x.id FROM sys.job x
+                 WHERE (x.status = 'queued' AND x.available_at <= p_now)
+                    OR (x.status = 'running' AND x.lease_until < p_now)
+                 ORDER BY x.available_at LIMIT p_limit FOR UPDATE SKIP LOCKED)
+  RETURNING j.id, j.tenant_id $$;
+
+CREATE OR REPLACE FUNCTION sys.fn_lease_outbox(p_limit int, p_lease_seconds int, p_now timestamptz)
+RETURNS TABLE (id uuid, tenant_id uuid)
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  UPDATE sys.outbox o SET lease_until = p_now + make_interval(secs => p_lease_seconds), state = 'processing'
+  WHERE o.id IN (SELECT x.id FROM sys.outbox x
+                 WHERE (x.state = 'pending' AND x.available_at <= p_now)
+                    OR (x.state = 'processing' AND x.lease_until < p_now)
+                 ORDER BY x.available_at LIMIT p_limit FOR UPDATE SKIP LOCKED)
+  RETURNING o.id, o.tenant_id $$;
+
+-- Entregas externas: lease em retry_at. Lease 'sending' vencida é devolvida com recovered = true (confirmação
+-- ambígua: o chamador marca como indeterminada e não reenvia).
+CREATE OR REPLACE FUNCTION sys.fn_lease_deliveries(p_limit int, p_lease_seconds int, p_now timestamptz)
+RETURNS TABLE (id uuid, tenant_id uuid, recovered boolean)
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  WITH picked AS (
+    SELECT x.id, x.state = 'sending' AS recovered FROM sys.notification_delivery x
+    WHERE x.state IN ('pending', 'retry', 'sending') AND (x.retry_at IS NULL OR x.retry_at <= p_now)
+    ORDER BY x.created_at LIMIT p_limit FOR UPDATE SKIP LOCKED)
+  UPDATE sys.notification_delivery d SET retry_at = p_now + make_interval(secs => p_lease_seconds),
+                                         state = 'sending', updated_at = p_now
+  FROM picked WHERE d.id = picked.id
+  RETURNING d.id, d.tenant_id, picked.recovered $$;
+
+-- Varredura de quarentena com lease (scan_after) para não repetir trabalho concorrente.
+CREATE OR REPLACE FUNCTION io.fn_lease_scans(p_limit int, p_lease_seconds int, p_now timestamptz)
+RETURNS TABLE (id uuid, tenant_id uuid)
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  UPDATE io.file_asset f SET scan_after = p_now + make_interval(secs => p_lease_seconds)
+  WHERE f.id IN (SELECT x.id FROM io.file_asset x
+                 WHERE x.state = 'quarantined' AND (x.scan_after IS NULL OR x.scan_after <= p_now)
+                 ORDER BY x.created_at LIMIT p_limit FOR UPDATE SKIP LOCKED)
+  RETURNING f.id, f.tenant_id $$;
+
+-- Expiração de resultados de jobs (TTL por finalidade): retorna somente identificadores mínimos.
+CREATE OR REPLACE FUNCTION sys.fn_expire_jobs(p_limit int, p_now timestamptz)
+RETURNS TABLE (id uuid, tenant_id uuid)
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  SELECT x.id, x.tenant_id FROM sys.job x
+  WHERE x.status IN ('completed', 'partial', 'failed') AND x.expires_at IS NOT NULL AND x.expires_at <= p_now
+  ORDER BY x.expires_at LIMIT p_limit $$;
+
 -- ---------------------------------------------------------------- privilégios do runtime
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA iam, sys, io FROM PUBLIC;
 GRANT USAGE ON SCHEMA org, cfg, iam, sys, io, audit TO logiflow_runtime;
@@ -267,7 +321,10 @@ GRANT EXECUTE ON FUNCTION sys.ctx_uuid(text), sys.ctx_tenant(), sys.ctx_account(
   sys.ctx_client(), sys.ctx_portal(), sys.client_ok(uuid), sys.branch_ok(uuid), sys.is_admin(),
   iam.fn_account_by_email(text), iam.fn_session_by_refresh(text), iam.fn_my_contexts(),
   iam.fn_find_challenge(text, text), iam.fn_account_exclusive_to(uuid), sys.fn_lease_jobs(int, int), sys.fn_lease_outbox(int, int),
-  sys.fn_lease_deliveries(int, int), io.fn_pending_scans(int) TO logiflow_runtime;
+  sys.fn_lease_deliveries(int, int), io.fn_pending_scans(int),
+  sys.fn_lease_jobs(int, int, timestamptz), sys.fn_lease_outbox(int, int, timestamptz),
+  sys.fn_lease_deliveries(int, int, timestamptz), io.fn_lease_scans(int, int, timestamptz),
+  sys.fn_expire_jobs(int, timestamptz) TO logiflow_runtime;
 
 REVOKE ALL ON ALL TABLES IN SCHEMA org, cfg, iam, sys, io, audit FROM logiflow_runtime;
 GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA org, cfg, iam, sys, io TO logiflow_runtime;

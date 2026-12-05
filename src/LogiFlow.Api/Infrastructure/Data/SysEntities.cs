@@ -175,6 +175,12 @@ public sealed class FileAsset : TenantEntity
     public string State { get; set; } = "quarantined";
     public string? RejectReason { get; set; }
     public DateTimeOffset? ExpiresAt { get; set; }
+    /// <summary>Correlação do comando de upload (RNF-23), propagada ao evento de varredura.</summary>
+    public string? CorrelationId { get; set; }
+    /// <summary>Tentativas de varredura sem resposta do scanner (backoff).</summary>
+    public int ScanAttempts { get; set; }
+    /// <summary>Lease/espera da próxima varredura (io.fn_lease_scans).</summary>
+    public DateTimeOffset? ScanAfter { get; set; }
 }
 
 /// <summary>audit.entry — trilha append-only (runtime só INSERT/SELECT).</summary>

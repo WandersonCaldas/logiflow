@@ -292,6 +292,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
                 "status IN ('queued','running','completed','partial','failed','canceled','expired')"));
             e.HasOne<Membership>().WithMany().HasForeignKey(x => new { x.TenantId, x.RequesterId })
                 .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<FileAsset>().WithMany().HasForeignKey(x => new { x.TenantId, x.ResultFileId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_job_file_asset_tenant_id_result_file_id");
         });
 
         b.Entity<JobItem>(e =>
@@ -340,7 +343,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
         b.Entity<FileAsset>(e =>
         {
             e.ToTable("file_asset", "io");
-            e.HasAlternateKey(x => new { x.TenantId, x.Id });
+            e.HasAlternateKey(x => new { x.TenantId, x.Id }).HasName("ak_file_asset_tenant_id_id");
             e.HasIndex(x => x.ObjectKey).IsUnique();
             e.HasIndex(x => new { x.TenantId, x.OwnerType, x.OwnerId });
             e.Property(x => x.Purpose).HasMaxLength(40);
@@ -351,6 +354,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
             e.Property(x => x.SafeName).HasMaxLength(200);
             e.Property(x => x.State).HasMaxLength(20);
             e.Property(x => x.RejectReason).HasMaxLength(200);
+            e.Property(x => x.CorrelationId).HasMaxLength(100);
+            e.HasIndex(x => new { x.State, x.ScanAfter });
+            e.HasIndex(x => new { x.TenantId, x.UploaderId, x.CreatedAt });
             e.ToTable(t => t.HasCheckConstraint("ck_file_state",
                 "state IN ('quarantined','clean','rejected','expired','removed')"));
             e.HasOne<Membership>().WithMany().HasForeignKey(x => new { x.TenantId, x.UploaderId })
