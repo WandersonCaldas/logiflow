@@ -25,6 +25,23 @@
   --lf-info: #1b4c83;
   --lf-info-bg: #edf4fc;
   --lf-neutral-bg: #eef2f1;
+  /* Destaque verde-petróleo claro (fundos de ícone, faixa do painel) e acento decorativo */
+  --lf-accent-bg: #e3f1ec;
+  --lf-accent: #2fb58c;
+
+  /* Menu lateral escuro (verde-petróleo profundo). Contraste sobre #00493D: texto 8,9:1, rótulos 5,6:1, ícones 6:1. */
+  --lf-nav-bg: #00493d;
+  --lf-nav-bg-end: #003d33;
+  --lf-nav-text: #e3f1ec;
+  --lf-nav-muted: #9cc7ba;
+  --lf-nav-icon: #8fd3be;
+  --lf-nav-hover: rgb(255 255 255 / 9%);
+  --lf-nav-line: rgb(255 255 255 / 12%);
+  --lf-nav-active-bg: #e3f4ee;
+  --lf-nav-active-text: #00493d;
+  --lf-nav-marker: #5fd4ae;
+  /* Foco sobre superfície escura: anel claro interno + anel #1454A3 externo */
+  --lf-focus-ring-dark: 0 0 0 2px #ffffff, 0 0 0 4px var(--lf-focus);
 
   /* Espaçamento: 4, 8, 12, 16, 24, 32, 48, 64 */
   --lf-space-1: 4px;
@@ -40,6 +57,7 @@
   --lf-radius-control: 6px;
   --lf-radius-small: 4px;
   --lf-radius-panel: 8px;
+  --lf-shadow-card: 0 1px 2px rgb(21 41 35 / 6%);
   --lf-shadow-overlay: 0 12px 32px rgb(21 41 35 / 18%), 0 2px 6px rgb(21 41 35 / 10%);
 
   /* Tipografia */

@@ -14,9 +14,22 @@ export interface Crumb {
   to?: string;
 }
 
+/** Traçado de rota decorativo da faixa de destaque (SVG próprio, sem imagem externa). */
+function HeaderArt() {
+  return (
+    <svg className="lf-page-header-art" viewBox="0 0 360 140" aria-hidden="true" focusable="false">
+      <path d="M8 118c56-4 84-36 128-34s66 30 110 18 58-56 106-70" fill="none" stroke="currentColor" strokeOpacity="0.16" />
+      <path d="M40 112h72a20 20 0 0 0 20-20V68a20 20 0 0 1 20-20h96a20 20 0 0 0 20-20V20" fill="none" stroke="currentColor" strokeOpacity="0.55" strokeWidth="2" strokeDasharray="2 7" strokeLinecap="round" />
+      <circle cx="40" cy="112" r="7" fill="none" stroke="currentColor" strokeOpacity="0.7" strokeWidth="2" />
+      <circle cx="268" cy="20" r="7" fill="currentColor" fillOpacity="0.7" />
+      <circle cx="268" cy="20" r="15" fill="none" stroke="currentColor" strokeOpacity="0.25" />
+    </svg>
+  );
+}
+
 /**
- * Cabeçalho de página (cabeçalho de fila): breadcrumbs, título (foco ao navegar), total escopado ao lado do título,
- * descrição e ação primária à direita.
+ * Cabeçalho de página (cabeçalho de fila) em faixa própria: breadcrumbs, título (foco ao navegar), total escopado ao
+ * lado do título, descrição e ação primária à direita. A variante `hero` (painel) usa título maior e fundo de destaque.
  */
 export function PageHeader({
   title,
@@ -24,6 +37,8 @@ export function PageHeader({
   actions,
   crumbs,
   count,
+  eyebrow,
+  variant = 'default',
 }: {
   title: string;
   description?: ReactNode;
@@ -31,14 +46,19 @@ export function PageHeader({
   crumbs?: Crumb[];
   /** Total escopado da lista (exibido ao lado do título). */
   count?: number;
+  /** Linha curta acima do título (ex.: data no painel). */
+  eyebrow?: ReactNode;
+  variant?: 'default' | 'hero';
 }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     document.title = `${title} · LogiFlow`;
   }, [title]);
   return (
-    <header className="lf-page-header">
+    <header className={`lf-page-header${variant === 'hero' ? ' lf-page-header--hero' : ''}`}>
+      {variant === 'hero' ? <HeaderArt /> : null}
       <div className="lf-page-heading">
+        {eyebrow ? <span className="lf-page-eyebrow">{eyebrow}</span> : null}
         {crumbs && crumbs.length > 0 ? (
           <nav className="lf-breadcrumbs" aria-label="Trilha">
             <ol>
@@ -55,11 +75,14 @@ export function PageHeader({
           {count !== undefined ? (
             <span className="lf-title-count">
               {formatCount(count)}
+              <span className="lf-title-count-unit" aria-hidden="true">
+                {count === 1 ? 'registro' : 'registros'}
+              </span>
               <span className="lf-visually-hidden"> {count === 1 ? 'registro' : 'registros'} no escopo</span>
             </span>
           ) : null}
         </div>
-        {description ? <p>{description}</p> : null}
+        {description ? <p className="lf-page-description">{description}</p> : null}
       </div>
       {actions ? <div className="lf-page-actions">{actions}</div> : null}
     </header>
