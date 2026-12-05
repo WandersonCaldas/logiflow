@@ -13,6 +13,7 @@ public static class ModuleRegistry
         // PK-03 · cadastros, regras versionadas, cobertura e frota
         Cadastros.CadastrosModule.Add(services);
         Auditoria.AuditoriaModule.Add(services); // PK-12
+        Tarifas.TarifasModule.Add(services); // PK-05
     }
 
     /// <summary>
@@ -24,6 +25,7 @@ public static class ModuleRegistry
     {
         Auditoria.AuditoriaModule.AddOwnExtensions(services);
         Cadastros.CadastrosModule.AddPrivacyExtensions(services); // PK-03
+        Tarifas.TarifasModule.AddPrivacyExtensions(services); // PK-05
     }
 
     /// <summary>Comandos de container por módulo (Commands.Register).</summary>

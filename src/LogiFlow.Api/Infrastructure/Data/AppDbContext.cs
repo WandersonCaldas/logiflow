@@ -59,6 +59,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     public DbSet<PrivacyCase> PrivacyCases => Set<PrivacyCase>();
     public DbSet<PrivacyAction> PrivacyActions => Set<PrivacyAction>();
     public DbSet<LegalHold> LegalHolds => Set<LegalHold>();
+    // ---- PK-05 · M07 (tarifas, cotações, snapshots e ajustes)
+    public DbSet<Modules.Tarifas.Tariff> Tariffs => Set<Modules.Tarifas.Tariff>();
+    public DbSet<Modules.Tarifas.Quote> Quotes => Set<Modules.Tarifas.Quote>();
+    public DbSet<Modules.Tarifas.QuoteSnapshot> QuoteSnapshots => Set<Modules.Tarifas.QuoteSnapshot>();
+    public DbSet<Modules.Tarifas.PriceAdjustment> PriceAdjustments => Set<Modules.Tarifas.PriceAdjustment>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -70,6 +75,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
         ConfigureSys(b);
         Modules.Cadastros.CadastrosModel.Configure(b); // PK-03
         ConfigureAuditoria(b); // PK-12
+        Modules.Tarifas.TarifasModel.Configure(b); // PK-05
 
         // Metadados comuns: versão como token de concorrência.
         foreach (var et in b.Model.GetEntityTypes().Where(t => typeof(Entity).IsAssignableFrom(t.ClrType) && !t.IsOwned()))
