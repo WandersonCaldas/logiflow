@@ -3,6 +3,7 @@
 **/obj/
 **/node_modules/
 **/dist/
+**/dist-ssr/
 **/.vite/
 artifacts/
 # Testes e evidências locais (resumos versionados vão em docs/planejamento/status.md)

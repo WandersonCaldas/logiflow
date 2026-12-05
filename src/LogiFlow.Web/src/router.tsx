@@ -2,8 +2,8 @@ import type { ReactElement } from 'react';
 import { createBrowserRouter, Navigate, Outlet, type RouteObject } from 'react-router';
 import { RequirePermission, RequirePortal, RequireSession, usePermissions, useSessionLifecycle } from './auth/session';
 import { AuthLayout, PublicLayout } from './layouts/PublicLayouts';
+import { siteRoutes } from './site/routes';
 import { PortalShell } from './layouts/PortalShell';
-import { HomePage } from './pages/HomePage';
 import { PortalHome } from './pages/HomePortal';
 import { NotFoundPage } from './pages/errors';
 import { LoginPage } from './pages/auth/LoginPage';
@@ -33,7 +33,8 @@ export const routes: RouteObject[] = [
   {
     element: <Root />,
     children: [
-      { element: <PublicLayout />, children: [{ index: true, element: <HomePage /> }] },
+      // Site público (M01): prerenderizado no build e hidratado; inclui o 404 público (`*`).
+      { element: <PublicLayout />, children: siteRoutes },
       {
         element: <AuthLayout />,
         children: [
@@ -85,7 +86,6 @@ export const routes: RouteObject[] = [
           { path: '*', element: <NotFoundPage backTo="/cliente" backLabel="Voltar ao painel" /> },
         ],
       },
-      { path: '*', element: <NotFoundPage standalone /> },
     ],
   },
 ];

@@ -32,7 +32,19 @@ services:
     cpus: 2
 
   web:
-    build: { context: ., dockerfile: infra/docker/web.Dockerfile, target: runtime }
+    build:
+      context: .
+      dockerfile: infra/docker/web.Dockerfile
+      target: runtime
+      # Site público (M01/RNF-18): versão, código-fonte correspondente e origem canônica entram no HTML prerenderizado.
+      args:
+        LOGIFLOW_VERSION: ${LOGIFLOW_VERSION:?defina LOGIFLOW_VERSION}
+        LOGIFLOW_SOURCE_URL: ${LOGIFLOW_SOURCE_URL:-}
+        LOGIFLOW_SOURCE_REF: ${LOGIFLOW_SOURCE_REF:-}
+        LOGIFLOW_SITE_ORIGIN: https://${LOGIFLOW_DOMAIN:?defina LOGIFLOW_DOMAIN}
+        LOGIFLOW_CONTACT_EMAIL: ${LOGIFLOW_CONTACT_EMAIL:-}
+        LOGIFLOW_PRIVACY_CONTROLLER: ${LOGIFLOW_PRIVACY_CONTROLLER:-}
+        LOGIFLOW_PRIVACY_EMAIL: ${LOGIFLOW_PRIVACY_EMAIL:-}
     image: ${LOGIFLOW_REGISTRY:-logiflow}/web:${LOGIFLOW_VERSION:?defina LOGIFLOW_VERSION}
     networks: [edge]
     read_only: true

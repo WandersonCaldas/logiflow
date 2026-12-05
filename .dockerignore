@@ -2,6 +2,7 @@
 **/obj
 **/node_modules
 **/dist
+**/dist-ssr
 **/.vite
 **/test-results
 **/playwright-report

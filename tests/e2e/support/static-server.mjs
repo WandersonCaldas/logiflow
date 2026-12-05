@@ -1,4 +1,5 @@
-// Servidor estático mínimo com fallback de SPA para rodar a demo E2E sem a pilha Compose.
+// Servidor estático mínimo para rodar a demo E2E sem a pilha Compose. Reproduz as regras de infra/nginx/web.conf:
+// páginas públicas prerenderizadas (dir/index.html), 404 real, e shell da SPA (app.html) nas rotas de portal.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
@@ -13,7 +14,19 @@ const types = {
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
   '.json': 'application/json',
+  '.xml': 'application/xml; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
 };
+const portal = /^\/(admin|cliente|conta|entrar|recuperar-acesso|convite)(\/|$)/;
+const internal = new Set(['/app.html', '/403.html', '/404.html', '/50x.html']);
+
+async function isFile(f) {
+  try {
+    return (await stat(f)).isFile();
+  } catch {
+    return false;
+  }
+}
 
 createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://localhost');
@@ -22,14 +35,20 @@ createServer(async (req, res) => {
     res.end(JSON.stringify({ status: 503, code: 'INDISPONIVEL', detail: 'API indisponível no servidor estático.' }));
     return;
   }
-  let file = normalize(join(root, decodeURIComponent(url.pathname)));
-  if (!file.startsWith(root)) file = join(root, 'index.html');
-  try {
-    if (!(await stat(file)).isFile()) throw new Error('dir');
-  } catch {
-    file = join(root, 'index.html');
+  const path = decodeURIComponent(url.pathname);
+  let status = 200;
+  let file;
+  if (portal.test(path)) file = join(root, 'app.html');
+  else {
+    const direct = normalize(join(root, path));
+    const candidates = internal.has(path) || !direct.startsWith(root) ? [] : [direct, join(direct, 'index.html')];
+    for (const c of candidates) if (!file && (await isFile(c))) file = c;
+    if (!file) {
+      status = 404;
+      file = join(root, '404.html');
+    }
   }
   const body = await readFile(file);
-  res.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream', 'X-Content-Type-Options': 'nosniff' });
+  res.writeHead(status, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream', 'X-Content-Type-Options': 'nosniff' });
   res.end(body);
 }).listen(port, '127.0.0.1');

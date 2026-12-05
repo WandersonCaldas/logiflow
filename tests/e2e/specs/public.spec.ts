@@ -13,7 +13,7 @@ test.describe('Shell público', () => {
     await expect(page.getByRole('table', { name: /Romaneios do turno/ })).toBeAttached();
     await expectAccessible(page, 'página inicial');
     await expectNoHorizontalScroll(page);
-    await page.getByRole('link', { name: 'Ver demonstração' }).click();
+    await page.getByRole('navigation', { name: 'Acesso aos portais' }).getByRole('link', { name: 'Entrar' }).click();
     await expect(page).toHaveURL(/\/entrar$/);
     await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible();
     await expectAccessible(page, 'entrar');
