@@ -21,3 +21,6 @@ secrets/
 .orq*
 .claude/settings.local.json
 *.log
+
+# Cache npm dos containers de ferramentas
+**/.npm-cache/
