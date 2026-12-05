@@ -1,6 +1,14 @@
 import { download, request, type Query } from './http';
 import type {
   Address,
+  AuditFilter,
+  AuditView,
+  JobRef,
+  PrivacyActionKind,
+  PrivacyCaseType,
+  PrivacyDetail,
+  PrivacyInventoryView,
+  PrivacyView,
   AuthResult,
   BranchView,
   CalendarView,
@@ -262,4 +270,63 @@ export const filesApi = {
   get: (id: Id) => request<FileView>(`/admin/arquivos/${enc(id)}`),
   /** EP-23-15 */
   download: (id: Id, name: string) => download(`/admin/arquivos/${enc(id)}/conteudo`, name),
+};
+
+// ---------- PK-12 · M24 · Auditoria e privacidade ----------
+export interface AuditListFilter extends ListQuery {
+  branchId?: Id;
+  actorId?: Id;
+  action?: string;
+  entity?: string;
+  from?: string;
+  to?: string;
+  correlationId?: string;
+}
+
+export interface PrivacyListFilter extends ListQuery {
+  clientId?: Id;
+  type?: string;
+  status?: string;
+  from?: string;
+  to?: string;
+  legalHold?: boolean;
+}
+
+export interface PrivacyCreateInput {
+  type: PrivacyCaseType;
+  clientId?: Id;
+  subjectRef: string;
+  channel: string;
+  dueDate: string;
+  reason: string;
+}
+
+export interface PrivacyActionInput {
+  action: PrivacyActionKind;
+  reason: string;
+  evidenceRef?: string;
+  resolution?: string;
+}
+
+export const auditApi = {
+  /** EP-24-01 */
+  list: (f: AuditListFilter, signal?: AbortSignal) => request<Page<AuditView>>('/admin/auditoria', { query: q(f), signal }),
+  /** EP-24-02 */
+  get: (id: Id) => request<AuditView>(`/admin/auditoria/${enc(id)}`),
+  /** EP-24-03 · 202 JobRef; resultado em Processamentos. */
+  export: (filters: AuditFilter) => request<JobRef>('/admin/auditoria/exportacoes', { method: 'POST', body: { filters } }),
+};
+
+export const privacyApi = {
+  /** EP-24-04 */
+  list: (f: PrivacyListFilter, signal?: AbortSignal) => request<Page<PrivacyView>>('/admin/privacidade/solicitacoes', { query: q(f), signal }),
+  /** EP-24-05 */
+  get: (id: Id) => request<PrivacyDetail>(`/admin/privacidade/solicitacoes/${enc(id)}`),
+  /** EP-24-06 */
+  create: (body: PrivacyCreateInput) => request<PrivacyView>('/admin/privacidade/solicitacoes', { method: 'POST', body }),
+  /** EP-24-07 · If-Match da versão lida e Idempotency-Key. */
+  act: (id: Id, version: number, body: PrivacyActionInput) =>
+    request<PrivacyView>(`/admin/privacidade/solicitacoes/${enc(id)}/acoes`, { method: 'POST', body, ifMatch: version }),
+  /** Inventário de tratamento e retenção (somente leitura). */
+  inventory: () => request<PrivacyInventoryView>('/admin/privacidade/inventario'),
 };

@@ -25,4 +25,14 @@ public static class CadastrosModule
         services.AddScoped<IEligibilityService>(sp => sp.GetRequiredService<ServicosService>());
         services.AddScoped<IOrganizacaoDependencyProbe, CadastrosBranchProbe>();
     }
+
+    /// <summary>
+    /// M24 (PK-12): fontes de dados pessoais do M04 (contato de cobrança do cliente e destinatários). Sem política de
+    /// retenção própria: cadastros vigentes não têm prazo de expurgo (D04); eliminação é por solicitação do titular.
+    /// </summary>
+    public static void AddPrivacyExtensions(IServiceCollection services)
+    {
+        services.AddSingleton<Auditoria.Privacy.IPersonalDataSource, ClientContactSource>();
+        services.AddSingleton<Auditoria.Privacy.IPersonalDataSource, RecipientSource>();
+    }
 }

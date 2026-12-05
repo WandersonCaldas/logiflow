@@ -106,8 +106,17 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_entry");
 
+                    b.HasIndex("TenantId", "CorrelationId")
+                        .HasDatabaseName("ix_entry_tenant_id_correlation_id");
+
                     b.HasIndex("TenantId", "OccurredAt")
                         .HasDatabaseName("ix_entry_tenant_id_occurred_at");
+
+                    b.HasIndex("TenantId", "Action", "OccurredAt")
+                        .HasDatabaseName("ix_entry_tenant_id_action_occurred_at");
+
+                    b.HasIndex("TenantId", "BranchId", "OccurredAt")
+                        .HasDatabaseName("ix_entry_tenant_id_branch_id_occurred_at");
 
                     b.HasIndex("TenantId", "ResourceType", "ResourceId")
                         .HasDatabaseName("ix_entry_tenant_id_resource_type_resource_id");
@@ -1433,6 +1442,332 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                     b.ToTable("user_account", "iam");
                 });
 
+            modelBuilder.Entity("LogiFlow.Api.Modules.Auditoria.Data.LegalHold", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean")
+                        .HasColumnName("active");
+
+                    b.Property<Guid?>("CaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("case_id");
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("category");
+
+                    b.Property<Guid?>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset>("PlacedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("placed_at");
+
+                    b.Property<Guid>("PlacedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("placed_by");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("ReleaseReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("release_reason");
+
+                    b.Property<DateTimeOffset?>("ReleasedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("released_at");
+
+                    b.Property<Guid?>("ReleasedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("released_by");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_legal_hold");
+
+                    b.HasIndex("TenantId", "CaseId")
+                        .HasDatabaseName("ix_legal_hold_tenant_id_case_id");
+
+                    b.HasIndex("TenantId", "ClientId")
+                        .HasDatabaseName("ix_legal_hold_tenant_id_client_id");
+
+                    b.HasIndex("TenantId", "Active", "ClientId")
+                        .HasDatabaseName("ix_legal_hold_tenant_id_active_client_id");
+
+                    b.ToTable("legal_hold", "audit");
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Auditoria.Data.PrivacyAction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("action");
+
+                    b.Property<Guid>("ActorAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_account_id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("case_id");
+
+                    b.Property<Guid?>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<string>("EvidenceHint")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("evidence_hint");
+
+                    b.Property<string>("EvidenceRef")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("evidence_ref");
+
+                    b.Property<string>("FromStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("from_status");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("Resolution")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("resolution");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("ToStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("to_status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_privacy_action");
+
+                    b.HasIndex("TenantId", "ActorId")
+                        .HasDatabaseName("ix_privacy_action_tenant_id_actor_id");
+
+                    b.HasIndex("TenantId", "CaseId", "OccurredAt")
+                        .HasDatabaseName("ix_privacy_action_tenant_id_case_id_occurred_at");
+
+                    b.ToTable("privacy_action", "audit");
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Auditoria.Data.PrivacyCase", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ApproverAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approver_account_id");
+
+                    b.Property<Guid?>("ApproverId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approver_id");
+
+                    b.Property<string>("CaseType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("case_type");
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("channel");
+
+                    b.Property<Guid?>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("due_date");
+
+                    b.Property<bool>("LegalHold")
+                        .HasColumnType("boolean")
+                        .HasColumnName("legal_hold");
+
+                    b.Property<string>("Proposal")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("proposal");
+
+                    b.Property<Guid?>("ProposerAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proposer_account_id");
+
+                    b.Property<Guid?>("ProposerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proposer_id");
+
+                    b.Property<string>("ProtectedNotes")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)")
+                        .HasColumnName("protected_notes");
+
+                    b.Property<string>("Protocol")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("protocol");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<Guid?>("ReviewerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewer_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("SubjectHint")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("subject_hint");
+
+                    b.Property<string>("SubjectRef")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("subject_ref");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_privacy_case");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_privacy_case_tenant_id_id");
+
+                    b.HasIndex("TenantId", "ApproverId")
+                        .HasDatabaseName("ix_privacy_case_tenant_id_approver_id");
+
+                    b.HasIndex("TenantId", "ProposerId")
+                        .HasDatabaseName("ix_privacy_case_tenant_id_proposer_id");
+
+                    b.HasIndex("TenantId", "Protocol")
+                        .IsUnique()
+                        .HasDatabaseName("ix_privacy_case_tenant_id_protocol");
+
+                    b.HasIndex("TenantId", "ReviewerId")
+                        .HasDatabaseName("ix_privacy_case_tenant_id_reviewer_id");
+
+                    b.HasIndex("TenantId", "ClientId", "ReceivedAt")
+                        .HasDatabaseName("ix_privacy_case_tenant_id_client_id_received_at");
+
+                    b.HasIndex("TenantId", "Status", "DueDate")
+                        .HasDatabaseName("ix_privacy_case_tenant_id_status_due_date");
+
+                    b.ToTable("privacy_case", "audit", t =>
+                        {
+                            t.HasCheckConstraint("ck_privacy_case_status", "status IN ('received','verified','in-analysis','approved','denied','executed','responded','closed')");
+
+                            t.HasCheckConstraint("ck_privacy_case_type", "case_type IN ('access','correction','portability','block','elimination')");
+                        });
+                });
+
             modelBuilder.Entity("LogiFlow.Api.Modules.Cadastros.Area", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1892,6 +2227,10 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                     b.Property<Guid>("ClientId")
                         .HasColumnType("uuid")
                         .HasColumnName("client_id");
+
+                    b.Property<bool>("ContactRestricted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("contact_restricted");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -2516,6 +2855,10 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("code");
 
+                    b.Property<bool>("ContactRestricted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("contact_restricted");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -2983,6 +3326,87 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                         .HasForeignKey("MembershipId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_session_membership_membership_id");
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Auditoria.Data.LegalHold", b =>
+                {
+                    b.HasOne("LogiFlow.Api.Modules.Organizacao.Data.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_legal_hold_tenant_tenant_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Auditoria.Data.PrivacyCase", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CaseId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_legal_hold_privacy_case_tenant_id_case_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Organizacao.Data.Client", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ClientId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_legal_hold_client_tenant_id_client_id");
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Auditoria.Data.PrivacyAction", b =>
+                {
+                    b.HasOne("LogiFlow.Api.Modules.Acesso.Data.Membership", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ActorId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_privacy_action_membership_tenant_id_actor_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Auditoria.Data.PrivacyCase", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CaseId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_privacy_action_privacy_case_tenant_id_case_id");
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Auditoria.Data.PrivacyCase", b =>
+                {
+                    b.HasOne("LogiFlow.Api.Modules.Organizacao.Data.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_privacy_case_tenant_tenant_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Acesso.Data.Membership", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ApproverId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_privacy_case_membership_approver");
+
+                    b.HasOne("LogiFlow.Api.Modules.Organizacao.Data.Client", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ClientId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_privacy_case_client_tenant_id_client_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Acesso.Data.Membership", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ProposerId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_privacy_case_membership_proposer");
+
+                    b.HasOne("LogiFlow.Api.Modules.Acesso.Data.Membership", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ReviewerId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_privacy_case_membership_reviewer");
                 });
 
             modelBuilder.Entity("LogiFlow.Api.Modules.Cadastros.Area", b =>

@@ -46,6 +46,14 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                 maxLength: 20,
                 nullable: true);
 
+            migrationBuilder.AddColumn<bool>(
+                name: "contact_restricted",
+                schema: "org",
+                table: "client",
+                type: "boolean",
+                nullable: false,
+                defaultValue: false);
+
             migrationBuilder.AddColumn<int>(
                 name: "revision",
                 schema: "cfg",
@@ -204,6 +212,7 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                     email = table.Column<string>(type: "character varying(254)", maxLength: 254, nullable: true),
                     default_address_id = table.Column<Guid>(type: "uuid", nullable: false),
                     active = table.Column<bool>(type: "boolean", nullable: false),
+                    contact_restricted = table.Column<bool>(type: "boolean", nullable: false),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     version = table.Column<long>(type: "bigint", nullable: false),
@@ -610,9 +619,8 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                 unique: true,
                 filter: "plate IS NOT NULL");
 
-            // Padrões validados no mesmo commit (dados.md): FKs compostas e diferíveis para a filial padrão do cliente
-            // (precisa estar entre as filiais vinculadas) e para o endereço padrão do destinatário (mesmo cliente e
-            // destinatário). Ficam fora do modelo EF para não criar ciclo de dependência na ordenação dos inserts.
+            // Filial padrão do cliente precisa estar entre as associadas; endereço padrão precisa ser do destinatário.
+            // FKs compostas diferíveis (gravação de cabeçalho e vínculos na mesma transação).
             migrationBuilder.Sql("""
                 ALTER TABLE org.client ADD CONSTRAINT fk_client_default_branch_link
                   FOREIGN KEY (tenant_id, id, default_branch_id)
@@ -714,6 +722,11 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
 
             migrationBuilder.DropColumn(
                 name: "billing_trigger",
+                schema: "org",
+                table: "client");
+
+            migrationBuilder.DropColumn(
+                name: "contact_restricted",
                 schema: "org",
                 table: "client");
 

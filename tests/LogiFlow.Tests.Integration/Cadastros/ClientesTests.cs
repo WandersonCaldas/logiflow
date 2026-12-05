@@ -2,6 +2,7 @@ using System.Net;
 using LogiFlow.Tests.Integration.Acesso;
 using LogiFlow.Tests.Integration.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using static LogiFlow.Tests.Integration.Acesso.AccessHelpers;
 using static LogiFlow.Tests.Integration.Cadastros.CadastrosTestKit;
 
@@ -176,5 +177,60 @@ public sealed class ClientesTests(TestEnvironment env)
         await using var db = env.MigratorDb();
         Assert.Contains("clientes.client.portal-disable",
             await db.Audit.AsNoTracking().Where(a => a.ResourceId == id).Select(a => a.Action).ToListAsync());
+    }
+
+    /// <summary>M24 (PK-12): fontes de dados pessoais do M04 extraem, restringem e anonimizam no tenant/cliente do caso.</summary>
+    [Fact]
+    public async Task Privacy_sources_extract_restrict_and_anonymize_client_contacts_and_recipients()
+    {
+        var t = await env.Data.TenantAsync();
+        var other = await env.Data.TenantAsync();
+        var os = await SignedAsync(env, t, "OS", allBranches: true);
+        var c1 = await os.Api.GetJsonAsync($"/api/v1/admin/clientes/{t.Client1}");
+        await os.Api.PutAsync($"/api/v1/admin/clientes/{t.Client1}", Client("C1", [t.BranchA], t.BranchA), ifMatch: Tag(c1))
+            .AssertStatusAsync(HttpStatusCode.OK); // e-mail de cobrança cobranca@exemplo.test
+        var r1 = Guid.NewGuid();
+        var created = await CreateAsync(os.Api, $"/api/v1/admin/destinatarios/{r1}", Recipient(t.Client1, Guid.NewGuid()));
+        var osB = await SignedAsync(env, other, "OS", allBranches: true);
+        await CreateAsync(osB.Api, $"/api/v1/admin/destinatarios/{Guid.NewGuid()}", Recipient(other.Client1, Guid.NewGuid()));
+
+        var sources = env.Factory.Services.GetServices<LogiFlow.Api.Modules.Auditoria.Privacy.IPersonalDataSource>().ToList();
+        var recipients = sources.Single(s => s.Category == "clientes.destinatario");
+        var contacts = sources.Single(s => s.Category == "clientes.contato-cobranca");
+
+        async Task<T> RunAsync<T>(Func<LogiFlow.Api.Infrastructure.Data.AppDbContext, Task<T>> work)
+        {
+            await using var scope = env.Factory.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<LogiFlow.Api.Infrastructure.Data.AppDbContext>();
+            return await LogiFlow.Api.Infrastructure.Data.DbScope.InScopeAsync(db, LogiFlow.Api.Infrastructure.Data.ScopeValues.System(t.TenantId), () => work(db));
+        }
+        var byEmail = new LogiFlow.Api.Modules.Auditoria.Privacy.PrivacySubject(t.TenantId, null, Guid.NewGuid(), "Dest@Exemplo.test");
+        var byPhone = new LogiFlow.Api.Modules.Auditoria.Privacy.PrivacySubject(t.TenantId, t.Client1, Guid.NewGuid(), "+55 (11) 91234-5678");
+        var billing = new LogiFlow.Api.Modules.Auditoria.Privacy.PrivacySubject(t.TenantId, null, Guid.NewGuid(), "cobranca@exemplo.test");
+
+        var extract = await RunAsync(db => recipients.ExtractAsync(db, byEmail, default));
+        Assert.Contains(extract, i => i.Field == "nome" && i.Value == "Destinatária Fictícia");
+        Assert.Contains(await RunAsync(db => contacts.ExtractAsync(db, billing, default)), i => i.Field == "emailCobranca");
+
+        Assert.Equal(1, await RunAsync(db => recipients.RestrictAsync(db, byPhone, default)));
+        var restricted = await os.Api.GetJsonAsync($"/api/v1/admin/destinatarios/{r1}");
+        Assert.False((bool)restricted["active"]!);
+        // Restrito não volta a ser ativado pela agenda.
+        await os.Api.PutAsync($"/api/v1/admin/destinatarios/{r1}", Recipient(t.Client1, (Guid)Guid.Parse((string)created["defaultAddressId"]!)),
+            ifMatch: Tag(restricted)).AssertStatusAsync(HttpStatusCode.Conflict, "ESTADO_INVALIDO");
+
+        Assert.Equal(1, await RunAsync(db => recipients.AnonymizeAsync(db, byEmail, default)));
+        Assert.Equal(1, await RunAsync(db => contacts.AnonymizeAsync(db, billing, default)));
+        await using var check = env.MigratorDb();
+        var anon = await check.Recipients.AsNoTracking().SingleAsync(r => r.Id == r1);
+        Assert.Equal("Destinatário anonimizado", anon.Name);
+        Assert.Null(anon.Email);
+        Assert.Null(anon.Phone);
+        Assert.Equal("Anonimizado", (await check.RecipientAddresses.AsNoTracking().FirstAsync(a => a.RecipientId == r1)).Address.Street);
+        var client = await check.Clients.AsNoTracking().SingleAsync(c => c.Id == t.Client1);
+        Assert.Null(client.BillingEmail);
+        Assert.True(client.ContactRestricted);
+        // Outro tenant intocado.
+        Assert.Equal(1, await check.Recipients.AsNoTracking().CountAsync(r => r.TenantId == other.TenantId && r.Email == "dest@exemplo.test"));
     }
 }

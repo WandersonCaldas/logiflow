@@ -403,3 +403,55 @@ GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA sla TO logiflow_runtime;
 GRANT DELETE ON org.courier_branch TO logiflow_runtime;
 -- Histórico de motivos é append-only.
 REVOKE UPDATE ON cfg.reason_history FROM logiflow_runtime;
+-- ================================================================ PK-12 · M24 (trilha, privacidade e retenção)
+-- Leitura da trilha também restrita às filiais do vínculo (RN-24-02); entradas sem filial são de nível empresa.
+DROP POLICY IF EXISTS p_read ON audit.entry;
+CREATE POLICY p_read ON audit.entry FOR SELECT
+  USING (tenant_id = sys.ctx_tenant() AND sys.ctx_portal() = 'admin' AND sys.branch_ok(branch_id));
+
+-- Casos de privacidade, linha do tempo e retenção legal: somente portal administrativo do tenant (ou sistema).
+CREATE POLICY p_scope ON audit.privacy_case
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin())
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin());
+CREATE POLICY p_read ON audit.privacy_action FOR SELECT USING (tenant_id = sys.ctx_tenant() AND sys.is_admin());
+CREATE POLICY p_insert ON audit.privacy_action FOR INSERT WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin());
+CREATE POLICY p_scope ON audit.legal_hold
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin())
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin());
+
+-- Anonimização da identidade global de um membro (M24 · eliminação): somente no portal administrativo, para conta com
+-- vínculo no tenant do contexto e sem vínculo em outra empresa. Mantém o ID (chaves e trilha preservadas), retira
+-- e-mail, nome e credenciais, revoga sessões e convites pendentes. Responde apenas sim/não.
+CREATE OR REPLACE FUNCTION iam.fn_anonymize_tenant_account(p_account uuid, p_placeholder text)
+RETURNS boolean
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE v_email text;
+BEGIN
+  IF sys.ctx_tenant() IS NULL OR sys.ctx_portal() IS DISTINCT FROM 'admin' THEN RETURN false; END IF;
+  IF p_placeholder IS NULL OR p_placeholder NOT LIKE 'anonimo-%@anonimizado.invalid' THEN RETURN false; END IF;
+  IF NOT EXISTS (SELECT 1 FROM iam.membership m WHERE m.account_id = p_account AND m.tenant_id = sys.ctx_tenant()) THEN
+    RETURN false;
+  END IF;
+  IF EXISTS (SELECT 1 FROM iam.membership m WHERE m.account_id = p_account AND m.tenant_id <> sys.ctx_tenant()) THEN
+    RETURN false;
+  END IF;
+  SELECT a.email_norm INTO v_email FROM iam.user_account a WHERE a.id = p_account;
+  UPDATE iam.user_account
+     SET name = 'Titular anonimizado', email_norm = p_placeholder, password_hash = '!', totp_secret = NULL,
+         totp_pending_secret = NULL, totp_pending_expires_at = NULL, recovery_hashes = '{}', active = false,
+         version = version + 1, updated_at = now()
+   WHERE id = p_account;
+  UPDATE iam.session SET revoked_at = now(), revoke_reason = 'anonimizacao'
+   WHERE account_id = p_account AND revoked_at IS NULL;
+  UPDATE iam.challenge
+     SET email_norm = p_placeholder, protected_payload = NULL, revoked_at = COALESCE(revoked_at, now()),
+         revoke_reason = COALESCE(revoke_reason, 'anonimizacao')
+   WHERE account_id = p_account OR (tenant_id = sys.ctx_tenant() AND email_norm = v_email);
+  RETURN true;
+END $$;
+
+REVOKE ALL ON FUNCTION iam.fn_anonymize_tenant_account(uuid, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION iam.fn_anonymize_tenant_account(uuid, text) TO logiflow_runtime;
+-- Linha do tempo é append-only; casos e retenções legais são versionados (sem DELETE).
+GRANT SELECT, INSERT, UPDATE ON audit.privacy_case, audit.legal_hold TO logiflow_runtime;
+GRANT SELECT, INSERT ON audit.privacy_action TO logiflow_runtime;

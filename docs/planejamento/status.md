@@ -18,6 +18,7 @@ Ao entregar cada pacote, adicionar uma linha com ID, estado (`planejado`, `em an
 | --- | --- | --- | --- | --- | --- |
 | PK-01 | em revisão | `ffc59b1` (integrado à `main` em `42ecc23`) | CI `infra/scripts/ci.sh` aprovada: 68/68 backend, 36/36 frontend, 40/40 E2E, 0 vulnerabilidades e 0 segredos | M04 (PK-03), M25 (PK-03), M24 (PK-12), SMTP (D05) e módulos donos de arquivos | pendente |
 | PK-02 | em revisão | `9af9d5d` (integrado à `main` em `42ecc23`; índigo em `3ee93a2`) | Vitest 51/51; E2E sobre o build 148/148 (4 ignorados sem credenciais); E2E na pilha dev 112/112 (40 de build ignorados); Lighthouse mobile mediana LCP 2,10 s (/) e 1,95 s (/demonstracao), CLS ≤ 0,008 | `og:image` sem arte aprovada; SBOM e avisos .NET no PK-14; revisão manual com leitor de tela | pendente |
+| PK-12 (base) | em revisão | `96438f5` (integrado à `main`) | Backend 42/42 unitários + 86/86 integração; Vitest 58/58; E2E sobre o build 156/156 (4 ignorados); gitleaks limpo; OpenAPI só acréscimos | Fontes de dados pessoais e retenção de cadastros (PK-03), retenção de importações (PK-06), trilhas de fatura e comprovante (PK-09/PK-10), expurgo em backup (PK-14), agendamento do expurgo (D04) | pendente |
 
 ### PK-01 — evidências
 
@@ -87,3 +88,7 @@ Iniciado por autorização expressa do proprietário antes da aprovação do PK-
 ## Integração e execução autônoma (2026-12-05)
 
 Por decisão do proprietário, PK-01 e PK-02 foram integrados à `main` (`42ecc23`) antes da revisão do Codex, e as branches de trabalho foram encerradas. O proprietário também autorizou a implementação autônoma de PK-03 a PK-12 sem aguardar aprovação entre pacotes; PK-13 e PK-14 concentram a validação conjunta. A revisão independente do Codex continua aplicável a cada pacote registrado aqui.
+
+### PK-12 (base) — evidências
+
+Commit `96438f5`, migration `20261205224132_PK12Auditoria`. Entrega a trilha (EP-24-01..03, com leitura por filial, mascaramento e exportação por job), os casos de titular (EP-24-04..07, com dupla validação para eliminação), o legal hold e a retenção por política (rotina `migrate retention-run`), além das telas TL-24-01..03. Pontos de extensão `IPersonalDataSource` e `IRetentionPolicy`, com testes de contrato, ficam para os módulos donos dos dados. Acréscimos de contrato a validar: `GET /admin/privacidade/inventario`, filtro `legalHold` em EP-24-04 e campo `subjectHint` em `PrivacyDetail`. Na `main` integrada, a suíte completa passou: 128/128 backend e 58/58 Vitest.
