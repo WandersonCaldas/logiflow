@@ -1,0 +1,18 @@
+# Referências de mercado e padrões
+
+Pesquisa utilizada na revisão de dezembro de 2026. As escolhas abaixo são próprias do LogiFlow.
+
+| Referência | Padrão observado e adoção |
+| --- | --- |
+| [Onfleet · Dispatcher](https://support.onfleet.com/hc/en-us/article_attachments/360090957852/Dispatcher-Quick_Start_.pdf) e [Onfleet · Documentação](https://docs.onfleet.com/reference/setup-tutorial) | Fila operacional, distinção de coleta e entrega e evidência de conclusão. O LogiFlow registra toda a operação via administrativo, sem depender de software do entregador. |
+| [Onfleet · Portal de cliente](https://support.onfleet.com/hc/en-us/articles/360053621071-Client-Dashboard) | Portal do contratante com criação de serviços e acesso a status. No LogiFlow, o cliente tem projeção, administração de equipe e financeiro estritamente escopados. |
+| [Routific · Preferências de otimização](https://help.routific.com/en/articles/48-optimization-preferences) | Janelas, turnos, capacidade e não alocados. O motor local retorna proposta revisável e razões de exclusão sem aceitar automaticamente violações. |
+| [Intelipost · Rastreamento](https://ajuda.intelipost.com.br/pt-BR/articles/6977171-como-acessar-a-tela-de-status-de-rastreamento) e [Intelipost · Comprovantes](https://ajuda.intelipost.com.br/pt-BR/articles/10212573-como-localizar-o-comprovante-de-entrega-de-um-pedido) | Referência brasileira para leitura por status e desvios de prazo, com comprovante junto ao histórico do pedido. O LogiFlow vincula evidência à tentativa e mostra versão autorizada no portal do cliente. |
+| [GS1 Brasil · SSCC](https://www.gs1br.org/sscc) e [GS1 Brasil · EPCIS](https://www.gs1br.org/epcis) | Separação de identificação de unidade e eventos de rastreabilidade. Adotamos código opaco interno em Code 128 e QR, e trilha de custódia por volume. O escopo não prevê interoperabilidade EPCIS nem etiqueta certificada GS1. |
+| [IBM Carbon · Tabelas](https://carbondesignsystem.com/components/data-table/usage/) e [Shopify · Index table](https://shopify.dev/docs/api/app-home/latest/patterns/compositions/index-table) | Tabelas escaneáveis, busca, filtros, paginação e ações em lote. Identidade, fluxos e hierarquia dos portais são definidos no design system próprio. |
+| [W3C · WCAG 2.2](https://www.w3.org/TR/WCAG22/) | AA, foco, autenticação acessível, alternativa a arrastar e tamanho de alvo. |
+| [LGPD compilada](https://planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm) e [ANPD · Incidentes](https://www.gov.br/anpd/pt-br/canais_atendimento/agente-de-tratamento/comunicado-de-incidente-de-seguranca-cis) | Minimização, controles técnicos, direitos de titular e procedimento de comunicação. |
+| [OWASP Top 10](https://owasp.org/Top10/2025/) e [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/) | Baseline defensiva, verificação de controles e auditoria independente antes de produção. |
+| [Microsoft · EF Core 10](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-10.0/whatsnew), [Npgsql · EF Core 10](https://www.npgsql.org/efcore/release-notes/10.0.html), [PostgreSQL 18 · RLS](https://www.postgresql.org/docs/18/ddl-rowsecurity.html) | Compatibilidade de versões e isolamento no banco com políticas explícitas. |
+| [Scalar · ASP.NET Core](https://scalar.com/products/api-references/integrations/aspnetcore/integration) e [Docker · Compose startup](https://docs.docker.com/compose/how-tos/startup-order/) | Referência interativa OpenAPI e dependências saudáveis no bootstrap. |
+| [MinIO · Projeto comunitário](https://github.com/minio/minio) | Distribuição comunitária por código-fonte e repositório arquivado. Incluir origem rastreável das builds, manutenção de segurança e gate de produção. |
