@@ -479,7 +479,7 @@ public sealed class ConfiguracoesService(CadastroKit kit, AuditWriter audit, Ide
         var calendarId = input.CalendarId!.Value;
         var effectiveAt = input.EffectiveAt!.Value.ToUniversalTime();
         var tenant = kit.Tenant;
-        var pauseCodes = (input.PauseCodes ?? []).Select(c => (c ?? "").Trim().ToUpperInvariant()).ToList();
+        var pauseCodes = (input.PauseCodes ?? []).Select(c => (c ?? "").Trim()).ToList();
         if (pauseCodes.Count > 20) throw Errors.Field("/pauseCodes", "limite", "Use até 20 motivos de pausa.");
         if (pauseCodes.Distinct().Count() != pauseCodes.Count) throw Errors.Field("/pauseCodes", "duplicado", "Motivo repetido.");
         var known = await db.Reasons.AsNoTracking().Where(r => r.TenantId == tenant && pauseCodes.Contains(r.Code) && r.Category == "sla" && r.Active)

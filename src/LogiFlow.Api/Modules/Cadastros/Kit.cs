@@ -124,8 +124,8 @@ public sealed class CadastroKit(AppDbContext db, RequestContext rc, Idempotency 
     public DateTimeOffset Now => clock.GetUtcNow();
     public Guid Tenant => rc.RequireTenant();
 
-    /// <summary>Ator administrativo com alcance global efetivo (grant global sem filial selecionada).</summary>
-    public bool Global => rc.Portal == "admin" && rc.AllBranches && rc.SelectedBranchId is null;
+    /// <summary>Ator administrativo com alcance global efetivo (grant global sem filial selecionada) ou rotina de sistema.</summary>
+    public bool Global => (rc.Portal == "admin" && rc.AllBranches && rc.SelectedBranchId is null) || rc.Portal == "system";
 
     public IReadOnlyList<Guid> Branches => rc.BranchIds;
 
