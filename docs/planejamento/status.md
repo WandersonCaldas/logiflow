@@ -20,6 +20,7 @@ Ao entregar cada pacote, adicionar uma linha com ID, estado (`planejado`, `em an
 | PK-02 | em revisão | `9af9d5d` (integrado à `main` em `42ecc23`; índigo em `3ee93a2`) | Vitest 51/51; E2E sobre o build 148/148 (4 ignorados sem credenciais); E2E na pilha dev 112/112 (40 de build ignorados); Lighthouse mobile mediana LCP 2,10 s (/) e 1,95 s (/demonstracao), CLS ≤ 0,008 | `og:image` sem arte aprovada; SBOM e avisos .NET no PK-14; revisão manual com leitor de tela | pendente |
 | PK-03 | em revisão | `0f972a3` (integrado à `main`) | Backend 57/57 unitários + 103/103 integração na `main` integrada; Vitest 75/75; E2E sobre o build 164/164 (4 ignorados); gitleaks limpo; OpenAPI só acréscimos | Sondas de dependência (PK-04/07/08), registro de exceção de cobertura (PK-04), pausas e snapshot de SLA (PK-04/11), restrição de contato em notificações e cobrança (M23/PK-10) | pendente |
 | PK-12 (base) | em revisão | `96438f5` (integrado à `main`) | Backend 42/42 unitários + 86/86 integração; Vitest 58/58; E2E sobre o build 156/156 (4 ignorados); gitleaks limpo; OpenAPI só acréscimos | Fontes de dados pessoais e retenção de cadastros (PK-03), retenção de importações (PK-06), trilhas de fatura e comprovante (PK-09/PK-10), expurgo em backup (PK-14), agendamento do expurgo (D04) | pendente |
+| PK-05 | em revisão | `e1ee426` (integrado à `main`) | Backend 81/81 unitários + 108/108 integração na `main` integrada; Vitest 86/86; E2E sobre o build 168/168 (4 ignorados); gitleaks limpo; OpenAPI só acréscimos | Captura de preço no aceite e FK de snapshot (PK-04); ajustes faturados e consumo de ajustes pendentes (PK-10); simulador no portal do cliente sem contrato no M07 | pendente |
 
 ### PK-01 — evidências
 
@@ -104,3 +105,14 @@ Commit `0f972a3`, migration `20261205230935_PK03Cadastros`, aplicada sobre a do 
 - Persistência das políticas de SLA (RN-20-01).
 
 Os contratos estáveis para os próximos pacotes estão em `Modules/Cadastros/Contracts.cs`. Fontes LGPD registradas: `clientes.contato-cobranca` e `clientes.destinatario`.
+
+### PK-05 — evidências
+
+Commit `e1ee426`, migration `20261205232804_PK05Tarifas` (schema `billing`). Entrega:
+- Tabelas de preço versionadas com faixas de peso e adicionais (TL-07-01).
+- Simulador administrativo com memória de cálculo e ajuste por encomenda (TL-07-02).
+- Prioridade por especificidade e vigência não retroativa (RN-07-01).
+- Cálculo puro com peso tarifável e arredondamento por componente (RN-07-02, `ITariffCalculator`).
+- Snapshot imutável de cotação e ajustes pendentes sem fatura (RN-07-03, `IPricingService.CaptureAsync`).
+
+O CSS global das tabelas largas, da área de toque do resumo de erros e da rolagem do menu lateral foi corrigido.
