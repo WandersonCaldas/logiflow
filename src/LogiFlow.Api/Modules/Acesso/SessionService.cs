@@ -90,7 +90,7 @@ public sealed class SessionService(
     }
 
     /// <summary>TOTP com anti-replay ou código de recuperação de uso único.</summary>
-    private bool VerifySecondFactor(UserAccount account, string code)
+    internal bool VerifySecondFactor(UserAccount account, string code)
     {
         var digits = code.Trim();
         if (digits.Length == 6 && digits.All(char.IsDigit))
@@ -106,7 +106,7 @@ public sealed class SessionService(
         return true;
     }
 
-    private bool MfaEnrollmentRequired(UserAccount account, IEnumerable<SessionResolver.ContextRow> contexts) =>
+    internal bool MfaEnrollmentRequired(UserAccount account, IEnumerable<SessionResolver.ContextRow> contexts) =>
         opt.Value.Auth.EnforceMfa && account.TotpSecret is null &&
         contexts.Any(c => c.RoleCode is not null && BaseRoleTemplates.RequireMfa.Contains(c.RoleCode));
 

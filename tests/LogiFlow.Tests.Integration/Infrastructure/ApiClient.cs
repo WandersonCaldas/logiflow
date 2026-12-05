@@ -96,7 +96,7 @@ public sealed class ApiClient(HttpClient http, CookieContainer cookies) : IDispo
     }
 
     /// <summary>Par CSRF pré-sessão: o navegador grava o cookie lf_csrf via JS no próprio domínio.</summary>
-    private void EnsurePreSessionCsrf()
+    public void EnsurePreSessionCsrf()
     {
         var v = Convert.ToHexString(Guid.NewGuid().ToByteArray()).ToLowerInvariant();
         cookies.Add(new Uri(ApiFactory.Origin), new Cookie("lf_csrf", v, "/") { Secure = true });
