@@ -210,6 +210,17 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
   SELECT c.id, c.tenant_id, c.client_id, c.account_id, c.email_norm, c.expires_at, c.consumed_at, c.revoked_at
   FROM iam.challenge c WHERE c.kind = p_kind AND c.token_hash = p_hash $$;
 
+-- Recuperação manual (M02): o vínculo-alvo precisa ser visível ao ator (tenant e cliente do contexto) e a conta não
+-- pode ter outros vínculos, pois a credencial é global. Responde apenas sim/não; falso para alvo fora do escopo.
+CREATE OR REPLACE FUNCTION iam.fn_account_exclusive_to(p_membership uuid)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  SELECT COALESCE((
+    SELECT NOT EXISTS (SELECT 1 FROM iam.membership o WHERE o.account_id = t.account_id AND o.id <> t.id)
+    FROM iam.membership t
+    WHERE t.id = p_membership AND t.tenant_id = sys.ctx_tenant()
+      AND sys.ctx_portal() IN ('admin', 'client') AND sys.client_ok(t.client_id)), false) $$;
+
 -- Leasing global: retorna apenas identificadores mínimos; processamento ocorre no escopo do tenant.
 CREATE OR REPLACE FUNCTION sys.fn_lease_jobs(p_limit int, p_lease_seconds int)
 RETURNS TABLE (id uuid, tenant_id uuid)
@@ -255,7 +266,7 @@ GRANT USAGE ON SCHEMA org, cfg, iam, sys, io, audit TO logiflow_runtime;
 GRANT EXECUTE ON FUNCTION sys.ctx_uuid(text), sys.ctx_tenant(), sys.ctx_account(), sys.ctx_membership(),
   sys.ctx_client(), sys.ctx_portal(), sys.client_ok(uuid), sys.branch_ok(uuid), sys.is_admin(),
   iam.fn_account_by_email(text), iam.fn_session_by_refresh(text), iam.fn_my_contexts(),
-  iam.fn_find_challenge(text, text), sys.fn_lease_jobs(int, int), sys.fn_lease_outbox(int, int),
+  iam.fn_find_challenge(text, text), iam.fn_account_exclusive_to(uuid), sys.fn_lease_jobs(int, int), sys.fn_lease_outbox(int, int),
   sys.fn_lease_deliveries(int, int), io.fn_pending_scans(int) TO logiflow_runtime;
 
 REVOKE ALL ON ALL TABLES IN SCHEMA org, cfg, iam, sys, io, audit FROM logiflow_runtime;
