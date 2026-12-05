@@ -93,6 +93,7 @@ namespace LogiFlow.Api
                 {
                     o.Filters.Add<ScopeGate>();
                     o.Filters.Add<UnknownQueryFilter>();
+                    o.Conventions.Add(new PageQueryBindingConvention());
                 })
                 .AddJsonOptions(o => JsonDefaults.Configure(o.JsonSerializerOptions))
                 .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = ModelValidation.ToProblem);

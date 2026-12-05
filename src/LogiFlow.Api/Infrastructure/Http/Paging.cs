@@ -62,3 +62,18 @@ public sealed class AllowedQueryAttribute(params string[] names) : Attribute
     public static readonly string[] Common = ["page", "pageSize", "sort", "q"];
     public IReadOnlySet<string> Names { get; } = new HashSet<string>(names.Concat(Common), StringComparer.Ordinal);
 }
+
+/// <summary>
+/// Liga <see cref="PageQuery"/> sem prefixo. Sem isso, o model binding usa o nome do parâmetro como prefixo quando a
+/// query contém chave homônima (ex.: parâmetro "page" com ?page=1, ou "q" com ?q=...) e ignora q/sort/pageSize.
+/// </summary>
+public sealed class PageQueryBindingConvention : Microsoft.AspNetCore.Mvc.ApplicationModels.IParameterModelConvention
+{
+    public void Apply(Microsoft.AspNetCore.Mvc.ApplicationModels.ParameterModel parameter)
+    {
+        if (parameter.ParameterType != typeof(PageQuery)) return;
+        parameter.BindingInfo ??= new Microsoft.AspNetCore.Mvc.ModelBinding.BindingInfo();
+        parameter.BindingInfo.BindingSource = Microsoft.AspNetCore.Mvc.ModelBinding.BindingSource.Query;
+        parameter.BindingInfo.BinderModelName = "";
+    }
+}
