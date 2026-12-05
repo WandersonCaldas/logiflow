@@ -189,6 +189,9 @@ public static class DemoSeed
             await UserAsync("multi@exemplo.test", "Pessoa Multicontexto (fictícia)", tag == "alfa" ? "OS" : "CA",
                 all: tag == "alfa", client: tag == "alfa" ? null : clientIds[0]);
 
+            // PK-03 · cadastros de demonstração (frota, cobertura, serviços, motivos, SLA e cobrança).
+            await Cadastros.CadastrosDemo.SeedAsync(db, tenantId, branchIds, clientIds, clock);
+
             await tx.CommitAsync();
         }
 
