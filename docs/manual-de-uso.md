@@ -1,10 +1,10 @@
 # Manual de uso do LogiFlow
 
-Este manual descreve a prévia atual do LogiFlow. Ela inclui o site institucional, uma demonstração com dados fictícios, o acesso aos portais e as telas de administração, equipe, notificações e processamentos. Use os links da seção [Operação logística](#operação-logística) para consultar os fluxos previstos para as próximas entregas.
+Este manual explica como usar o LogiFlow: o site institucional, a demonstração com dados fictícios, o acesso aos portais e as telas de administração, equipe, notificações e processamentos.
 
 ## Acesso pelo navegador
 
-Abra o endereço da instalação fornecido pelo responsável pelo ambiente. Na prévia desta VPS, o LogiFlow atende na porta **7100** e está disponível por encaminhamento de porta. Se o VS Code estiver conectado à VPS, abra a aba **Portas** e use **Abrir no navegador** na porta **7100**. No seu computador, use `http://localhost:7100` depois que a porta estiver encaminhada para esse endereço. Se estiver sem encaminhamento, peça ao responsável pelo ambiente o link da prévia.
+Abra o endereço da instalação fornecido pelo responsável pelo ambiente.
 
 | Caminho no endereço da instalação | O que abre |
 | --- | --- |
@@ -27,7 +27,7 @@ Para conhecer a interface sem conta, abra **Demonstração** e alterne entre os 
 3. Em **Selecionar contexto**, escolha a empresa e o portal. No portal administrativo, escolha uma filial quando o seletor aparecer. Clique em **Entrar** no contexto escolhido.
 4. Confira o contexto no cabeçalho antes de alterar cadastros ou usuários. Para trabalhar em outra empresa, cliente ou filial, abra o menu do seu usuário e selecione **Trocar contexto**.
 
-O **Painel** mostra indicadores e atalhos de acordo com o vínculo ativo. Na prévia, as filas e os indicadores disponíveis são de administração, como convites, notificações e processamentos. Os menus e as ações variam conforme o perfil e a filial.
+O **Painel** mostra indicadores e atalhos de acordo com o vínculo ativo. Os menus e as ações variam conforme o perfil e a filial.
 
 ### Aceitar um convite
 
@@ -49,7 +49,7 @@ O **Painel** mostra indicadores e atalhos de acordo com o vínculo ativo. Na pr�
 - Em **Administração → Filiais**, clique em **Nova filial**. Preencha código, nome, fuso horário, calendário e endereço. O código é único na empresa. Para alterar uma filial, abra o registro na lista. Para inativar ou reativar, use a ação do registro e confirme.
 - Em **Administração → Depósitos**, clique em **Novo depósito**. Selecione a filial e preencha código, nome, área de triagem e endereço. O código é único na filial. A lista permite filtrar por filial e estado.
 
-Se faltar um calendário para cadastrar a filial, confirme com a administração da instalação quais calendários estão disponíveis. A gestão de calendários faz parte de uma entrega posterior.
+Se faltar um calendário para cadastrar a filial, confirme com a administração da instalação quais calendários estão disponíveis.
 
 ### Gerenciar usuários e permissões
 
@@ -58,7 +58,7 @@ Se faltar um calendário para cadastrar a filial, confirme com a administração
 3. Use a aba **Convites** para acompanhar o aceite ou revogar um convite pendente. Na lista **Usuários**, abra o vínculo para alterar perfil, filiais ou situação. A recuperação manual de acesso também fica nos detalhes do vínculo, para quem tem autorização.
 4. Na aba **Perfis**, consulte as permissões. Para criar um perfil interno, clique em **Novo perfil**, selecione as permissões necessárias e grave. Use perfis com o alcance necessário para a função. Os perfis-base são protegidos.
 
-O acesso inicial de um cliente depende de um cliente com portal habilitado. Na prévia, o cadastro integrado de clientes fica para uma próxima entrega. Para experimentar o portal do cliente, use um vínculo de demonstração fornecido pelo responsável pelo ambiente.
+O acesso inicial de um cliente depende de um cliente com portal habilitado.
 
 ## Portal do cliente
 
@@ -72,25 +72,11 @@ O acesso inicial de um cliente depende de um cliente com portal habilitado. Na p
 - Em **Preferências de notificação**, selecione quais avisos também devem chegar por e-mail e salve. Os avisos continuam no portal. Se a tela informar que o e-mail não está configurado, as preferências ficam guardadas e os avisos chegam pelo portal.
 - Abra **Processamentos** no cabeçalho para acompanhar tarefas em segundo plano. Abra um item para ver o progresso e as falhas registradas. Se houver um arquivo pronto e autorizado, use **Baixar resultado**. A lista pode estar vazia no primeiro acesso.
 
-## Operação logística
-
-A **Demonstração** ilustra o painel, a expedição, o rastreamento e a devolução. Confira abaixo os guias de cada jornada planejada. A operação real pelo portal será disponibilizada conforme a implementação dos módulos.
-
-| Jornada | Onde consultar |
-| --- | --- |
-| Solicitar, agendar e executar coletas | [Coletas](modulos/09-coletas.md) |
-| Importar planilhas, aceitar encomendas e imprimir documentos | [Importação](modulos/08-importacoes.md) · [Encomendas](modulos/10-encomendas.md) · [Minutas e etiquetas](modulos/11-minutas-etiquetas.md) |
-| Receber e conferir volumes, planejar rotas e despachar | [Custódia](modulos/12-custodia.md) · [Expedição](modulos/13-expedicao.md) · [Roteirização](modulos/14-roteirizacao.md) · [Romaneios](modulos/15-romaneios.md) |
-| Registrar entregas, tratar exceções e acompanhar retornos | [Entregas](modulos/16-entregas.md) · [Ocorrências](modulos/17-ocorrencias.md) · [Comprovantes](modulos/18-comprovantes.md) · [Reentregas e devoluções](modulos/19-reversa.md) |
-| Acompanhar prazos e fechar serviços e repasses | [SLA e relatórios](modulos/20-indicadores.md) · [Faturamento](modulos/21-faturamento.md) · [Comissões](modulos/22-comissoes.md) |
-
-Para conhecer a sequência completa, consulte os [fluxos operacionais integrados](operacao/fluxos.md).
-
 ## Se algo não funcionar
 
 | Situação | Como seguir |
 | --- | --- |
-| O navegador não se conecta | Confira o endereço da instalação ou se a porta 7100 da VPS está encaminhada. |
+| O navegador não se conecta | Confira o endereço da instalação com o responsável pelo ambiente. |
 | A sessão terminou | Volte a **Entrar** e selecione o contexto novamente. |
 | Um menu ou botão não aparece | Confira o portal, a filial e o perfil. Se precisar da ação, peça ao administrador para conferir seu vínculo. |
 | Um registro não aparece na lista | Limpe os filtros, confira o contexto e faça uma nova busca. |
