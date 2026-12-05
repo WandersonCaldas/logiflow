@@ -10,7 +10,7 @@ import type { Column } from '../../components/DataTable';
 import { ConfirmDialog, Dialog } from '../../components/Dialog';
 import { ErrorState, LoadingState, StatusBadge } from '../../components/feedback';
 import { Checkbox, ErrorSummary, SelectField, TextField } from '../../components/form';
-import { ListBody, PageHeader } from '../../components/Page';
+import { FilterSearch, FilterSelect, ListBody, PageHeader } from '../../components/Page';
 import { useToast } from '../../components/toast';
 import { activeLabel } from '../../lib/labels';
 import { useDebouncedSearch, useListParams } from '../../lib/listParams';
@@ -289,7 +289,7 @@ export function UsersPage() {
       sortKey: 'name',
       wrap: true,
       render: (m) => (
-        <button type="button" className="lf-btn lf-btn--ghost lf-btn--sm" style={{ padding: 0, minHeight: 24 }} onClick={() => openPanel(m.id)}>
+        <button type="button" className="lf-link-button" onClick={() => openPanel(m.id)}>
           {m.name}
         </button>
       ),
@@ -305,7 +305,7 @@ export function UsersPage() {
       <PageHeader
         title="Usuários e perfis"
         crumbs={[{ label: 'Administração' }, { label: 'Usuários e perfis' }]}
-        description={query.data ? `${query.data.total} vínculo(s) no escopo.` : undefined}
+        count={query.data?.total}
         actions={
           perms.has('acesso.invite') ? (
             <Button variant="primary" onClick={() => setInviting(true)}>
@@ -315,9 +315,12 @@ export function UsersPage() {
         }
       />
       <AccessTabs />
-      <div className="lf-toolbar" role="group" aria-label="Filtros">
-        <TextField fieldClassName="lf-field--search" label="Pesquisar" placeholder="Nome ou e-mail" type="search" data-scope-search value={search} onChange={(e) => setSearch(e.target.value)} />
-        <SelectField
+      <ListBody
+        search={<FilterSearch placeholder="Nome ou e-mail" value={search} onChange={setSearch} />}
+        activeFilters={Object.keys(list.filters).length}
+        filters={
+          <>
+        <FilterSelect
           label="Situação"
           value={list.filters.status ?? ''}
           onChange={(e) => list.update({ status: e.target.value })}
@@ -327,22 +330,22 @@ export function UsersPage() {
             { value: 'inactive', label: 'Inativo' },
           ]}
         />
-        <SelectField
+        <FilterSelect
           label="Perfil"
           value={list.filters.roleId ?? ''}
           onChange={(e) => list.update({ roleId: e.target.value })}
           placeholder="Todos"
           options={(roles.data ?? []).map((r) => ({ value: r.id, label: r.name }))}
         />
-        <SelectField
+        <FilterSelect
           label="Filial"
           value={list.filters.branchId ?? ''}
           onChange={(e) => list.update({ branchId: e.target.value })}
           placeholder="Todas"
           options={branches.map((b) => ({ value: b.id, label: b.name }))}
         />
-      </div>
-      <ListBody
+          </>
+        }
         query={query}
         table={{ caption: 'Usuários internos', columns, rowKey: (m) => m.id, sort: list.sort, onSort: list.toggleSort }}
         emptyTitle="Nenhum usuário interno ainda."

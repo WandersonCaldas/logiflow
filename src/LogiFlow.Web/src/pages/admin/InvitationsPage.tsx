@@ -7,8 +7,7 @@ import { Button } from '../../components/Button';
 import type { Column } from '../../components/DataTable';
 import { ConfirmDialog } from '../../components/Dialog';
 import { StatusBadge } from '../../components/feedback';
-import { SelectField } from '../../components/form';
-import { ListBody, PageHeader } from '../../components/Page';
+import { FilterSelect, ListBody, PageHeader } from '../../components/Page';
 import { useToast } from '../../components/toast';
 import { formatDateTime } from '../../lib/format';
 import { invitationStatus } from '../../lib/labels';
@@ -50,14 +49,15 @@ export function InvitationsPage() {
     { key: 'email', header: 'E-mail', wrap: true, render: (i) => i.email },
     { key: 'role', header: 'Perfil', render: (i) => roleName(roles.data, i.roleId) },
     { key: 'status', header: 'Situação', render: (i) => <StatusBadge {...invitationStatus[i.status]} /> },
-    { key: 'expires', header: 'Expira em', render: (i) => formatDateTime(i.expiresAt) },
+    { key: 'expires', header: 'Expira em', muted: true, render: (i) => formatDateTime(i.expiresAt) },
     {
       key: 'actions',
       header: 'Ações',
       hideHeader: true,
+      actions: true,
       render: (i) =>
         i.status === 'pending' ? (
-          <Button size="sm" variant="secondary" onClick={() => setTarget(i)}>
+          <Button size="sm" variant="ghost" onClick={() => setTarget(i)}>
             Revogar
           </Button>
         ) : null,
@@ -69,6 +69,7 @@ export function InvitationsPage() {
       <PageHeader
         title="Usuários e perfis"
         crumbs={[{ label: 'Administração' }, { label: 'Usuários e perfis', to: '/admin/acessos/usuarios' }, { label: 'Convites' }]}
+        count={query.data?.total}
         actions={
           perms.has('acesso.invite') ? (
             <Button variant="primary" onClick={() => setInviting(true)}>
@@ -78,10 +79,9 @@ export function InvitationsPage() {
         }
       />
       <AccessTabs />
-      <div className="lf-toolbar" role="group" aria-label="Filtros">
-        <SelectField label="Situação" value={list.filters.status ?? ''} onChange={(e) => list.update({ status: e.target.value })} placeholder="Todas" options={invitationStatusOptions} />
-      </div>
       <ListBody
+        filters={<FilterSelect label="Situação" value={list.filters.status ?? ''} onChange={(e) => list.update({ status: e.target.value })} placeholder="Todas" options={invitationStatusOptions} />}
+        activeFilters={Object.keys(list.filters).length}
         query={query}
         table={{ caption: 'Convites internos', columns, rowKey: (i) => i.id, sort: list.sort, onSort: list.toggleSort }}
         emptyTitle="Nenhum convite emitido."

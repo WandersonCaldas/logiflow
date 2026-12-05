@@ -5,12 +5,13 @@ import { orgApi, type BranchInput, type DepotInput } from '../../api/endpoints';
 import { isStale } from '../../api/problem';
 import type { Address, BranchView, DepotView, Id } from '../../api/types';
 import { usePermissions } from '../../auth/session';
-import { Button } from '../../components/Button';
+import { Button, ButtonLink } from '../../components/Button';
+import { Icon } from '../../components/Icon';
 import type { Column } from '../../components/DataTable';
 import { ConfirmDialog, Dialog } from '../../components/Dialog';
 import { ErrorState, LoadingState, StatusBadge } from '../../components/feedback';
 import { ErrorSummary, SelectField, TextField, type Option } from '../../components/form';
-import { ListBody, PageHeader } from '../../components/Page';
+import { FilterSearch, FilterSelect, ListBody, PageHeader } from '../../components/Page';
 import { useToast } from '../../components/toast';
 import { digitsOnly, formatCep } from '../../lib/format';
 import { activeLabel, BR_TIMEZONES, UFS } from '../../lib/labels';
@@ -21,32 +22,64 @@ import { MutationError } from '../shared/common';
 
 // ---------- TL-03-01 · Minha empresa ----------
 export function CompanyPage() {
+  const perms = usePermissions();
   const q = useQuery({ queryKey: ['admin', 'tenant'], queryFn: orgApi.tenant });
   return (
     <div className="lf-page">
       <PageHeader title="Minha empresa" crumbs={[{ label: 'Administração' }, { label: 'Empresa' }]} description="Configuração operacional fica em Configurações." />
-      <section className="lf-panel lf-panel-body" aria-label="Dados da empresa">
+      <section className="lf-panel lf-record" aria-label="Dados da empresa">
         {q.isPending ? (
           <LoadingState />
         ) : q.isError ? (
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
         ) : (
-          <dl className="lf-dl">
-            <dt>Razão social</dt>
-            <dd>{q.data.legalName}</dd>
-            <dt>Nome</dt>
-            <dd>{q.data.displayName}</dd>
-            <dt>Identificador</dt>
-            <dd>
-              <code>{q.data.slug}</code>
-            </dd>
-            <dt>Situação</dt>
-            <dd>
+          <>
+            <div className="lf-record-head">
+              <span className="lf-record-mark" aria-hidden="true">
+                <Icon name="building" size={20} />
+              </span>
+              <div className="lf-record-title">
+                <span className="lf-record-ref">
+                  Referência <code>{q.data.slug}</code>
+                </span>
+                <h2>{q.data.displayName}</h2>
+              </div>
               <StatusBadge {...(q.data.active ? { label: 'Ativa', tone: 'success' as const } : { label: 'Suspensa', tone: 'danger' as const })} />
-            </dd>
-            <dt>Idioma</dt>
-            <dd>Português (Brasil)</dd>
-          </dl>
+              {perms.has('organizacao.read-branches') ? (
+                <ButtonLink to="/admin/estrutura/filiais" variant="secondary" size="sm" className="lf-record-action">
+                  Ver filiais
+                </ButtonLink>
+              ) : null}
+            </div>
+            <div className="lf-record-section">
+              <h3>Identificação</h3>
+              <dl className="lf-dl lf-dl--grid">
+                <div>
+                  <dt>Razão social</dt>
+                  <dd>{q.data.legalName}</dd>
+                </div>
+                <div>
+                  <dt>Nome de exibição</dt>
+                  <dd>{q.data.displayName}</dd>
+                </div>
+                <div>
+                  <dt>Identificador</dt>
+                  <dd>
+                    <code>{q.data.slug}</code>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+            <div className="lf-record-section">
+              <h3>Preferências</h3>
+              <dl className="lf-dl lf-dl--grid">
+                <div>
+                  <dt>Idioma</dt>
+                  <dd>Português (Brasil)</dd>
+                </div>
+              </dl>
+            </div>
+          </>
         )}
       </section>
     </div>
@@ -98,7 +131,7 @@ export function cleanAddress(a: Address): Address {
 function AddressFields({ value, onChange, errors }: { value: Address; onChange: (a: Address) => void; errors: ReturnType<typeof useFormErrors> }) {
   const set = (k: keyof Address) => (e: { target: { value: string } }) => onChange({ ...value, [k]: e.target.value });
   return (
-    <fieldset className="lf-fieldset">
+    <fieldset className="lf-form-section">
       <legend>Endereço</legend>
       <div className="lf-grid-2">
         <TextField
@@ -203,12 +236,15 @@ function BranchForm({ branch, onClose, calendarOptions }: { branch?: BranchView;
       <form className="lf-stack" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <ErrorSummary formId={errors.formId} fields={errors.fields} general={errors.general} labels={BRANCH_LABELS} />
         <MutationError error={isStale(save.error) ? save.error : null} onReload={() => { save.reset(); void qc.invalidateQueries({ queryKey: ['admin', 'branches'] }); onClose(); }} />
-        <div className="lf-grid-2">
+        <fieldset className="lf-form-section">
+          <legend>Identificação</legend>
+          <div className="lf-grid-2">
           <TextField id={errors.id('code')} label="Código" hint="Único na empresa." required maxLength={40} className="lf-input--mono" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} error={errors.error('code')} />
           <TextField id={errors.id('name')} label="Nome" required maxLength={200} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={errors.error('name')} />
           <SelectField id={errors.id('timezone')} label="Fuso horário" required value={form.timezone} onChange={(e) => setForm({ ...form, timezone: e.target.value })} options={tzOptions} error={errors.error('timezone')} />
           <SelectField id={errors.id('calendarId')} label="Calendário" required value={form.calendarId} onChange={(e) => setForm({ ...form, calendarId: e.target.value })} placeholder="Selecione" options={calendarOptions} error={errors.error('calendarId')} />
-        </div>
+          </div>
+        </fieldset>
         <AddressFields value={form.address} onChange={(address) => setForm({ ...form, address })} errors={errors} />
         <button type="submit" hidden />
       </form>
@@ -268,16 +304,17 @@ export function BranchesPage() {
     { key: 'code', header: 'Código', sortKey: 'code', render: (b) => <code>{b.code}</code> },
     { key: 'name', header: 'Nome', sortKey: 'name', wrap: true, render: (b) => b.name },
     { key: 'city', header: 'Cidade', render: (b) => `${b.address.municipality}/${b.address.uf}` },
-    { key: 'tz', header: 'Fuso', render: (b) => <span className="lf-mono">{b.timezone}</span> },
+    { key: 'tz', header: 'Fuso', muted: true, render: (b) => b.timezone },
     { key: 'status', header: 'Estado', render: (b) => <StatusBadge {...activeLabel(b.active)} /> },
     {
       key: 'actions',
       header: 'Ações',
       hideHeader: true,
+      actions: true,
       render: (b) =>
         canManage ? (
-          <span className="lf-row" style={{ flexWrap: 'nowrap' }}>
-            <Button size="sm" variant="secondary" onClick={() => setEditing(b.id)}>
+          <span className="lf-row-actions">
+            <Button size="sm" variant="ghost" onClick={() => setEditing(b.id)}>
               Editar<span className="lf-visually-hidden"> {b.code}</span>
             </Button>
             <Button size="sm" variant="ghost" onClick={() => toggle.setTarget(b)}>
@@ -295,6 +332,7 @@ export function BranchesPage() {
       <PageHeader
         title="Filiais"
         crumbs={[{ label: 'Administração' }, { label: 'Filiais' }]}
+        count={query.data?.total}
         actions={
           canManage ? (
             <Button variant="primary" onClick={() => setEditing('nova')}>
@@ -303,22 +341,25 @@ export function BranchesPage() {
           ) : null
         }
       />
-      <div className="lf-toolbar" role="group" aria-label="Filtros">
-        <TextField fieldClassName="lf-field--search" label="Pesquisar" placeholder="Código ou nome" type="search" data-scope-search value={search} onChange={(e) => setSearch(e.target.value)} />
-        <SelectField label="UF" value={list.filters.uf ?? ''} onChange={(e) => list.update({ uf: e.target.value })} placeholder="Todas" options={UFS.map((u) => ({ value: u, label: u }))} />
-        <SelectField
-          label="Estado"
-          value={list.filters.active ?? ''}
-          onChange={(e) => list.update({ active: e.target.value })}
-          placeholder="Todos"
-          options={[
-            { value: 'true', label: 'Ativas' },
-            { value: 'false', label: 'Inativas' },
-          ]}
-        />
-      </div>
       <ListBody
         query={query}
+        search={<FilterSearch placeholder="Código ou nome" value={search} onChange={setSearch} />}
+        filters={
+          <>
+            <FilterSelect label="UF" value={list.filters.uf ?? ''} onChange={(e) => list.update({ uf: e.target.value })} placeholder="Todas" options={UFS.map((u) => ({ value: u, label: u }))} />
+            <FilterSelect
+              label="Estado"
+              value={list.filters.active ?? ''}
+              onChange={(e) => list.update({ active: e.target.value })}
+              placeholder="Todos"
+              options={[
+                { value: 'true', label: 'Ativas' },
+                { value: 'false', label: 'Inativas' },
+              ]}
+            />
+          </>
+        }
+        activeFilters={Object.keys(list.filters).length}
         table={{ caption: 'Filiais', columns, rowKey: (b) => b.id, sort: list.sort, onSort: list.toggleSort }}
         emptyTitle="Nenhuma filial cadastrada."
         emptyAction={canManage ? <Button variant="primary" onClick={() => setEditing('nova')}>Nova filial</Button> : null}
@@ -426,7 +467,9 @@ function DepotForm({ depot, onClose, branches }: { depot?: DepotView; onClose: (
       <form className="lf-stack" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <ErrorSummary formId={errors.formId} fields={errors.fields} general={errors.general} labels={DEPOT_LABELS} />
         <MutationError error={isStale(save.error) ? save.error : null} onReload={() => { save.reset(); void qc.invalidateQueries({ queryKey: ['admin', 'depots'] }); onClose(); }} />
-        <div className="lf-grid-2">
+        <fieldset className="lf-form-section">
+          <legend>Identificação</legend>
+          <div className="lf-grid-2">
           <SelectField
             id={errors.id('branchId')}
             label="Filial"
@@ -441,7 +484,8 @@ function DepotForm({ depot, onClose, branches }: { depot?: DepotView; onClose: (
           <TextField id={errors.id('code')} label="Código" hint="Único na filial." required maxLength={40} className="lf-input--mono" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} error={errors.error('code')} />
           <TextField id={errors.id('name')} label="Nome" required maxLength={200} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={errors.error('name')} />
           <TextField id={errors.id('sortingLabel')} label="Área de triagem" required maxLength={40} value={form.sortingLabel} onChange={(e) => setForm({ ...form, sortingLabel: e.target.value })} error={errors.error('sortingLabel')} />
-        </div>
+          </div>
+        </fieldset>
         <AddressFields value={form.address} onChange={(address) => setForm({ ...form, address })} errors={errors} />
         <button type="submit" hidden />
       </form>
@@ -491,10 +535,11 @@ export function DepotsPage() {
       key: 'actions',
       header: 'Ações',
       hideHeader: true,
+      actions: true,
       render: (d) =>
         canManage ? (
-          <span className="lf-row" style={{ flexWrap: 'nowrap' }}>
-            <Button size="sm" variant="secondary" onClick={() => setEditing(d.id)}>
+          <span className="lf-row-actions">
+            <Button size="sm" variant="ghost" onClick={() => setEditing(d.id)}>
               Editar<span className="lf-visually-hidden"> {d.code}</span>
             </Button>
             <Button size="sm" variant="ghost" onClick={() => toggle.setTarget(d)}>
@@ -512,6 +557,7 @@ export function DepotsPage() {
       <PageHeader
         title="Depósitos"
         crumbs={[{ label: 'Administração' }, { label: 'Depósitos' }]}
+        count={query.data?.total}
         actions={
           canManage ? (
             <Button variant="primary" onClick={() => setEditing('novo')}>
@@ -520,28 +566,31 @@ export function DepotsPage() {
           ) : null
         }
       />
-      <div className="lf-toolbar" role="group" aria-label="Filtros">
-        <TextField fieldClassName="lf-field--search" label="Pesquisar" placeholder="Código ou nome" type="search" data-scope-search value={search} onChange={(e) => setSearch(e.target.value)} />
-        <SelectField
-          label="Filial"
-          value={list.filters.branchId ?? ''}
-          onChange={(e) => list.update({ branchId: e.target.value })}
-          placeholder="Todas"
-          options={(branches.data ?? []).map((b) => ({ value: b.id, label: `${b.code} · ${b.name}` }))}
-        />
-        <SelectField
-          label="Estado"
-          value={list.filters.active ?? ''}
-          onChange={(e) => list.update({ active: e.target.value })}
-          placeholder="Todos"
-          options={[
-            { value: 'true', label: 'Ativos' },
-            { value: 'false', label: 'Inativos' },
-          ]}
-        />
-      </div>
       <ListBody
         query={query}
+        search={<FilterSearch placeholder="Código ou nome" value={search} onChange={setSearch} />}
+        filters={
+          <>
+            <FilterSelect
+              label="Filial"
+              value={list.filters.branchId ?? ''}
+              onChange={(e) => list.update({ branchId: e.target.value })}
+              placeholder="Todas"
+              options={(branches.data ?? []).map((b) => ({ value: b.id, label: `${b.code} · ${b.name}` }))}
+            />
+            <FilterSelect
+              label="Estado"
+              value={list.filters.active ?? ''}
+              onChange={(e) => list.update({ active: e.target.value })}
+              placeholder="Todos"
+              options={[
+                { value: 'true', label: 'Ativos' },
+                { value: 'false', label: 'Inativos' },
+              ]}
+            />
+          </>
+        }
+        activeFilters={Object.keys(list.filters).length}
         table={{ caption: 'Depósitos', columns, rowKey: (d) => d.id, sort: list.sort, onSort: list.toggleSort }}
         emptyTitle="Nenhum depósito cadastrado."
         emptyAction={canManage ? <Button variant="primary" onClick={() => setEditing('novo')}>Novo depósito</Button> : null}

@@ -8,8 +8,7 @@ import { Button } from '../../components/Button';
 import { DataTable, Pagination, type Column } from '../../components/DataTable';
 import { Dialog } from '../../components/Dialog';
 import { EmptyState, ErrorState, LoadingState, Progress, StatusBadge } from '../../components/feedback';
-import { SelectField } from '../../components/form';
-import { ListBody, PageHeader } from '../../components/Page';
+import { FilterSelect, ListBody, PageHeader } from '../../components/Page';
 import { formatDateTime } from '../../lib/format';
 import { jobItemStatus, jobKindLabel, jobStatus, lookup } from '../../lib/labels';
 import { useListParams } from '../../lib/listParams';
@@ -150,17 +149,19 @@ export function JobsPage({ portal }: { portal: Portal }) {
       <PageHeader
         title={portal === 'admin' ? 'Processamentos' : 'Meus processamentos'}
         description="Importações, relatórios, documentos e demais tarefas em segundo plano."
+        count={query.data?.total}
       />
-      <div className="lf-toolbar" role="group" aria-label="Filtros">
-        <SelectField
-          label="Situação"
-          value={list.filters.status ?? ''}
-          onChange={(e) => list.update({ status: e.target.value })}
-          placeholder="Todas"
-          options={Object.entries(jobStatus).map(([value, s]) => ({ value, label: s.label }))}
-        />
-      </div>
       <ListBody
+        filters={
+          <FilterSelect
+            label="Situação"
+            value={list.filters.status ?? ''}
+            onChange={(e) => list.update({ status: e.target.value })}
+            placeholder="Todas"
+            options={Object.entries(jobStatus).map(([value, s]) => ({ value, label: s.label }))}
+          />
+        }
+        activeFilters={Object.keys(list.filters).length}
         query={query}
         table={{ caption: 'Processamentos', columns, rowKey: (j) => j.id, sort: list.sort, onSort: list.toggleSort }}
         emptyTitle="Nenhum processamento ainda."

@@ -81,9 +81,10 @@ export function ClientAccessPage() {
       key: 'actions',
       header: 'Ações',
       hideHeader: true,
+      actions: true,
       render: (i) =>
         i.status === 'pending' ? (
-          <Button size="sm" variant="secondary" onClick={() => setTarget(i)}>
+          <Button size="sm" variant="ghost" onClick={() => setTarget(i)}>
             Cancelar convite
           </Button>
         ) : null,

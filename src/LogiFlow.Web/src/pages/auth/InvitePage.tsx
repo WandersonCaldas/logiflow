@@ -108,7 +108,7 @@ export function InvitePage() {
         <h1>Aceitar convite</h1>
         <p className="lf-muted">Informe o código recebido. Convites valem 48 horas e podem ser usados uma única vez.</p>
       </div>
-      <form className="lf-panel lf-panel-body lf-stack" onSubmit={submit} noValidate>
+      <form className="lf-auth-form lf-stack" onSubmit={submit} noValidate>
         <ErrorSummary formId={errors.formId} fields={errors.fields} general={errors.general} labels={LABELS} />
         <TextField id={errors.id('code')} label="Código do convite" className="lf-input--mono" required autoComplete="off" maxLength={200} value={code} onChange={(e) => setCode(e.target.value)} error={errors.error('code')} />
         <fieldset className="lf-fieldset">

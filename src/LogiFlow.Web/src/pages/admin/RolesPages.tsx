@@ -10,7 +10,7 @@ import { Button, ButtonLink } from '../../components/Button';
 import type { Column } from '../../components/DataTable';
 import { Alert, ErrorState, LoadingState, StatusBadge } from '../../components/feedback';
 import { Checkbox, ErrorSummary, TextField } from '../../components/form';
-import { ListBody, PageHeader } from '../../components/Page';
+import { FilterSearch, ListBody, PageHeader } from '../../components/Page';
 import { useToast } from '../../components/toast';
 import { activeLabel } from '../../lib/labels';
 import { useDebouncedSearch, useListParams } from '../../lib/listParams';
@@ -83,6 +83,7 @@ export function RolesPage() {
       <PageHeader
         title="Usuários e perfis"
         crumbs={[{ label: 'Administração' }, { label: 'Usuários e perfis', to: '/admin/acessos/usuarios' }, { label: 'Perfis' }]}
+        count={query.data?.total}
         actions={
           perms.has('acesso.manage-roles') ? (
             <ButtonLink to="/admin/acessos/perfis/novo" variant="primary">
@@ -92,10 +93,8 @@ export function RolesPage() {
         }
       />
       <AccessTabs />
-      <div className="lf-toolbar" role="group" aria-label="Filtros">
-        <TextField fieldClassName="lf-field--search" label="Pesquisar" placeholder="Nome do perfil" type="search" data-scope-search value={search} onChange={(e) => setSearch(e.target.value)} />
-      </div>
       <ListBody
+        search={<FilterSearch placeholder="Nome do perfil" value={search} onChange={setSearch} />}
         query={query}
         table={{ caption: 'Perfis internos', columns, rowKey: (r) => r.id, sort: list.sort, onSort: list.toggleSort }}
         emptyTitle="Nenhum perfil encontrado."

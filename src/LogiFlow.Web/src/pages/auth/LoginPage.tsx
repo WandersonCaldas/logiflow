@@ -78,7 +78,7 @@ export function LoginPage() {
         <p className="lf-muted">Acesse os portais administrativo e do cliente.</p>
       </div>
       {state.expired ? <Alert tone="warning" title="Sua sessão terminou.">Entre novamente para continuar.</Alert> : null}
-      <form className="lf-panel lf-panel-body lf-stack" onSubmit={submit} noValidate aria-busy={busy}>
+      <form className="lf-auth-form lf-stack" onSubmit={submit} noValidate aria-busy={busy}>
         <ErrorSummary formId={errors.formId} fields={errors.fields} general={errors.general} labels={LABELS} />
         {step === 'credentials' ? (
           <>

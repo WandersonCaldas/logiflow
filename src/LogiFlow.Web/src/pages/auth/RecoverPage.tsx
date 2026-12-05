@@ -70,7 +70,7 @@ export function RecoverPage() {
         <p className="lf-muted">Solicite um código por e-mail ou use o código entregue pelo administrador.</p>
       </div>
       {step === 'request' ? (
-        <form className="lf-panel lf-panel-body lf-stack" onSubmit={request} noValidate>
+        <form className="lf-auth-form lf-stack" onSubmit={request} noValidate>
           <ErrorSummary formId={reqErrors.formId} fields={reqErrors.fields} general={reqErrors.general} />
           <TextField id={reqErrors.id('email')} label="E-mail" type="email" autoComplete="username" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} error={reqErrors.error('email')} />
           <Button type="submit" variant="primary" block loading={busy}>
@@ -81,7 +81,7 @@ export function RecoverPage() {
           </Button>
         </form>
       ) : step === 'reset' ? (
-        <form className="lf-panel lf-panel-body lf-stack" onSubmit={reset} noValidate>
+        <form className="lf-auth-form lf-stack" onSubmit={reset} noValidate>
           {requested ? (
             <Alert tone="info" role="status">
               Se o e-mail estiver cadastrado, você receberá um código válido por 30 minutos. Sem e-mail configurado, peça o

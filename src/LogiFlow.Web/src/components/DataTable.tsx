@@ -15,6 +15,10 @@ export interface Column<T> {
   wrap?: boolean;
   /** Cabeçalho oculto visualmente (ações). */
   hideHeader?: boolean;
+  /** Coluna de ações da linha: alinhada à direita e, em telas estreitas, rodapé do cartão. */
+  actions?: boolean;
+  /** Texto secundário (muted). */
+  muted?: boolean;
 }
 
 export interface DataTableProps<T> {
@@ -25,6 +29,8 @@ export interface DataTableProps<T> {
   sort?: string;
   onSort?: (key: string) => void;
   density?: 'compact' | 'comfortable';
+  /** Sem borda própria (dentro do painel da lista). */
+  flush?: boolean;
 }
 
 function sortState(sort: string | undefined, key: string): 'ascending' | 'descending' | 'none' {
@@ -37,10 +43,10 @@ function sortState(sort: string | undefined, key: string): 'ascending' | 'descen
  * Tabela operacional com semântica HTML, cabeçalho fixo, ordenação por botão com `aria-sort` e versão empilhada
  * com rótulos em telas estreitas (≤767 px).
  */
-export function DataTable<T>({ caption, columns, rows, rowKey, sort, onSort, density = 'compact' }: DataTableProps<T>) {
+export function DataTable<T>({ caption, columns, rows, rowKey, sort, onSort, density = 'compact', flush }: DataTableProps<T>) {
   return (
     // Região rolável focável e rotulada: rolagem horizontal alcançável por teclado.
-    <div className="lf-table-wrap" role="region" aria-label={caption} tabIndex={0}>
+    <div className={`lf-table-wrap${flush ? ' lf-table-wrap--flush' : ''}`} role="region" aria-label={caption} tabIndex={0}>
       <table className={`lf-table lf-table--stack${density === 'comfortable' ? ' lf-table--comfortable' : ''}`}>
         <caption className="lf-visually-hidden">{caption}</caption>
         <thead>
@@ -52,7 +58,7 @@ export function DataTable<T>({ caption, columns, rows, rowKey, sort, onSort, den
                   key={c.key}
                   scope="col"
                   aria-sort={state}
-                  className={c.align === 'right' ? 'lf-num' : undefined}
+                  className={c.actions ? 'lf-col-actions' : c.align === 'right' ? 'lf-num' : undefined}
                 >
                   {c.hideHeader ? (
                     <span className="lf-visually-hidden">{c.header}</span>
@@ -79,7 +85,11 @@ export function DataTable<T>({ caption, columns, rows, rowKey, sort, onSort, den
                 <td
                   key={c.key}
                   data-label={c.hideHeader ? '' : c.header}
-                  className={[c.align === 'right' && 'lf-num', c.wrap && 'lf-wrap'].filter(Boolean).join(' ') || undefined}
+                  className={
+                    [c.align === 'right' && 'lf-num', c.wrap && 'lf-wrap', c.muted && 'lf-cell-muted', c.actions && 'lf-col-actions']
+                      .filter(Boolean)
+                      .join(' ') || undefined
+                  }
                 >
                   {c.render(r)}
                 </td>
@@ -108,11 +118,11 @@ export function Pagination({
   const to = Math.min(total, page * pageSize);
   return (
     <nav className="lf-pagination" aria-label="Paginação">
-      <span>
+      <span className="lf-pagination-range">
         {formatCount(from)}–{formatCount(to)} de {formatCount(total)}
       </span>
-      <div className="lf-row">
-        <label className="lf-row" style={{ gap: 6 }}>
+      <div className="lf-pagination-controls">
+        <label className="lf-pagination-size">
           <span>Itens por página</span>
           <select className="lf-select" value={pageSize} onChange={(e) => onChange({ pageSize: Number(e.target.value), page: 1 })}>
             {PAGE_SIZES.map((s) => (
@@ -122,14 +132,14 @@ export function Pagination({
             ))}
           </select>
         </label>
-        <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => onChange({ page: page - 1 })}>
-          Anterior
-        </Button>
-        <span aria-current="page">
+        <span className="lf-pagination-page" aria-current="page">
           Página {page} de {pages}
         </span>
-        <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => onChange({ page: page + 1 })}>
-          Próxima
+        <Button size="sm" variant="secondary" icon disabled={page <= 1} onClick={() => onChange({ page: page - 1 })} aria-label="Página anterior">
+          <Icon name="chevronLeft" />
+        </Button>
+        <Button size="sm" variant="secondary" icon disabled={page >= pages} onClick={() => onChange({ page: page + 1 })} aria-label="Próxima página">
+          <Icon name="chevronRight" />
         </Button>
       </div>
     </nav>

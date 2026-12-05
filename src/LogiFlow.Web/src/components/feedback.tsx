@@ -22,9 +22,28 @@ export function StatusBadge({ label, tone }: { label: string; tone: Tone } | Sta
   return <span className={`lf-badge lf-badge--${tone}`}>{label}</span>;
 }
 
-export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+/** Ilustração mínima dos estados: duas coordenadas ligadas por rota (vazio) ou sinal de atenção (falha). */
+function StateArt({ kind }: { kind: 'empty' | 'filtered' | 'error' }) {
+  if (kind === 'error') {
+    return (
+      <span className="lf-state-art lf-state-art--danger" aria-hidden="true">
+        <Icon name="alert" size={20} />
+      </span>
+    );
+  }
+  return (
+    <svg className="lf-state-art-svg" width="72" height="48" viewBox="0 0 72 48" aria-hidden="true" focusable="false">
+      <path d="M14 34h18a8 8 0 0 0 8-8v-4a8 8 0 0 1 8-8h10" fill="none" stroke="var(--lf-border-active)" strokeWidth="1.5" strokeDasharray="3 4" strokeLinecap="round" />
+      <circle cx="10" cy="34" r="5" fill="var(--lf-surface)" stroke="var(--lf-primary)" strokeWidth="1.5" />
+      <circle cx="62" cy="14" r="5" fill={kind === 'filtered' ? 'var(--lf-surface)' : 'var(--lf-primary)'} stroke="var(--lf-primary)" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+export function EmptyState({ title, children, action, filtered }: { title: string; children?: ReactNode; action?: ReactNode; filtered?: boolean }) {
   return (
     <div className="lf-state">
+      <StateArt kind={filtered ? 'filtered' : 'empty'} />
       <h2>{title}</h2>
       {children ? <p>{children}</p> : null}
       {action}
@@ -37,6 +56,7 @@ export function ErrorState({ error, onRetry, title = 'Não foi possível carrega
   const traceId = isApiError(error) ? error.traceId : undefined;
   return (
     <div className="lf-state" role="alert">
+      <StateArt kind="error" />
       <h2>{title}</h2>
       <p>{problemMessage(error)}</p>
       {traceId ? (

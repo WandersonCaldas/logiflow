@@ -8,6 +8,7 @@ import { nextRouteFor, selectContext, useAuth } from '../../auth/session';
 import { Button } from '../../components/Button';
 import { Alert, EmptyState, ErrorState, LoadingState, StatusBadge } from '../../components/feedback';
 import { SelectField } from '../../components/form';
+import { Icon } from '../../components/Icon';
 
 function ContextChoice({ ctx, suggested, current }: { ctx: Context; suggested: boolean; current: boolean }) {
   const navigate = useNavigate();
@@ -31,20 +32,23 @@ function ContextChoice({ ctx, suggested, current }: { ctx: Context; suggested: b
 
   return (
     <li className={`lf-choice-item${suggested ? ' lf-choice-item--suggested' : ''}`}>
-      <div className="lf-stack-sm" style={{ gap: 2, minWidth: 0, flex: '1 1 220px' }}>
-        <div className="lf-row">
-          <strong style={{ overflowWrap: 'anywhere' }}>{title}</strong>
+      <span className="lf-choice-icon" aria-hidden="true">
+        <Icon name={isAdmin ? 'building' : 'users'} size={20} />
+      </span>
+      <div className="lf-choice-body">
+        <strong className="lf-choice-title">{title}</strong>
+        <span className="lf-muted">{isAdmin ? (ctx.allBranches ? 'Todas as filiais' : `${ctx.branches.length} filial(is) no vínculo`) : ctx.tenantName}</span>
+        <div className="lf-row" style={{ gap: 6 }}>
           <StatusBadge label={isAdmin ? 'Portal administrativo' : 'Portal do cliente'} tone={isAdmin ? 'info' : 'success'} />
           {current ? <StatusBadge label="Contexto atual" tone="neutral" /> : null}
         </div>
-        <span className="lf-muted">{isAdmin ? (ctx.allBranches ? 'Todas as filiais' : `${ctx.branches.length} filial(is) no vínculo`) : ctx.tenantName}</span>
         {error ? (
           <span className="lf-field-error" role="alert">
             {error}
           </span>
         ) : null}
       </div>
-      <div className="lf-row" style={{ alignItems: 'flex-end' }}>
+      <div className="lf-choice-actions">
         {isAdmin && ctx.branches.length > 1 ? (
           <SelectField
             label="Filial"
@@ -54,7 +58,7 @@ function ContextChoice({ ctx, suggested, current }: { ctx: Context; suggested: b
             options={ctx.branches.map((b) => ({ value: b.id, label: b.name }))}
           />
         ) : null}
-        <Button variant={suggested ? 'primary' : 'secondary'} onClick={enter} loading={busy} autoFocus={suggested}>
+        <Button variant={suggested ? 'primary' : 'secondary'} block={suggested} onClick={enter} loading={busy} autoFocus={suggested}>
           Entrar
           <span className="lf-visually-hidden"> em {title}</span>
         </Button>
@@ -74,10 +78,14 @@ export function ContextsPage() {
 
   const list = contexts.data ?? [];
   return (
-    <div className="lf-auth-card lf-auth-card--wide lf-stack">
+    <div className={`lf-auth-card${list.length > 1 ? ' lf-auth-card--wide' : ''} lf-stack`}>
       <div>
         <h1>Selecionar contexto</h1>
-        <p className="lf-muted">Escolha a empresa e o portal para esta sessão. Você trabalha em um contexto por vez.</p>
+        <p className="lf-muted">
+          {list.length === 1
+            ? 'Você tem um único vínculo. Confirme para entrar.'
+            : 'Escolha a empresa e o portal para esta sessão. Você trabalha em um contexto por vez.'}
+        </p>
       </div>
       {auth.status === 'ready' ? (
         <Alert tone="info">Ao trocar de contexto, os dados carregados do contexto atual são descartados.</Alert>
@@ -92,8 +100,7 @@ export function ContextsPage() {
         </div>
       ) : (
         <>
-          {list.length === 1 ? <p>Você tem um único vínculo. Entre diretamente:</p> : null}
-          <ul className="lf-choice" aria-label="Contextos disponíveis">
+          <ul className={`lf-choice${list.length === 1 ? ' lf-choice--single' : ''}`} aria-label="Contextos disponíveis">
             {list.map((c) => (
               <ContextChoice key={c.membershipId} ctx={c} suggested={list.length === 1} current={auth.context?.membershipId === c.membershipId} />
             ))}

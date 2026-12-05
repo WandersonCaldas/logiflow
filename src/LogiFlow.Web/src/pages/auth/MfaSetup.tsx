@@ -186,7 +186,7 @@ export function MfaEnrollPage() {
         <p className="lf-muted">Seu perfil exige um segundo fator (TOTP) antes de acessar a empresa.</p>
       </div>
       {auth.status !== 'mfa-enroll' ? <Alert tone="info">Sua conta já concluiu esta etapa.</Alert> : null}
-      <div className="lf-panel lf-panel-body">
+      <div className="lf-auth-form">
         <MfaSetupFlow onDone={() => void done()} />
       </div>
     </div>

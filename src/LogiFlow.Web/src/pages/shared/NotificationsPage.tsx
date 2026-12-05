@@ -132,7 +132,7 @@ export function NotificationsPage({ portal }: { portal: Portal }) {
   });
 
   const columns: Column<NotificationView>[] = [
-    { key: 'date', header: 'Data', render: (n) => formatDateTime(n.deliveredAt) },
+    { key: 'date', header: 'Data', muted: true, render: (n) => formatDateTime(n.deliveredAt) },
     {
       key: 'subject',
       header: 'Assunto',
@@ -157,6 +157,7 @@ export function NotificationsPage({ portal }: { portal: Portal }) {
       key: 'actions',
       header: 'Ações',
       hideHeader: true,
+      actions: true,
       render: (n) =>
         !n.readAt && canMark ? (
           <Button size="sm" variant="ghost" onClick={() => mark.mutate({ ids: [n.id] })} disabled={mark.isPending}>
@@ -170,6 +171,7 @@ export function NotificationsPage({ portal }: { portal: Portal }) {
     <div className="lf-page">
       <PageHeader
         title="Notificações"
+        count={query.data?.total}
         description={portal === 'client' ? 'Alertas publicados para o seu contexto.' : undefined}
         actions={
           <>
@@ -192,12 +194,13 @@ export function NotificationsPage({ portal }: { portal: Portal }) {
         </section>
       ) : null}
       {mark.isError ? <MutationError error={mark.error} /> : null}
-      <div className="lf-toolbar" role="group" aria-label="Filtros">
-        <div className="lf-field">
-          <Checkbox label="Somente não lidas" checked={list.filters.unread === 'true'} onChange={(e) => list.update({ unread: e.target.checked ? 'true' : undefined })} />
-        </div>
-      </div>
       <ListBody
+        filters={
+          <div className="lf-toolbar-check">
+            <Checkbox label="Somente não lidas" checked={list.filters.unread === 'true'} onChange={(e) => list.update({ unread: e.target.checked ? 'true' : undefined })} />
+          </div>
+        }
+        activeFilters={Object.keys(list.filters).length}
         query={query}
         table={{ caption: 'Notificações', columns, rowKey: (n) => n.id }}
         emptyTitle="Nenhuma notificação por aqui."

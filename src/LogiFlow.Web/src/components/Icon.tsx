@@ -29,11 +29,23 @@ const paths = {
   key: 'M7 13a4 4 0 1 1 3.2-1.6L17 18.2M14 15.2l1.6-1.6M12 13.3l1.5-1.5',
   plus: 'M10 4v12M4 10h12',
   external: 'M11 3h6v6M17 3l-8 8M14 12v4.5a.5.5 0 0 1-.5.5h-10a.5.5 0 0 1-.5-.5v-10A.5.5 0 0 1 3.5 6H8',
+  chevronRight: 'm7.5 5 5 5-5 5',
+  chevronLeft: 'm12.5 5-5 5 5 5',
+  chevronUpDown: 'm6.5 8 3.5-3.5L13.5 8M6.5 12l3.5 3.5 3.5-3.5',
+  filter: 'M3 5h14M5.5 10h9M8 15h4',
+  more: 'M5 10h.01M10 10h.01M15 10h.01',
+  panel: 'M3.5 3.5h13a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1ZM7.5 3.5v13M12.5 8 10.5 10l2 2',
+  panelOpen: 'M3.5 3.5h13a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1ZM7.5 3.5v13M10.5 8l2 2-2 2',
+  inbox: 'M2.5 11 5 4h10l2.5 7v4.5a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1V11Zm0 0h4.5l1 2h4l1-2h4.5',
+  arrowRight: 'M4 10h12M11 5l5 5-5 5',
+  mail: 'M3 5h14v10H3V5Zm0 0 7 6 7-6',
+  clock: 'M10 17.5a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15ZM10 6v4l2.5 2.5',
+  wifiOff: 'M10 17.5a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15ZM10 6.5v4.5M10 13.5v.5',
 } as const;
 
 export type IconName = keyof typeof paths;
 
-export function Icon({ name, size = 16, title, ...rest }: { name: IconName; size?: 16 | 20; title?: string } & SVGProps<SVGSVGElement>) {
+export function Icon({ name, size = 16, title, ...rest }: { name: IconName; size?: 12 | 14 | 16 | 20; title?: string } & SVGProps<SVGSVGElement>) {
   return (
     <svg
       width={size}
@@ -57,12 +69,15 @@ export function Icon({ name, size = 16, title, ...rest }: { name: IconName; size
 
 /** Marca: símbolo de rota em duas coordenadas, reservado ao LogiFlow. */
 export function BrandMark({ size = 24 }: { size?: number }) {
+  // Cores por variável: superfícies escuras invertem a marca só por CSS (--lf-mark-bg/--lf-mark-fg).
+  const bg = 'var(--lf-mark-bg, var(--lf-primary))';
+  const fg = 'var(--lf-mark-fg, #fff)';
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <rect width="32" height="32" rx="6" fill="var(--lf-primary)" />
-      <circle cx="9" cy="22" r="3" fill="none" stroke="#fff" strokeWidth="2" />
-      <circle cx="23" cy="10" r="3" fill="none" stroke="#fff" strokeWidth="2" />
-      <path d="M12 22h5a4 4 0 0 0 4-4v-5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+      <rect width="32" height="32" rx="6" fill={bg} />
+      <circle cx="9" cy="22" r="3" fill="none" stroke={fg} strokeWidth="2" />
+      <circle cx="23" cy="10" r="3" fill="none" stroke={fg} strokeWidth="2" />
+      <path d="M12 22h5a4 4 0 0 0 4-4v-5" fill="none" stroke={fg} strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }

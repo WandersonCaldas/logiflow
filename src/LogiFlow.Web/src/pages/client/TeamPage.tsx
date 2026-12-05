@@ -10,7 +10,7 @@ import type { Column } from '../../components/DataTable';
 import { ConfirmDialog, Dialog } from '../../components/Dialog';
 import { ErrorState, LoadingState, StatusBadge } from '../../components/feedback';
 import { Checkbox, ErrorSummary, SelectField, TextField } from '../../components/form';
-import { ListBody, PageHeader } from '../../components/Page';
+import { FilterSearch, FilterSelect, ListBody, PageHeader } from '../../components/Page';
 import { useToast } from '../../components/toast';
 import { formatDateTime } from '../../lib/format';
 import { activeLabel, invitationStatus } from '../../lib/labels';
@@ -261,7 +261,7 @@ export function TeamPage() {
       sortKey: 'name',
       wrap: true,
       render: (m) => (
-        <button type="button" className="lf-btn lf-btn--ghost lf-btn--sm" style={{ padding: 0, minHeight: 24 }} onClick={() => open(m.id)}>
+        <button type="button" className="lf-link-button" onClick={() => open(m.id)}>
           {m.name}
         </button>
       ),
@@ -275,6 +275,7 @@ export function TeamPage() {
       <PageHeader
         title="Equipe"
         description="Pessoas da sua empresa com acesso ao portal."
+        count={query.data?.total}
         actions={
           perms.has('acesso.invite-team') ? (
             <Button variant="primary" onClick={() => setInviting(true)}>
@@ -284,20 +285,21 @@ export function TeamPage() {
         }
       />
       <TeamTabs />
-      <div className="lf-toolbar" role="group" aria-label="Filtros">
-        <TextField fieldClassName="lf-field--search" label="Pesquisar" placeholder="Nome ou e-mail" type="search" data-scope-search value={search} onChange={(e) => setSearch(e.target.value)} />
-        <SelectField
-          label="Situação"
-          value={list.filters.status ?? ''}
-          onChange={(e) => list.update({ status: e.target.value })}
-          placeholder="Todas"
-          options={[
-            { value: 'active', label: 'Ativo' },
-            { value: 'inactive', label: 'Inativo' },
-          ]}
-        />
-      </div>
       <ListBody
+        search={<FilterSearch placeholder="Nome ou e-mail" value={search} onChange={setSearch} />}
+        filters={
+          <FilterSelect
+            label="Situação"
+            value={list.filters.status ?? ''}
+            onChange={(e) => list.update({ status: e.target.value })}
+            placeholder="Todas"
+            options={[
+              { value: 'active', label: 'Ativo' },
+              { value: 'inactive', label: 'Inativo' },
+            ]}
+          />
+        }
+        activeFilters={Object.keys(list.filters).length}
         query={query}
         table={{ caption: 'Equipe do cliente', columns, rowKey: (m) => m.id, sort: list.sort, onSort: list.toggleSort }}
         emptyTitle="Nenhum membro além de você."
@@ -339,14 +341,15 @@ export function TeamInvitationsPage() {
     { key: 'email', header: 'E-mail', wrap: true, render: (i) => i.email },
     { key: 'role', header: 'Perfil', render: (i) => roles.data?.find((r) => r.id === i.roleId)?.name ?? '—' },
     { key: 'status', header: 'Situação', render: (i) => <StatusBadge {...invitationStatus[i.status]} /> },
-    { key: 'expires', header: 'Expira em', render: (i) => formatDateTime(i.expiresAt) },
+    { key: 'expires', header: 'Expira em', muted: true, render: (i) => formatDateTime(i.expiresAt) },
     {
       key: 'actions',
       header: 'Ações',
       hideHeader: true,
+      actions: true,
       render: (i) =>
         i.status === 'pending' ? (
-          <Button size="sm" variant="secondary" onClick={() => setTarget(i)}>
+          <Button size="sm" variant="ghost" onClick={() => setTarget(i)}>
             Revogar
           </Button>
         ) : null,
@@ -357,6 +360,7 @@ export function TeamInvitationsPage() {
       <PageHeader
         title="Equipe"
         crumbs={[{ label: 'Equipe', to: '/cliente/equipe' }, { label: 'Convites' }]}
+        count={query.data?.total}
         actions={
           <Button variant="primary" onClick={() => setInviting(true)}>
             Convidar pessoa
@@ -364,16 +368,17 @@ export function TeamInvitationsPage() {
         }
       />
       <TeamTabs />
-      <div className="lf-toolbar" role="group" aria-label="Filtros">
-        <SelectField
-          label="Situação"
-          value={list.filters.status ?? ''}
-          onChange={(e) => list.update({ status: e.target.value })}
-          placeholder="Todas"
-          options={Object.entries(invitationStatus).map(([value, s]) => ({ value, label: s.label }))}
-        />
-      </div>
       <ListBody
+        filters={
+          <FilterSelect
+            label="Situação"
+            value={list.filters.status ?? ''}
+            onChange={(e) => list.update({ status: e.target.value })}
+            placeholder="Todas"
+            options={Object.entries(invitationStatus).map(([value, s]) => ({ value, label: s.label }))}
+          />
+        }
+        activeFilters={Object.keys(list.filters).length}
         query={query}
         table={{ caption: 'Convites da equipe', columns, rowKey: (i) => i.id }}
         emptyTitle="Nenhum convite emitido."

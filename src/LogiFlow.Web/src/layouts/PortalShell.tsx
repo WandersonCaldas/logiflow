@@ -28,8 +28,8 @@ function SideNav({ groups, onNavigate }: { groups: NavGroup[]; onNavigate?: () =
                 aria-controls={listId}
                 onClick={() => setClosed((c) => ({ ...c, [g.id]: expanded }))}
               >
-                {g.label}
-                <Icon name="chevron" />
+                <span>{g.label}</span>
+                <Icon name="chevron" size={14} />
               </button>
               <ul id={listId} hidden={!expanded}>
                 {g.items.map((i) => {
@@ -96,14 +96,17 @@ function AccountMenu() {
       <button
         ref={button}
         type="button"
-        className="lf-icon-link"
+        className="lf-icon-link lf-user-button"
         aria-haspopup="true"
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((o) => !o)}
       >
-        <Icon name="account" size={20} />
-        <span className="lf-hide-mobile">{user?.name ?? 'Minha conta'}</span>
+        <span className="lf-avatar" aria-hidden="true">
+          {initials(user?.name)}
+        </span>
+        <span className="lf-user-name">{user?.name ?? 'Minha conta'}</span>
+        <Icon name="chevron" size={14} className="lf-user-chevron" />
         <span className="lf-visually-hidden"> — menu da conta</span>
       </button>
       {open ? (
@@ -143,6 +146,31 @@ function AccountMenu() {
   );
 }
 
+/** Iniciais do nome para o avatar (até duas letras). */
+function initials(name?: string): string {
+  // Só palavras que começam por letra (ignora "(fictícia)", "·", números).
+  const words = (name ?? '').trim().split(/\s+/).filter((w) => /^\p{L}/u.test(w));
+  if (words.length === 0) return '?';
+  const first = words[0]?.[0] ?? '';
+  const last = words.length > 1 ? (words[words.length - 1]?.[0] ?? '') : '';
+  return (first + last).toUpperCase();
+}
+
+/** Contexto atual como controle compacto que leva à troca de contexto. */
+function ContextSwitch({ primary, secondary, onNavigate }: { primary: string; secondary: string; onNavigate?: () => void }) {
+  if (!primary) return null;
+  return (
+    <Link to="/conta/contextos" className="lf-context" onClick={onNavigate}>
+      <span className="lf-context-text">
+        <strong>{primary}</strong>
+        <span>{secondary}</span>
+      </span>
+      <Icon name="chevronUpDown" />
+      <span className="lf-visually-hidden"> — alterar contexto</span>
+    </Link>
+  );
+}
+
 function UnreadBadge({ portal }: { portal: Portal }) {
   const seg = portal === 'admin' ? 'admin' : 'cliente';
   const { data } = useQuery({
@@ -179,6 +207,7 @@ function ScopeSearch() {
       <label className="lf-visually-hidden" htmlFor="lf-scope-search">
         Pesquisar nesta tela
       </label>
+      <Icon name="search" />
       <input
         id="lf-scope-search"
         className="lf-input"
@@ -231,59 +260,92 @@ export function PortalShell({ portal }: { portal: Portal }) {
   }, []);
 
   const showSide = !sideHidden;
+  // Ao recolher/mostrar o menu, o foco segue para o controle que reabre/recolhe (o botão anterior deixa de existir).
+  const showButton = useRef<HTMLButtonElement>(null);
+  const collapseButton = useRef<HTMLButtonElement>(null);
+  const toggled = useRef(false);
+  useEffect(() => {
+    if (!toggled.current) return;
+    toggled.current = false;
+    (sideHidden ? showButton.current : collapseButton.current)?.focus();
+  }, [sideHidden]);
+  const toggleSide = () => {
+    toggled.current = true;
+    setSideHidden((h) => !h);
+  };
   return (
     <div className={`lf-shell${showSide ? ' lf-shell--with-nav' : ''}`}>
       <a href="#conteudo" className="lf-skip-link">
         Ir para o conteúdo
       </a>
       <header className="lf-topbar">
-        <Button variant="ghost" icon className="lf-only-narrow" onClick={() => setNavOpen(true)} aria-label="Abrir menu">
+        <Button variant="ghost" icon className="lf-only-narrow lf-topbar-icon" onClick={() => setNavOpen(true)} aria-label="Abrir menu">
           <Icon name="menu" size={20} />
         </Button>
-        <Button
-          variant="ghost"
-          icon
-          className="lf-only-wide"
-          onClick={() => setSideHidden((h) => !h)}
-          aria-label={sideHidden ? 'Mostrar menu lateral' : 'Recolher menu lateral'}
-          aria-expanded={!sideHidden}
-        >
-          <Icon name="menu" size={20} />
-        </Button>
+        {sideHidden ? (
+          <Button
+            ref={showButton}
+            variant="ghost"
+            icon
+            className="lf-only-wide lf-topbar-icon"
+            onClick={toggleSide}
+            aria-label="Mostrar menu lateral"
+            aria-expanded={false}
+          >
+            <Icon name="panelOpen" size={20} />
+          </Button>
+        ) : null}
         <Link to={portal === 'admin' ? '/admin' : '/cliente'} className="lf-brand">
           <BrandMark />
-          LogiFlow
+          <span>LogiFlow</span>
           <small>{portal === 'admin' ? 'Administrativo' : 'Cliente'}</small>
         </Link>
-        <div className="lf-context" aria-label="Contexto atual">
-          <strong>{ctx.primary}</strong>
-          <span>{ctx.secondary}</span>
-        </div>
-        {searchable ? <ScopeSearch /> : null}
-        <div className="lf-topbar-actions">
-          {perms.has(links.notifications.cap) ? (
-            <Link to={links.notifications.to} className="lf-icon-link" aria-label="Notificações">
-              <Icon name="bell" size={20} />
-              <UnreadBadge portal={portal} />
-            </Link>
-          ) : null}
-          {perms.has(links.jobs.cap) ? (
-            <Link to={links.jobs.to} className="lf-icon-link" aria-label="Processamentos">
-              <Icon name="jobs" size={20} />
-            </Link>
-          ) : null}
-          <AccountMenu />
+        <span className="lf-topbar-divider" aria-hidden="true" />
+        <ContextSwitch primary={ctx.primary} secondary={ctx.secondary} />
+        <div className="lf-topbar-end">
+          {searchable ? <ScopeSearch /> : null}
+          <div className="lf-topbar-actions">
+            {perms.has(links.notifications.cap) ? (
+              <Link to={links.notifications.to} className="lf-icon-link" aria-label="Notificações">
+                <Icon name="bell" size={20} />
+                <UnreadBadge portal={portal} />
+              </Link>
+            ) : null}
+            {perms.has(links.jobs.cap) ? (
+              <Link to={links.jobs.to} className="lf-icon-link" aria-label="Processamentos">
+                <Icon name="jobs" size={20} />
+              </Link>
+            ) : null}
+            <span className="lf-topbar-divider" aria-hidden="true" />
+            <AccountMenu />
+          </div>
         </div>
       </header>
       {showSide ? (
-        <aside className="lf-sidebar">
+        <aside className="lf-sidebar" aria-label="Menu lateral">
           <SideNav groups={groups} />
+          <div className="lf-sidebar-footer">
+            <button
+              ref={collapseButton}
+              type="button"
+              className="lf-sidebar-collapse"
+              onClick={toggleSide}
+              aria-label="Recolher menu lateral"
+              aria-expanded
+            >
+              <Icon name="panel" />
+              <span>Recolher menu</span>
+            </button>
+          </div>
         </aside>
       ) : null}
       <main id="conteudo" className="lf-main" ref={mainRef} tabIndex={-1}>
         <Outlet />
       </main>
       <Dialog open={navOpen} onClose={() => setNavOpen(false)} title="Menu" variant="nav">
+        <div className="lf-nav-context">
+          <ContextSwitch primary={ctx.primary} secondary={ctx.secondary} onNavigate={() => setNavOpen(false)} />
+        </div>
         <SideNav groups={groups} onNavigate={() => setNavOpen(false)} />
       </Dialog>
     </div>

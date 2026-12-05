@@ -34,12 +34,12 @@ export function FieldShell({ id, label, required, hint, error, children, classNa
         {label}
         {required ? <span className="lf-required"> (obrigatório)</span> : null}
       </label>
+      {children({ id, 'aria-describedby': describedBy, 'aria-invalid': error ? true : undefined, required })}
       {hint ? (
         <span className="lf-hint" id={hintId}>
           {hint}
         </span>
       ) : null}
-      {children({ id, 'aria-describedby': describedBy, 'aria-invalid': error ? true : undefined, required })}
       {error ? (
         <span className="lf-field-error" id={errorId}>
           {error}
