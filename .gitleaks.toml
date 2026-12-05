@@ -3,9 +3,9 @@
 useDefault = true
 
 [[allowlists]]
-description = "Senhas fictícias usadas somente nos testes (prefixo obrigatório senha-ficticia-)"
+description = "Senhas fictícias usadas somente nos testes (devem conter o marcador -ficticia-)"
 regexTarget = "match"
-regexes = ['''senha-ficticia-[a-z0-9-]+''']
+regexes = ['''senha-(?:[a-z]+-)*ficticia(?:-[a-z0-9]+)+''']
 
 [[allowlists]]
 description = "Saídas de build, dependências e artefatos locais (não versionados)"
