@@ -147,7 +147,8 @@ public sealed class AuditTrailService(AppDbContext db, RequestContext rc, AuditW
         string? correlationId)
     {
         var now = clock.GetUtcNow();
-        var toTs = to is null ? now : ParseBound("/to", to, end: true);
+        // Sem fim informado: inclui o instante corrente (intervalo fechado-aberto).
+        var toTs = to is null ? now.AddSeconds(1) : ParseBound("/to", to, end: true);
         var fromTs = from is null ? toTs.AddDays(-DefaultDays) : ParseBound("/from", from, end: false);
         return Normalize(fromTs, toTs, branchId, actorId, action, entity, correlationId, "");
     }

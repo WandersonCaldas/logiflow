@@ -73,12 +73,13 @@ public sealed class MemberAccountSource : IPersonalDataSource
     {
         if (!s.Reference.Contains('@')) return [];
         var email = s.Normalized;
-        var q = from m in db.Memberships
+        var members = db.Memberships.Where(m => m.TenantId == s.TenantId);
+        if (s.ClientId is { } c) members = members.Where(m => m.ClientId == c);
+        var q = from m in members
                 join a in db.Accounts on m.AccountId equals a.Id
                 join r in db.Roles on new { m.TenantId, m.RoleId } equals new { r.TenantId, RoleId = r.Id }
-                where m.TenantId == s.TenantId && a.EmailNorm == email
+                where a.EmailNorm == email
                 select new Match(m.Id, a.Id, a.Name, a.EmailNorm, r.Name, m.Active, m.CreatedAt, m.ClientId);
-        if (s.ClientId is { } c) q = q.Where(x => x.ClientId == c);
         return await q.ToListAsync(ct);
     }
 
