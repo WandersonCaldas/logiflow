@@ -16,11 +16,11 @@ Ao entregar cada pacote, adicionar uma linha com ID, estado (`planejado`, `em an
 
 | Pacote | Estado | Commit | Testes em Docker | Integrações pendentes | Revisão Codex |
 | --- | --- | --- | --- | --- | --- |
-| PK-01 | em revisão | `681512f` (branch `pk-01-fundacao`) | CI `infra/scripts/ci.sh` aprovada: 64/64 backend, 36/36 frontend, 40/40 E2E, 0 vulnerabilidades e 0 segredos | M04 (PK-03), M25 (PK-03), M24 (PK-12), SMTP (D05) e módulos donos de arquivos | pendente |
+| PK-01 | em revisão | `70ec476` (branch `pk-01-fundacao`) | CI `infra/scripts/ci.sh` aprovada: 64/64 backend, 36/36 frontend, 40/40 E2E, 0 vulnerabilidades e 0 segredos | M04 (PK-03), M25 (PK-03), M24 (PK-12), SMTP (D05) e módulos donos de arquivos | pendente |
 
 ### PK-01 — evidências
 
-Commit avaliado: `681512fa5b2da4dd22ef86d745ad947b1ed1a698`. Todos os comandos rodam em containers, a partir da raiz do repositório.
+Commit avaliado: `70ec4767efde49a237c0065520030a7422cfb72a`. Todos os comandos rodam em containers, a partir da raiz do repositório.
 
 **Testes .NET** — `docker compose -f compose.yaml -f compose.dev.yaml --profile test run --rm test`: 64 de 64 passaram. Cada execução usa um banco `lf_test_*` próprio, com dois tenants, duas filiais e dois clientes. Cobertura:
 - **Fundação:** sessão e contexto (NT-03, TE-02-01) e RLS com runtime sem contexto e conexão reaproveitada (NT-01, NT-02).
@@ -68,7 +68,7 @@ Lacunas de especificação ou escolhas técnicas adotadas provisoriamente (as de
 3. **Motivo na inativação de membro:** EP-02-11 e EP-02-18 não têm campo `reason`, embora a TL-02-04 peça motivo; a UI confirma sem motivo.
 4. **MFA em perfil personalizado:** a exigência segue o código do perfil-base (TA, PP, AU, FI). Perfil personalizado com capacidade sensível ainda não exige MFA.
 5. **Cancelamento de job:** não há endpoint nem capacidade na spec; existe só `JobService.CancelAsync` para os módulos donos.
-6. **Chaves de eventos de notificação:** a UI usa as chaves de evento de RN-23-01, mas o backend agrupa por categoria; alinhar o vocabulário de `emailEvents`.
+6. **Chaves de `emailEvents`:** a spec não as define. Adotei as categorias de RN-23-01 (`incident`, `pickup`, `delivery`, `return`, `sla`, `invoice`, `job`), as mesmas no backend e na UI; o desalinhamento anterior foi corrigido.
 7. **Pendências de M03 e M23:** suspensão de tenant (RN-03-01), limpeza de uploads órfãos e expirados, e métricas e alertas de backlog (parte operacional do NT-23).
 8. **Deriva da API de leasing:** convivem as assinaturas de leasing antigas e as com relógio (`p_now`); remover as antigas quando nenhum chamador restar.
 9. **Desvios técnicos:** registrados em `docs/orquestracao/decisoes-tecnicas.md` (DT-014 a 018).
