@@ -3213,3 +3213,71 @@ code,
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- PK-12 · M24 · Auditoria e privacidade ---------- */
+.lf-finput input {
+  min-width: 0;
+  max-width: 180px;
+  min-height: 30px;
+  padding: 0 var(--lf-space-2) 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--lf-text);
+  font: inherit;
+  font-weight: 500;
+}
+
+.lf-finput input:focus {
+  outline: none;
+}
+
+.lf-plain-list {
+  display: grid;
+  gap: var(--lf-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lf-timeline {
+  display: grid;
+  gap: var(--lf-space-4);
+  margin: 0;
+  padding: 0 0 0 var(--lf-space-4);
+  list-style: none;
+  border-left: 2px solid var(--lf-border);
+}
+
+.lf-timeline li {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.lf-timeline li::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--lf-space-4) - 6px);
+  top: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--lf-primary);
+}
+
+.lf-privacy-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--lf-space-4);
+}
+
+.lf-privacy-group {
+  padding: var(--lf-space-3);
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius-control);
+}
+
+.lf-privacy-group h3 {
+  margin: 0 0 var(--lf-space-1);
+}

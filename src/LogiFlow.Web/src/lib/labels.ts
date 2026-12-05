@@ -1,4 +1,4 @@
-import type { FileStatus, InvitationStatus, JobStatus } from '../api/types';
+import type { FileStatus, InvitationStatus, JobStatus, PrivacyCaseType, PrivacyStatus } from '../api/types';
 
 export type Tone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 
@@ -63,6 +63,9 @@ export const jobKinds: Record<string, string> = {
   optimization: 'Otimização de rotas',
   batch: 'Lote',
   invoice: 'Faturamento',
+  // PK-12 · M24
+  'auditoria.exportacao': 'Exportação da trilha de auditoria',
+  'privacidade.extrato': 'Extrato de dados do titular',
 };
 
 export const jobKindLabel = (k: string): string => jobKinds[k] ?? k;
@@ -100,3 +103,58 @@ export const BR_TIMEZONES = [
   'America/Santarem',
   'America/Noronha',
 ] as const;
+
+// ---------- PK-12 · M24 · Auditoria e privacidade ----------
+export const auditOutcome: Record<string, StatusLabel> = {
+  success: { label: 'Sucesso', tone: 'success' },
+  denied: { label: 'Negado', tone: 'warning' },
+  failed: { label: 'Falhou', tone: 'danger' },
+};
+
+export const privacyStatus: Record<PrivacyStatus, StatusLabel> = {
+  received: { label: 'Recebida', tone: 'info' },
+  verified: { label: 'Verificada', tone: 'info' },
+  'in-analysis': { label: 'Em análise', tone: 'warning' },
+  approved: { label: 'Deferida', tone: 'success' },
+  denied: { label: 'Recusada', tone: 'neutral' },
+  executed: { label: 'Executada', tone: 'success' },
+  responded: { label: 'Respondida', tone: 'success' },
+  closed: { label: 'Encerrada', tone: 'neutral' },
+};
+
+export const privacyType: Record<PrivacyCaseType, string> = {
+  access: 'Acesso',
+  correction: 'Correção',
+  portability: 'Portabilidade',
+  block: 'Bloqueio',
+  elimination: 'Eliminação (anonimização)',
+};
+
+export const privacyActionLabel: Record<string, string> = {
+  receive: 'Recebida',
+  verify: 'Identidade verificada',
+  hold: 'Retenção legal aplicada',
+  'release-hold': 'Retenção legal liberada',
+  propose: 'Decisão proposta',
+  approve: 'Decisão aprovada',
+  reject: 'Solicitação recusada',
+  execute: 'Decisão executada',
+  respond: 'Resposta registrada',
+};
+
+export const resourceTypes: Record<string, string> = {
+  tenant: 'Empresa',
+  branch: 'Filial',
+  depot: 'Depósito',
+  'iam.role': 'Perfil',
+  'iam.membership': 'Vínculo',
+  'iam.user_account': 'Conta',
+  'iam.challenge': 'Convite ou recuperação',
+  job: 'Processamento',
+  file_asset: 'Arquivo',
+  notification_preference: 'Preferência de aviso',
+  privacy_case: 'Solicitação de titular',
+  retention_policy: 'Política de retenção',
+};
+
+export const resourceTypeLabel = (k: string): string => resourceTypes[k] ?? k;
