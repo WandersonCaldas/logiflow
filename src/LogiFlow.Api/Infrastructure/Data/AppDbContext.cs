@@ -42,6 +42,19 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     public DbSet<FileAsset> Files => Set<FileAsset>();
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
 
+    // ---- PK-03 · cadastros, frota, cobertura, serviços, motivos e política de SLA
+    public DbSet<Modules.Cadastros.Recipient> Recipients => Set<Modules.Cadastros.Recipient>();
+    public DbSet<Modules.Cadastros.RecipientAddress> RecipientAddresses => Set<Modules.Cadastros.RecipientAddress>();
+    public DbSet<Modules.Cadastros.Courier> Couriers => Set<Modules.Cadastros.Courier>();
+    public DbSet<Modules.Cadastros.CourierBranch> CourierBranches => Set<Modules.Cadastros.CourierBranch>();
+    public DbSet<Modules.Cadastros.Vehicle> Vehicles => Set<Modules.Cadastros.Vehicle>();
+    public DbSet<Modules.Cadastros.Availability> Availabilities => Set<Modules.Cadastros.Availability>();
+    public DbSet<Modules.Cadastros.Area> Areas => Set<Modules.Cadastros.Area>();
+    public DbSet<Modules.Cadastros.ServiceVersion> ServiceVersions => Set<Modules.Cadastros.ServiceVersion>();
+    public DbSet<Modules.Cadastros.Reason> Reasons => Set<Modules.Cadastros.Reason>();
+    public DbSet<Modules.Cadastros.ReasonHistory> ReasonHistory => Set<Modules.Cadastros.ReasonHistory>();
+    public DbSet<Modules.Cadastros.SlaPolicy> SlaPolicies => Set<Modules.Cadastros.SlaPolicy>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.HasPostgresExtension("btree_gist");
@@ -50,6 +63,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
         ConfigureOrg(b);
         ConfigureIam(b);
         ConfigureSys(b);
+        Modules.Cadastros.CadastrosModel.Configure(b); // PK-03
 
         // Metadados comuns: versão como token de concorrência.
         foreach (var et in b.Model.GetEntityTypes().Where(t => typeof(Entity).IsAssignableFrom(t.ClrType) && !t.IsOwned()))

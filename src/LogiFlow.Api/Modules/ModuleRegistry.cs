@@ -10,6 +10,8 @@ public static class ModuleRegistry
         Acesso.AcessoModule.Add(services);
         Organizacao.OrganizacaoModule.Add(services);
         Notificacoes.NotificacoesModule.Add(services, options);
+        // PK-03 · cadastros, regras versionadas, cobertura e frota
+        Cadastros.CadastrosModule.Add(services);
     }
 
     /// <summary>Comandos de container por módulo (Commands.Register).</summary>

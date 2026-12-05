@@ -46,6 +46,13 @@ public sealed class Client : TenantEntity
     public Guid? DefaultBranchId { get; set; }
     public bool PortalEnabled { get; set; }
     public bool Active { get; set; } = true;
+
+    // PK-03 (M04): cobrança e condição própria (RN-04-01). Opcionais no banco para registros anteriores ao PK-03;
+    // o contrato EP-04-03 exige endereço de cobrança em toda gravação nova.
+    public string? BillingEmail { get; set; }
+    public Address? BillingAddress { get; set; }
+    /// <summary>accept/completion; nulo herda a condição da empresa (cfg.settings_version).</summary>
+    public string? BillingTrigger { get; set; }
 }
 
 /// <summary>org.client_branch — filiais que atendem o cliente (junção com FKs).</summary>
@@ -66,6 +73,8 @@ public sealed class Calendar : TenantEntity
     public List<DateOnly> Holidays { get; set; } = [];
     public DateTimeOffset EffectiveAt { get; set; }
     public string? Reason { get; set; }
+    /// <summary>PK-03 (M25): número da versão do calendário por código (1, 2, …), imutável após vigente.</summary>
+    public int Revision { get; set; } = 1;
 }
 
 public sealed class DayWindows
@@ -86,4 +95,6 @@ public sealed class SettingsVersion : TenantEntity
     public string SettingsJson { get; set; } = "{}";
     public DateTimeOffset EffectiveAt { get; set; }
     public string Reason { get; set; } = "";
+    /// <summary>PK-03 (M25): número sequencial da versão da política da empresa.</summary>
+    public int Revision { get; set; } = 1;
 }
