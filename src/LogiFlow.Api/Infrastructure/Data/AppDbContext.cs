@@ -1,4 +1,5 @@
 using LogiFlow.Api.Modules.Acesso.Data;
+using LogiFlow.Api.Modules.Auditoria.Data;
 using LogiFlow.Api.Modules.Organizacao.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -42,6 +43,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     public DbSet<FileAsset> Files => Set<FileAsset>();
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
 
+    // PK-12 · M24 (privacidade e retenção)
+    public DbSet<PrivacyCase> PrivacyCases => Set<PrivacyCase>();
+    public DbSet<PrivacyAction> PrivacyActions => Set<PrivacyAction>();
+    public DbSet<LegalHold> LegalHolds => Set<LegalHold>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.HasPostgresExtension("btree_gist");
@@ -50,6 +56,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
         ConfigureOrg(b);
         ConfigureIam(b);
         ConfigureSys(b);
+        ConfigureAuditoria(b); // PK-12
 
         // Metadados comuns: versão como token de concorrência.
         foreach (var et in b.Model.GetEntityTypes().Where(t => typeof(Entity).IsAssignableFrom(t.ClrType) && !t.IsOwned()))
@@ -376,6 +383,86 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
             e.Property(x => x.RequestId).HasMaxLength(100);
             e.Property(x => x.ChangesJson).HasColumnType("jsonb").HasColumnName("changes");
             e.Property(x => x.Reason).HasMaxLength(1000);
+        });
+    }
+
+    // ------------------------------------------------------------------ PK-12 · M24 (privacidade e retenção)
+    private static void ConfigureAuditoria(ModelBuilder b)
+    {
+        b.Entity<AuditEntry>(e =>
+        {
+            // Filtros da leitura da trilha (EP-24-01): ação, correlação e filial no período.
+            e.HasIndex(x => new { x.TenantId, x.Action, x.OccurredAt });
+            e.HasIndex(x => new { x.TenantId, x.CorrelationId });
+            e.HasIndex(x => new { x.TenantId, x.BranchId, x.OccurredAt });
+        });
+
+        b.Entity<PrivacyCase>(e =>
+        {
+            e.ToTable("privacy_case", "audit");
+            e.HasAlternateKey(x => new { x.TenantId, x.Id });
+            e.HasIndex(x => new { x.TenantId, x.Protocol }).IsUnique();
+            e.HasIndex(x => new { x.TenantId, x.Status, x.DueDate });
+            e.HasIndex(x => new { x.TenantId, x.ClientId, x.ReceivedAt });
+            e.Property(x => x.Protocol).HasMaxLength(30);
+            e.Property(x => x.CaseType).HasMaxLength(20);
+            e.Property(x => x.SubjectRef).HasMaxLength(2000);
+            e.Property(x => x.SubjectHint).HasMaxLength(80);
+            e.Property(x => x.Channel).HasMaxLength(60);
+            e.Property(x => x.Status).HasMaxLength(20);
+            e.Property(x => x.Proposal).HasMaxLength(1000);
+            e.Property(x => x.ProtectedNotes).HasMaxLength(8000);
+            e.Property(x => x.Reason).HasMaxLength(1000);
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_privacy_case_type", "case_type IN ('access','correction','portability','block','elimination')");
+                t.HasCheckConstraint("ck_privacy_case_status",
+                    "status IN ('received','verified','in-analysis','approved','denied','executed','responded','closed')");
+            });
+            e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Client>().WithMany().HasForeignKey(x => new { x.TenantId, x.ClientId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Membership>().WithMany().HasForeignKey(x => new { x.TenantId, x.ReviewerId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_privacy_case_membership_reviewer");
+            e.HasOne<Membership>().WithMany().HasForeignKey(x => new { x.TenantId, x.ProposerId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_privacy_case_membership_proposer");
+            e.HasOne<Membership>().WithMany().HasForeignKey(x => new { x.TenantId, x.ApproverId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_privacy_case_membership_approver");
+        });
+
+        b.Entity<PrivacyAction>(e =>
+        {
+            e.ToTable("privacy_action", "audit");
+            e.HasIndex(x => new { x.TenantId, x.CaseId, x.OccurredAt });
+            e.Property(x => x.Action).HasMaxLength(20);
+            e.Property(x => x.FromStatus).HasMaxLength(20);
+            e.Property(x => x.ToStatus).HasMaxLength(20);
+            e.Property(x => x.Reason).HasMaxLength(1000);
+            e.Property(x => x.EvidenceRef).HasMaxLength(2000);
+            e.Property(x => x.EvidenceHint).HasMaxLength(80);
+            e.Property(x => x.Resolution).HasMaxLength(1000);
+            e.HasOne<PrivacyCase>().WithMany().HasForeignKey(x => new { x.TenantId, x.CaseId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Membership>().WithMany().HasForeignKey(x => new { x.TenantId, x.ActorId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<LegalHold>(e =>
+        {
+            e.ToTable("legal_hold", "audit");
+            e.HasIndex(x => new { x.TenantId, x.Active, x.ClientId });
+            e.HasIndex(x => new { x.TenantId, x.CaseId });
+            e.Property(x => x.Category).HasMaxLength(60);
+            e.Property(x => x.Reason).HasMaxLength(1000);
+            e.Property(x => x.ReleaseReason).HasMaxLength(1000);
+            e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Client>().WithMany().HasForeignKey(x => new { x.TenantId, x.ClientId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<PrivacyCase>().WithMany().HasForeignKey(x => new { x.TenantId, x.CaseId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
         });
     }
 
