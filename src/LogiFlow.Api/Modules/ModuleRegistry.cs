@@ -15,5 +15,6 @@ public static class ModuleRegistry
     /// <summary>Comandos de container por módulo (Commands.Register).</summary>
     public static void RegisterCommands()
     {
+        Organizacao.OrganizacaoModule.RegisterCommands();
     }
 }
