@@ -16,11 +16,11 @@ Ao entregar cada pacote, adicionar uma linha com ID, estado (`planejado`, `em an
 
 | Pacote | Estado | Commit | Testes em Docker | Integrações pendentes | Revisão Codex |
 | --- | --- | --- | --- | --- | --- |
-| PK-01 | em revisão | `70ec476` (branch `pk-01-fundacao`) | CI `infra/scripts/ci.sh` aprovada: 64/64 backend, 36/36 frontend, 40/40 E2E, 0 vulnerabilidades e 0 segredos | M04 (PK-03), M25 (PK-03), M24 (PK-12), SMTP (D05) e módulos donos de arquivos | pendente |
+| PK-01 | em revisão | `ffc59b1` (branch `pk-01-fundacao`) | CI `infra/scripts/ci.sh` aprovada: 68/68 backend, 36/36 frontend, 40/40 E2E, 0 vulnerabilidades e 0 segredos | M04 (PK-03), M25 (PK-03), M24 (PK-12), SMTP (D05) e módulos donos de arquivos | pendente |
 
 ### PK-01 — evidências
 
-Commit avaliado: `70ec4767efde49a237c0065520030a7422cfb72a`. Todos os comandos rodam em containers, a partir da raiz do repositório.
+Commit avaliado: `ffc59b161dd6197559c76f1b5c05b89c00f0dd6a`. Todos os comandos rodam em containers, a partir da raiz do repositório.
 
 **Testes .NET** — `docker compose -f compose.yaml -f compose.dev.yaml --profile test run --rm test`: 64 de 64 passaram. Cada execução usa um banco `lf_test_*` próprio, com dois tenants, duas filiais e dois clientes. Cobertura:
 - **Fundação:** sessão e contexto (NT-03, TE-02-01) e RLS com runtime sem contexto e conexão reaproveitada (NT-01, NT-02).
