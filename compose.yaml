@@ -1,0 +1,146 @@
+# LogiFlow — serviços base. Combine com compose.dev.yaml (desenvolvimento/teste) ou compose.prod.yaml.
+name: logiflow
+
+x-secrets: &secrets
+  type: volume
+  source: secrets
+  target: /run/secrets/logiflow
+  read_only: true
+
+x-api-env: &apienv
+  ASPNETCORE_ENVIRONMENT: ${LOGIFLOW_ENV:-Development}
+  LogiFlow__Database__Host: postgres
+  LogiFlow__Database__Name: logiflow
+  LogiFlow__Secrets__Dir: /run/secrets/logiflow
+  LogiFlow__Storage__Endpoint: http://minio:9000
+  LogiFlow__Scanner__Host: scan
+  LogiFlow__PublicOrigin: ${LOGIFLOW_ORIGIN:-http://localhost:7100}
+
+services:
+  secrets-init:
+    image: alpine:3.22
+    command: ["sh", "-c", "apk add --no-cache openssl >/dev/null && sh /init/secrets-init.sh"]
+    volumes:
+      - secrets:/secrets
+      - ./infra/scripts/secrets-init.sh:/init/secrets-init.sh:ro
+    restart: "no"
+
+  postgres:
+    image: postgres:18.7
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/logiflow/db_superuser_password
+      POSTGRES_DB: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./infra/postgres/01-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro
+      - *secrets
+    depends_on:
+      secrets-init: { condition: service_completed_successfully }
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d logiflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    mem_limit: 1g
+    shm_size: 256m
+    restart: unless-stopped
+
+  minio:
+    build: { context: ., dockerfile: infra/docker/minio.Dockerfile, target: minio }
+    image: logiflow/minio:RELEASE.2025-09-07T16-13-09Z
+    command: ["server", "/data"]
+    environment:
+      MINIO_ROOT_USER_FILE: /run/secrets/logiflow/s3_root_user
+      MINIO_ROOT_PASSWORD_FILE: /run/secrets/logiflow/s3_root_password
+      MINIO_BROWSER: "off"
+    volumes:
+      - miniodata:/data
+      - *secrets
+    depends_on:
+      secrets-init: { condition: service_completed_successfully }
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:9000/minio/health/ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    mem_limit: 512m
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    restart: unless-stopped
+
+  init-storage:
+    build: { context: ., dockerfile: infra/docker/minio.Dockerfile, target: mc }
+    image: logiflow/mc:RELEASE.2025-08-13T08-35-41Z
+    entrypoint: ["sh", "/init/init-storage.sh"]
+    volumes:
+      - ./infra/scripts/init-storage.sh:/init/init-storage.sh:ro
+      - *secrets
+    depends_on:
+      minio: { condition: service_healthy }
+    networks: [data]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    restart: "no"
+
+  scan:
+    image: clamav/clamav:1.4
+    networks: [data, egress]
+    volumes:
+      - clamdb:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 20
+      start_period: 300s
+    mem_limit: 2g
+    restart: unless-stopped
+
+  migrate:
+    build: { context: ., dockerfile: infra/docker/api.Dockerfile, target: runtime }
+    image: logiflow/api:dev
+    command: ["migrate"]
+    environment: *apienv
+    volumes: [*secrets]
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [data]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    restart: "no"
+
+  api:
+    image: logiflow/api:dev
+    environment: *apienv
+    volumes:
+      - *secrets
+      - apikeys:/var/lib/logiflow/keys
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      init-storage: { condition: service_completed_successfully }
+    networks: [data, edge]
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/health/ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    mem_limit: 1g
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    restart: unless-stopped
+
+volumes:
+  secrets:
+  apikeys:
+  pgdata:
+  miniodata:
+  clamdb:
+
+networks:
+  edge:
+  data:
+    internal: true
+  egress:

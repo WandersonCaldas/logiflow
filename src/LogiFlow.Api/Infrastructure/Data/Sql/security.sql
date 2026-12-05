@@ -1,0 +1,268 @@
+-- LogiFlow · segurança de banco (idempotente). Executado pelo migrator após as migrations, na mesma transação.
+-- Contexto por transação: set_config(..., true) com app.account_id, app.membership_id, app.tenant_id, app.client_id,
+-- app.portal (admin|client|system), app.branch_ids (CSV), app.all_branches ('1'|'0'). Ausente ou inválido nega acesso.
+
+-- ---------------------------------------------------------------- funções de contexto
+CREATE OR REPLACE FUNCTION sys.ctx_uuid(p_name text) RETURNS uuid
+LANGUAGE plpgsql STABLE SET search_path = pg_catalog, pg_temp AS $$
+DECLARE v text := NULLIF(current_setting(p_name, true), '');
+BEGIN
+  IF v IS NULL THEN RETURN NULL; END IF;
+  RETURN v::uuid;
+EXCEPTION WHEN invalid_text_representation THEN RETURN NULL;
+END $$;
+
+CREATE OR REPLACE FUNCTION sys.ctx_tenant() RETURNS uuid LANGUAGE sql STABLE
+SET search_path = pg_catalog, pg_temp AS $$ SELECT sys.ctx_uuid('app.tenant_id') $$;
+CREATE OR REPLACE FUNCTION sys.ctx_account() RETURNS uuid LANGUAGE sql STABLE
+SET search_path = pg_catalog, pg_temp AS $$ SELECT sys.ctx_uuid('app.account_id') $$;
+CREATE OR REPLACE FUNCTION sys.ctx_membership() RETURNS uuid LANGUAGE sql STABLE
+SET search_path = pg_catalog, pg_temp AS $$ SELECT sys.ctx_uuid('app.membership_id') $$;
+CREATE OR REPLACE FUNCTION sys.ctx_client() RETURNS uuid LANGUAGE sql STABLE
+SET search_path = pg_catalog, pg_temp AS $$ SELECT sys.ctx_uuid('app.client_id') $$;
+CREATE OR REPLACE FUNCTION sys.ctx_portal() RETURNS text LANGUAGE sql STABLE
+SET search_path = pg_catalog, pg_temp AS $$
+  SELECT CASE current_setting('app.portal', true) WHEN 'admin' THEN 'admin' WHEN 'client' THEN 'client'
+         WHEN 'system' THEN 'system' ELSE NULL END $$;
+
+-- Cliente: no portal cliente exige igualdade com o cliente do vínculo; administrativo e sistema não filtram por cliente.
+CREATE OR REPLACE FUNCTION sys.client_ok(p_client uuid) RETURNS boolean LANGUAGE sql STABLE
+SET search_path = pg_catalog, pg_temp AS $$
+  SELECT CASE sys.ctx_portal()
+    WHEN 'admin' THEN true
+    WHEN 'system' THEN true
+    WHEN 'client' THEN p_client IS NOT NULL AND p_client = sys.ctx_client()
+    ELSE false END $$;
+
+-- Filial: administrativo limitado às filiais do vínculo/sessão, salvo grant global; linhas sem filial são de nível empresa.
+CREATE OR REPLACE FUNCTION sys.branch_ok(p_branch uuid) RETURNS boolean LANGUAGE plpgsql STABLE
+SET search_path = pg_catalog, pg_temp AS $$
+DECLARE v text;
+BEGIN
+  IF sys.ctx_portal() IS NULL THEN RETURN false; END IF;
+  IF sys.ctx_portal() IN ('client', 'system') THEN RETURN true; END IF;
+  IF p_branch IS NULL THEN RETURN true; END IF;
+  IF current_setting('app.all_branches', true) = '1' THEN RETURN true; END IF;
+  v := NULLIF(current_setting('app.branch_ids', true), '');
+  IF v IS NULL THEN RETURN false; END IF;
+  RETURN p_branch = ANY (string_to_array(v, ',')::uuid[]);
+EXCEPTION WHEN invalid_text_representation THEN RETURN false;
+END $$;
+
+CREATE OR REPLACE FUNCTION sys.is_admin() RETURNS boolean LANGUAGE sql STABLE
+SET search_path = pg_catalog, pg_temp AS $$ SELECT sys.ctx_portal() IN ('admin', 'system') $$;
+
+-- ---------------------------------------------------------------- RLS habilitado e forçado em todas as tabelas
+DO $$
+DECLARE r record;
+BEGIN
+  FOR r IN SELECT n.nspname, c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+           WHERE c.relkind = 'r' AND n.nspname IN ('org','cfg','iam','sys','io','audit')
+  LOOP
+    EXECUTE format('ALTER TABLE %I.%I ENABLE ROW LEVEL SECURITY', r.nspname, r.relname);
+    EXECUTE format('ALTER TABLE %I.%I FORCE ROW LEVEL SECURITY', r.nspname, r.relname);
+  END LOOP;
+END $$;
+
+-- Recria políticas de forma idempotente
+DO $$
+DECLARE r record;
+BEGIN
+  FOR r IN SELECT schemaname, tablename, policyname FROM pg_policies
+           WHERE schemaname IN ('org','cfg','iam','sys','io','audit')
+  LOOP
+    EXECUTE format('DROP POLICY %I ON %I.%I', r.policyname, r.schemaname, r.tablename);
+  END LOOP;
+END $$;
+
+-- org
+CREATE POLICY p_scope ON org.tenant USING (id = sys.ctx_tenant()) WITH CHECK (id = sys.ctx_tenant());
+CREATE POLICY p_scope ON org.branch
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(id));
+CREATE POLICY p_scope ON org.depot
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON org.client
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin());
+CREATE POLICY p_scope ON org.client_branch
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin());
+
+-- cfg
+CREATE POLICY p_scope ON cfg.calendar USING (tenant_id = sys.ctx_tenant())
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin());
+CREATE POLICY p_scope ON cfg.settings_version USING (tenant_id = sys.ctx_tenant())
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin());
+
+-- iam: conta própria sempre; membros do tenant (no cliente, só do próprio cliente) apenas para leitura.
+CREATE POLICY p_read ON iam.user_account FOR SELECT USING (
+  id = sys.ctx_account() OR EXISTS (
+    SELECT 1 FROM iam.membership m
+    WHERE m.account_id = user_account.id AND m.tenant_id = sys.ctx_tenant() AND sys.client_ok(m.client_id)));
+CREATE POLICY p_insert ON iam.user_account FOR INSERT WITH CHECK (id = sys.ctx_account());
+CREATE POLICY p_update ON iam.user_account FOR UPDATE USING (id = sys.ctx_account()) WITH CHECK (id = sys.ctx_account());
+
+CREATE POLICY p_scope ON iam.role
+  USING (tenant_id = sys.ctx_tenant() AND (sys.is_admin()
+         OR (sys.ctx_portal() = 'client' AND realm = 'client' AND (client_id IS NULL OR client_id = sys.ctx_client()))))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin());
+
+CREATE POLICY p_own ON iam.membership FOR SELECT USING (account_id = sys.ctx_account());
+CREATE POLICY p_scope ON iam.membership
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id));
+
+CREATE POLICY p_own ON iam.membership_branch FOR SELECT USING (
+  membership_id IN (SELECT id FROM iam.membership WHERE account_id = sys.ctx_account()));
+CREATE POLICY p_scope ON iam.membership_branch
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin())
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin());
+
+CREATE POLICY p_own ON iam.session USING (account_id = sys.ctx_account()) WITH CHECK (account_id = sys.ctx_account());
+
+CREATE POLICY p_scope ON iam.challenge
+  USING ((tenant_id IS NOT NULL AND tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id))
+         OR (account_id IS NOT NULL AND account_id = sys.ctx_account()))
+  WITH CHECK ((tenant_id IS NOT NULL AND tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id))
+         OR (tenant_id IS NULL AND account_id IS NOT NULL AND account_id = sys.ctx_account()));
+
+-- sys / io
+CREATE POLICY p_scope ON sys.idempotency
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id));
+CREATE POLICY p_scope ON sys.business_sequence
+  USING (tenant_id = sys.ctx_tenant() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.branch_ok(branch_id));
+CREATE POLICY p_insert ON sys.security_event FOR INSERT WITH CHECK (true);
+CREATE POLICY p_scope ON sys.event_receipt
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON sys.outbox
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON sys.job
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON sys.job_item
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id));
+-- Notificação: somente o destinatário (ou o worker de sistema que as produz).
+CREATE POLICY p_scope ON sys.notification
+  USING (tenant_id = sys.ctx_tenant() AND (member_id = sys.ctx_membership() OR sys.ctx_portal() = 'system'))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND (member_id = sys.ctx_membership() OR sys.ctx_portal() = 'system'));
+CREATE POLICY p_scope ON sys.notification_preference
+  USING (tenant_id = sys.ctx_tenant() AND (member_id = sys.ctx_membership() OR sys.ctx_portal() = 'system'))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND member_id = sys.ctx_membership());
+CREATE POLICY p_scope ON sys.notification_delivery
+  USING (tenant_id = sys.ctx_tenant() AND sys.ctx_portal() = 'system')
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.ctx_portal() = 'system');
+CREATE POLICY p_scope ON io.file_asset
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id));
+
+-- audit: append-only; leitura administrativa do próprio tenant
+CREATE POLICY p_read ON audit.entry FOR SELECT USING (tenant_id = sys.ctx_tenant() AND sys.ctx_portal() = 'admin');
+CREATE POLICY p_insert ON audit.entry FOR INSERT WITH CHECK (tenant_id IS NULL OR tenant_id = sys.ctx_tenant());
+
+-- ---------------------------------------------------------------- rotinas estreitas (SECURITY DEFINER)
+-- Login: busca por e-mail normalizado sem enumerar tenants.
+CREATE OR REPLACE FUNCTION iam.fn_account_by_email(p_email text)
+RETURNS TABLE (id uuid, password_hash text, active boolean, mfa_enabled boolean)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  SELECT a.id, a.password_hash, a.active, a.totp_secret IS NOT NULL
+  FROM iam.user_account a WHERE a.email_norm = p_email $$;
+
+-- Refresh: localiza a sessão pelo hash corrente ou anterior (reuso detectado).
+CREATE OR REPLACE FUNCTION iam.fn_session_by_refresh(p_hash text)
+RETURNS TABLE (id uuid, account_id uuid, family_id uuid, reused boolean)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  SELECT s.id, s.account_id, s.family_id, s.refresh_hash <> p_hash
+  FROM iam.session s WHERE s.refresh_hash = p_hash OR s.previous_refresh_hash = p_hash
+  LIMIT 1 $$;
+
+-- Contextos da conta corrente (app.account_id), apenas vínculos ativos em tenants/clientes ativos.
+CREATE OR REPLACE FUNCTION iam.fn_my_contexts()
+RETURNS TABLE (membership_id uuid, tenant_id uuid, tenant_name text, realm text, client_id uuid, client_name text,
+               all_branches boolean, branches jsonb, role_id uuid, role_code text, auth_revision bigint)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  SELECT m.id, t.id, t.display_name, r.realm, c.id, c.name, m.all_branches,
+         COALESCE((SELECT jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name) ORDER BY b.name)
+                   FROM org.branch b
+                   WHERE b.tenant_id = m.tenant_id AND b.active AND r.realm = 'admin'
+                     AND (m.all_branches OR EXISTS (SELECT 1 FROM iam.membership_branch mb
+                          WHERE mb.membership_id = m.id AND mb.branch_id = b.id))), '[]'::jsonb),
+         r.id, r.base_code, m.auth_revision
+  FROM iam.membership m
+  JOIN org.tenant t ON t.id = m.tenant_id AND t.active
+  JOIN iam.role r ON r.id = m.role_id AND r.tenant_id = m.tenant_id AND r.active
+  LEFT JOIN org.client c ON c.id = m.client_id AND c.tenant_id = m.tenant_id
+  WHERE m.account_id = sys.ctx_account() AND m.active
+    AND (m.client_id IS NULL OR (c.active AND c.portal_enabled))
+  ORDER BY t.display_name, c.name NULLS FIRST $$;
+
+-- Desafios por token (convite, redefinição) sem contexto prévio.
+CREATE OR REPLACE FUNCTION iam.fn_find_challenge(p_kind text, p_hash text)
+RETURNS TABLE (id uuid, tenant_id uuid, client_id uuid, account_id uuid, email_norm text,
+               expires_at timestamptz, consumed_at timestamptz, revoked_at timestamptz)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  SELECT c.id, c.tenant_id, c.client_id, c.account_id, c.email_norm, c.expires_at, c.consumed_at, c.revoked_at
+  FROM iam.challenge c WHERE c.kind = p_kind AND c.token_hash = p_hash $$;
+
+-- Leasing global: retorna apenas identificadores mínimos; processamento ocorre no escopo do tenant.
+CREATE OR REPLACE FUNCTION sys.fn_lease_jobs(p_limit int, p_lease_seconds int)
+RETURNS TABLE (id uuid, tenant_id uuid)
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  UPDATE sys.job j SET lease_until = now() + make_interval(secs => p_lease_seconds),
+                       status = 'running', attempts = j.attempts + 1
+  WHERE j.id IN (SELECT x.id FROM sys.job x
+                 WHERE (x.status = 'queued' AND x.available_at <= now())
+                    OR (x.status = 'running' AND x.lease_until < now())
+                 ORDER BY x.available_at LIMIT p_limit FOR UPDATE SKIP LOCKED)
+  RETURNING j.id, j.tenant_id $$;
+
+CREATE OR REPLACE FUNCTION sys.fn_lease_outbox(p_limit int, p_lease_seconds int)
+RETURNS TABLE (id uuid, tenant_id uuid)
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  UPDATE sys.outbox o SET lease_until = now() + make_interval(secs => p_lease_seconds), state = 'processing'
+  WHERE o.id IN (SELECT x.id FROM sys.outbox x
+                 WHERE (x.state = 'pending' AND x.available_at <= now())
+                    OR (x.state = 'processing' AND x.lease_until < now())
+                 ORDER BY x.available_at LIMIT p_limit FOR UPDATE SKIP LOCKED)
+  RETURNING o.id, o.tenant_id $$;
+
+CREATE OR REPLACE FUNCTION sys.fn_lease_deliveries(p_limit int, p_lease_seconds int)
+RETURNS TABLE (id uuid, tenant_id uuid)
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  UPDATE sys.notification_delivery d SET retry_at = now() + make_interval(secs => p_lease_seconds),
+                                         state = 'sending', updated_at = now()
+  WHERE d.id IN (SELECT x.id FROM sys.notification_delivery x
+                 WHERE x.state IN ('pending', 'retry', 'sending') AND (x.retry_at IS NULL OR x.retry_at <= now())
+                 ORDER BY x.created_at LIMIT p_limit FOR UPDATE SKIP LOCKED)
+  RETURNING d.id, d.tenant_id $$;
+
+-- Arquivos pendentes de varredura (worker de quarentena).
+CREATE OR REPLACE FUNCTION io.fn_pending_scans(p_limit int)
+RETURNS TABLE (id uuid, tenant_id uuid)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  SELECT f.id, f.tenant_id FROM io.file_asset f WHERE f.state = 'quarantined'
+  ORDER BY f.created_at LIMIT p_limit $$;
+
+-- ---------------------------------------------------------------- privilégios do runtime
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA iam, sys, io FROM PUBLIC;
+GRANT USAGE ON SCHEMA org, cfg, iam, sys, io, audit TO logiflow_runtime;
+GRANT EXECUTE ON FUNCTION sys.ctx_uuid(text), sys.ctx_tenant(), sys.ctx_account(), sys.ctx_membership(),
+  sys.ctx_client(), sys.ctx_portal(), sys.client_ok(uuid), sys.branch_ok(uuid), sys.is_admin(),
+  iam.fn_account_by_email(text), iam.fn_session_by_refresh(text), iam.fn_my_contexts(),
+  iam.fn_find_challenge(text, text), sys.fn_lease_jobs(int, int), sys.fn_lease_outbox(int, int),
+  sys.fn_lease_deliveries(int, int), io.fn_pending_scans(int) TO logiflow_runtime;
+
+REVOKE ALL ON ALL TABLES IN SCHEMA org, cfg, iam, sys, io, audit FROM logiflow_runtime;
+GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA org, cfg, iam, sys, io TO logiflow_runtime;
+GRANT DELETE ON iam.membership_branch, org.client_branch, sys.idempotency TO logiflow_runtime;
+REVOKE SELECT, UPDATE ON sys.security_event FROM logiflow_runtime;
+GRANT SELECT, INSERT ON audit.entry TO logiflow_runtime;
+-- Runtime só lê o histórico de migrations (readiness confere versão do schema).
+REVOKE ALL ON TABLE public."__EFMigrationsHistory" FROM logiflow_runtime;
+GRANT SELECT ON TABLE public."__EFMigrationsHistory" TO logiflow_runtime;

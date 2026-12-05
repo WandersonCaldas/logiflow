@@ -1,0 +1,11 @@
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/.vite
+**/test-results
+**/playwright-report
+.git
+docs
+*.md
+!src/**/*.md

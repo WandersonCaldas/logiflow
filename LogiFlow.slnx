@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LogiFlow.Api/LogiFlow.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LogiFlow.Tests.Integration/LogiFlow.Tests.Integration.csproj" />
+    <Project Path="tests/LogiFlow.Tests.Unit/LogiFlow.Tests.Unit.csproj" />
+  </Folder>
+</Solution>

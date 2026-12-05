@@ -1,0 +1,23 @@
+# Build e dependências
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+**/.vite/
+artifacts/
+# Testes e evidências locais (resumos versionados vão em docs/planejamento/status.md)
+**/test-results/
+**/playwright-report/
+**/blob-report/
+*.trx
+# Segredos e ambiente — nunca versionar
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+# Estado de orquestração e ferramentas locais
+.orq*
+.claude/settings.local.json
+*.log

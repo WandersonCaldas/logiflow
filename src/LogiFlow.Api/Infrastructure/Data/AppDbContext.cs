@@ -1,0 +1,412 @@
+using LogiFlow.Api.Modules.Acesso.Data;
+using LogiFlow.Api.Modules.Organizacao.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace LogiFlow.Api.Infrastructure.Data;
+
+/// <summary>
+/// DbContext único com configuração por schema. Escopo de linhas é imposto pelo PostgreSQL (RLS, ver Sql/security.sql)
+/// a partir das variáveis de contexto definidas por <see cref="DbScope"/>; consultas também filtram explicitamente.
+/// </summary>
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider clock)
+    : DbContext(options)
+{
+    /// <summary>Vínculo do ator corrente para created_by/updated_by (definido pelo escopo da requisição/job).</summary>
+    public Guid? ActorMembershipId { get; set; }
+
+    public DbSet<Tenant> Tenants => Set<Tenant>();
+    public DbSet<Branch> Branches => Set<Branch>();
+    public DbSet<Depot> Depots => Set<Depot>();
+    public DbSet<Client> Clients => Set<Client>();
+    public DbSet<ClientBranch> ClientBranches => Set<ClientBranch>();
+    public DbSet<Calendar> Calendars => Set<Calendar>();
+    public DbSet<SettingsVersion> SettingsVersions => Set<SettingsVersion>();
+
+    public DbSet<UserAccount> Accounts => Set<UserAccount>();
+    public DbSet<Role> Roles => Set<Role>();
+    public DbSet<Membership> Memberships => Set<Membership>();
+    public DbSet<MembershipBranch> MembershipBranches => Set<MembershipBranch>();
+    public DbSet<Session> Sessions => Set<Session>();
+    public DbSet<Challenge> Challenges => Set<Challenge>();
+
+    public DbSet<IdempotencyRecord> Idempotency => Set<IdempotencyRecord>();
+    public DbSet<BusinessSequence> BusinessSequences => Set<BusinessSequence>();
+    public DbSet<SecurityEvent> SecurityEvents => Set<SecurityEvent>();
+    public DbSet<EventReceipt> EventReceipts => Set<EventReceipt>();
+    public DbSet<OutboxMessage> Outbox => Set<OutboxMessage>();
+    public DbSet<Job> Jobs => Set<Job>();
+    public DbSet<JobItem> JobItems => Set<JobItem>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
+    public DbSet<NotificationDelivery> NotificationDeliveries => Set<NotificationDelivery>();
+    public DbSet<FileAsset> Files => Set<FileAsset>();
+    public DbSet<AuditEntry> Audit => Set<AuditEntry>();
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        b.HasPostgresExtension("btree_gist");
+        b.HasPostgresExtension("unaccent");
+
+        ConfigureOrg(b);
+        ConfigureIam(b);
+        ConfigureSys(b);
+
+        // Metadados comuns: versão como token de concorrência.
+        foreach (var et in b.Model.GetEntityTypes().Where(t => typeof(Entity).IsAssignableFrom(t.ClrType) && !t.IsOwned()))
+        {
+            b.Entity(et.ClrType).Property(nameof(Entity.Version)).IsConcurrencyToken();
+        }
+    }
+
+    private static void ConfigureOrg(ModelBuilder b)
+    {
+        b.Entity<Tenant>(e =>
+        {
+            e.ToTable("tenant", "org");
+            e.HasIndex(x => x.Slug).IsUnique();
+            e.Property(x => x.Slug).HasMaxLength(40);
+            e.Property(x => x.LegalName).HasMaxLength(200);
+            e.Property(x => x.DisplayName).HasMaxLength(200);
+            e.Property(x => x.TaxId).HasMaxLength(20);
+            e.Property(x => x.Locale).HasMaxLength(10);
+        });
+
+        b.Entity<Calendar>(e =>
+        {
+            e.ToTable("calendar", "cfg");
+            e.HasAlternateKey(x => new { x.TenantId, x.Id });
+            e.HasIndex(x => new { x.TenantId, x.Code, x.EffectiveAt }).IsUnique();
+            e.Property(x => x.Code).HasMaxLength(40);
+            e.Property(x => x.Name).HasMaxLength(200);
+            e.Property(x => x.Reason).HasMaxLength(1000);
+            e.OwnsMany(x => x.Weekdays, w => { w.ToJson(); w.OwnsMany(d => d.Windows); });
+            e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<SettingsVersion>(e =>
+        {
+            e.ToTable("settings_version", "cfg");
+            e.Property(x => x.SettingsJson).HasColumnType("jsonb").HasColumnName("settings");
+            e.Property(x => x.Reason).HasMaxLength(1000);
+            e.HasIndex(x => new { x.TenantId, x.EffectiveAt }).IsUnique();
+            e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<Branch>(e =>
+        {
+            e.ToTable("branch", "org");
+            e.HasAlternateKey(x => new { x.TenantId, x.Id });
+            e.HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
+            e.Property(x => x.Code).HasMaxLength(40);
+            e.Property(x => x.Name).HasMaxLength(200);
+            e.Property(x => x.Timezone).HasMaxLength(64);
+            e.OwnsOne(x => x.Address, a => a.ToJson());
+            e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Calendar>().WithMany().HasForeignKey(x => new { x.TenantId, x.CalendarId })
+                .HasPrincipalKey(c => new { c.TenantId, c.Id }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<Depot>(e =>
+        {
+            e.ToTable("depot", "org");
+            e.HasAlternateKey(x => new { x.TenantId, x.Id });
+            e.HasAlternateKey(x => new { x.TenantId, x.BranchId, x.Id });
+            e.HasIndex(x => new { x.TenantId, x.BranchId, x.Code }).IsUnique();
+            e.Property(x => x.Code).HasMaxLength(40);
+            e.Property(x => x.Name).HasMaxLength(200);
+            e.Property(x => x.SortingLabel).HasMaxLength(200);
+            e.OwnsOne(x => x.Address, a => a.ToJson());
+            e.HasOne<Branch>().WithMany().HasForeignKey(x => new { x.TenantId, x.BranchId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<Client>(e =>
+        {
+            e.ToTable("client", "org");
+            e.HasAlternateKey(x => new { x.TenantId, x.Id });
+            e.HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
+            e.Property(x => x.Code).HasMaxLength(40);
+            e.Property(x => x.Name).HasMaxLength(200);
+            e.Property(x => x.TaxId).HasMaxLength(20);
+            e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Branch>().WithMany().HasForeignKey(x => new { x.TenantId, x.DefaultBranchId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<ClientBranch>(e =>
+        {
+            e.ToTable("client_branch", "org");
+            e.HasKey(x => new { x.TenantId, x.ClientId, x.BranchId });
+            e.HasOne<Client>().WithMany().HasForeignKey(x => new { x.TenantId, x.ClientId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Branch>().WithMany().HasForeignKey(x => new { x.TenantId, x.BranchId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+
+    private static void ConfigureIam(ModelBuilder b)
+    {
+        b.Entity<UserAccount>(e =>
+        {
+            e.ToTable("user_account", "iam");
+            e.HasIndex(x => x.EmailNorm).IsUnique();
+            e.Property(x => x.EmailNorm).HasMaxLength(254);
+            e.Property(x => x.Name).HasMaxLength(200);
+        });
+
+        b.Entity<Role>(e =>
+        {
+            e.ToTable("role", "iam");
+            e.HasAlternateKey(x => new { x.TenantId, x.Id });
+            e.HasIndex(x => new { x.TenantId, x.Realm, x.ClientId, x.NameNorm }).IsUnique().AreNullsDistinct(false);
+            e.HasIndex(x => new { x.TenantId, x.BaseCode }).IsUnique().HasFilter("base_code IS NOT NULL");
+            e.Property(x => x.Name).HasMaxLength(200);
+            e.Property(x => x.NameNorm).HasMaxLength(200);
+            e.Property(x => x.Realm).HasMaxLength(10);
+            e.Property(x => x.BaseCode).HasMaxLength(4);
+            e.ToTable(t => t.HasCheckConstraint("ck_role_realm", "realm IN ('admin','client')"));
+            e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Client>().WithMany().HasForeignKey(x => new { x.TenantId, x.ClientId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<Membership>(e =>
+        {
+            e.ToTable("membership", "iam");
+            e.HasAlternateKey(x => new { x.TenantId, x.Id });
+            e.HasIndex(x => new { x.TenantId, x.AccountId, x.ClientId }).IsUnique().AreNullsDistinct(false);
+            e.HasIndex(x => x.AccountId);
+            e.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Role>().WithMany().HasForeignKey(x => new { x.TenantId, x.RoleId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Client>().WithMany().HasForeignKey(x => new { x.TenantId, x.ClientId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<MembershipBranch>(e =>
+        {
+            e.ToTable("membership_branch", "iam");
+            e.HasKey(x => new { x.TenantId, x.MembershipId, x.BranchId });
+            e.HasOne<Membership>().WithMany().HasForeignKey(x => new { x.TenantId, x.MembershipId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Branch>().WithMany().HasForeignKey(x => new { x.TenantId, x.BranchId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<Session>(e =>
+        {
+            e.ToTable("session", "iam");
+            e.HasIndex(x => x.RefreshHash).IsUnique();
+            e.HasIndex(x => x.FamilyId);
+            e.HasIndex(x => new { x.AccountId, x.RevokedAt });
+            e.Property(x => x.RefreshHash).HasMaxLength(64);
+            e.Property(x => x.PreviousRefreshHash).HasMaxLength(64);
+            e.Property(x => x.Stage).HasMaxLength(20);
+            e.Property(x => x.RevokeReason).HasMaxLength(1000);
+            e.Property(x => x.UserAgentLabel).HasMaxLength(200);
+            e.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Membership>().WithMany().HasForeignKey(x => x.MembershipId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<Challenge>(e =>
+        {
+            e.ToTable("challenge", "iam");
+            e.HasIndex(x => new { x.Kind, x.TokenHash }).IsUnique();
+            e.HasIndex(x => new { x.TenantId, x.ClientId, x.Kind, x.CreatedAt });
+            e.Property(x => x.Kind).HasMaxLength(20);
+            e.Property(x => x.TokenHash).HasMaxLength(64);
+            e.Property(x => x.EmailNorm).HasMaxLength(254);
+            e.Property(x => x.Delivery).HasMaxLength(10);
+            e.Property(x => x.Reason).HasMaxLength(1000);
+            e.Property(x => x.RevokeReason).HasMaxLength(1000);
+            e.ToTable(t => t.HasCheckConstraint("ck_challenge_kind", "kind IN ('invite','reset','mfa')"));
+            e.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Role>().WithMany().HasForeignKey(x => new { x.TenantId, x.RoleId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Client>().WithMany().HasForeignKey(x => new { x.TenantId, x.ClientId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+
+    private static void ConfigureSys(ModelBuilder b)
+    {
+        b.Entity<IdempotencyRecord>(e =>
+        {
+            e.ToTable("idempotency", "sys");
+            e.HasIndex(x => new { x.TenantId, x.ActorId, x.Action, x.Key }).IsUnique();
+            e.HasIndex(x => x.ExpiresAt);
+            e.Property(x => x.Action).HasMaxLength(100);
+            e.Property(x => x.RequestHash).HasMaxLength(64);
+            e.Property(x => x.ResultRef).HasMaxLength(200);
+        });
+
+        b.Entity<BusinessSequence>(e =>
+        {
+            e.ToTable("business_sequence", "sys");
+            e.HasKey(x => new { x.TenantId, x.BranchId, x.DocumentKind, x.Year });
+            e.Property(x => x.DocumentKind).HasMaxLength(40);
+        });
+
+        b.Entity<SecurityEvent>(e =>
+        {
+            e.ToTable("security_event", "sys");
+            e.HasIndex(x => x.OccurredAt);
+            e.Property(x => x.EventType).HasMaxLength(60);
+            e.Property(x => x.AccountKey).HasMaxLength(64);
+            e.Property(x => x.CorrelationId).HasMaxLength(100);
+            e.Property(x => x.Outcome).HasMaxLength(30);
+        });
+
+        b.Entity<EventReceipt>(e =>
+        {
+            e.ToTable("event_receipt", "sys");
+            e.HasIndex(x => new { x.TenantId, x.Consumer, x.EventId }).IsUnique();
+            e.Property(x => x.Consumer).HasMaxLength(60);
+        });
+
+        b.Entity<OutboxMessage>(e =>
+        {
+            e.ToTable("outbox", "sys");
+            e.HasIndex(x => new { x.State, x.AvailableAt });
+            e.Property(x => x.PayloadJson).HasColumnType("jsonb").HasColumnName("payload");
+            e.Property(x => x.EventType).HasMaxLength(100);
+            e.Property(x => x.AggregateType).HasMaxLength(60);
+            e.Property(x => x.State).HasMaxLength(20);
+            e.Property(x => x.CorrelationId).HasMaxLength(100);
+            e.Property(x => x.LastError).HasMaxLength(1000);
+        });
+
+        b.Entity<Job>(e =>
+        {
+            e.ToTable("job", "sys");
+            e.HasAlternateKey(x => new { x.TenantId, x.Id });
+            e.HasIndex(x => new { x.Status, x.AvailableAt });
+            e.HasIndex(x => new { x.TenantId, x.RequesterId, x.CreatedAt });
+            e.Property(x => x.ScopeSnapshotJson).HasColumnType("jsonb").HasColumnName("scope_snapshot");
+            e.Property(x => x.PayloadJson).HasColumnType("jsonb").HasColumnName("payload");
+            e.Property(x => x.Kind).HasMaxLength(60);
+            e.Property(x => x.Status).HasMaxLength(20);
+            e.Property(x => x.FailureCode).HasMaxLength(60);
+            e.Property(x => x.CorrelationId).HasMaxLength(100);
+            e.ToTable(t => t.HasCheckConstraint("ck_job_status",
+                "status IN ('queued','running','completed','partial','failed','canceled','expired')"));
+            e.HasOne<Membership>().WithMany().HasForeignKey(x => new { x.TenantId, x.RequesterId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<JobItem>(e =>
+        {
+            e.ToTable("job_item", "sys");
+            e.HasIndex(x => new { x.JobId, x.ItemKey }).IsUnique();
+            e.Property(x => x.ItemKey).HasMaxLength(100);
+            e.Property(x => x.State).HasMaxLength(20);
+            e.Property(x => x.FailedCode).HasMaxLength(60);
+            e.Property(x => x.ResultJson).HasColumnType("jsonb").HasColumnName("result");
+            e.HasOne<Job>().WithMany().HasForeignKey(x => new { x.TenantId, x.JobId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<Notification>(e =>
+        {
+            e.ToTable("notification", "sys");
+            e.HasIndex(x => new { x.MemberId, x.EventId }).IsUnique();
+            e.HasIndex(x => new { x.TenantId, x.MemberId, x.DeliveredAt });
+            e.Property(x => x.Category).HasMaxLength(60);
+            e.Property(x => x.Title).HasMaxLength(200);
+            e.Property(x => x.Body).HasMaxLength(1000);
+            e.Property(x => x.ResourceType).HasMaxLength(60);
+            e.HasOne<Membership>().WithMany().HasForeignKey(x => new { x.TenantId, x.MemberId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<NotificationPreference>(e =>
+        {
+            e.ToTable("notification_preference", "sys");
+            e.HasIndex(x => x.MemberId).IsUnique();
+            e.HasOne<Membership>().WithMany().HasForeignKey(x => new { x.TenantId, x.MemberId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<NotificationDelivery>(e =>
+        {
+            e.ToTable("notification_delivery", "sys");
+            e.HasIndex(x => new { x.TenantId, x.EventId, x.Channel, x.RecipientKey }).IsUnique();
+            e.HasIndex(x => new { x.State, x.RetryAt });
+            e.Property(x => x.RecipientKey).HasMaxLength(100);
+            e.Property(x => x.Channel).HasMaxLength(10);
+            e.Property(x => x.State).HasMaxLength(20);
+        });
+
+        b.Entity<FileAsset>(e =>
+        {
+            e.ToTable("file_asset", "io");
+            e.HasAlternateKey(x => new { x.TenantId, x.Id });
+            e.HasIndex(x => x.ObjectKey).IsUnique();
+            e.HasIndex(x => new { x.TenantId, x.OwnerType, x.OwnerId });
+            e.Property(x => x.Purpose).HasMaxLength(40);
+            e.Property(x => x.OwnerType).HasMaxLength(60);
+            e.Property(x => x.ObjectKey).HasMaxLength(300);
+            e.Property(x => x.Sha256).HasMaxLength(64);
+            e.Property(x => x.Mime).HasMaxLength(100);
+            e.Property(x => x.SafeName).HasMaxLength(200);
+            e.Property(x => x.State).HasMaxLength(20);
+            e.Property(x => x.RejectReason).HasMaxLength(200);
+            e.ToTable(t => t.HasCheckConstraint("ck_file_state",
+                "state IN ('quarantined','clean','rejected','expired','removed')"));
+            e.HasOne<Membership>().WithMany().HasForeignKey(x => new { x.TenantId, x.UploaderId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<AuditEntry>(e =>
+        {
+            e.ToTable("entry", "audit");
+            e.HasIndex(x => new { x.TenantId, x.OccurredAt });
+            e.HasIndex(x => new { x.TenantId, x.ResourceType, x.ResourceId });
+            e.Property(x => x.ServiceActor).HasMaxLength(60);
+            e.Property(x => x.ResourceType).HasMaxLength(60);
+            e.Property(x => x.Action).HasMaxLength(100);
+            e.Property(x => x.Outcome).HasMaxLength(20);
+            e.Property(x => x.CorrelationId).HasMaxLength(100);
+            e.Property(x => x.RequestId).HasMaxLength(100);
+            e.Property(x => x.ChangesJson).HasColumnType("jsonb").HasColumnName("changes");
+            e.Property(x => x.Reason).HasMaxLength(1000);
+        });
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        Stamp();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default)
+    {
+        Stamp();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, ct);
+    }
+
+    private void Stamp()
+    {
+        var now = clock.GetUtcNow();
+        var who = ActorMembershipId;
+        foreach (var entry in ChangeTracker.Entries<Entity>())
+        {
+            switch (entry.State)
+            {
+                case EntityState.Added:
+                    if (entry.Entity.Id == Guid.Empty) entry.Entity.Id = Guid.CreateVersion7();
+                    entry.Entity.CreatedAt = now;
+                    entry.Entity.UpdatedAt = now;
+                    entry.Entity.Version = 1;
+                    entry.Entity.CreatedBy ??= who;
+                    entry.Entity.UpdatedBy ??= who;
+                    break;
+                case EntityState.Modified:
+                    entry.Entity.UpdatedAt = now;
+                    entry.Entity.UpdatedBy = who ?? entry.Entity.UpdatedBy;
+                    entry.Entity.Version = entry.OriginalValues.GetValue<long>(nameof(Entity.Version)) + 1;
+                    break;
+            }
+        }
+    }
+}
