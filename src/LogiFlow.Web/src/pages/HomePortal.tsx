@@ -54,7 +54,8 @@ function MetricStrip({ metrics }: { metrics: Metric[] }) {
         {visible.map((m) => {
           const ready = !m.state.pending && !m.state.error;
           const status = ready && m.status ? m.status(m.state.value ?? 0) : undefined;
-          const tone = status && status.tone !== 'neutral' && status.tone !== 'danger' ? status.tone : m.tone;
+          // O cartão só muda de cor para chamar atenção (alerta); estados normais mantêm a cor do indicador.
+          const tone = status?.tone === 'warning' ? status.tone : m.tone;
           return (
             <li key={m.key} className={`lf-metric lf-metric--${tone}`}>
               <div className="lf-metric-top">
@@ -224,12 +225,12 @@ export function PortalHome({ portal }: { portal: Portal }) {
     ? [
         { key: 'branches', label: 'Filiais ativas', definition: 'Recebem novas operações.', to: '/admin/estrutura/filiais?active=true', icon: 'branch', tone: 'primary', state: stateOf(branches, id), visible: canBranches },
         { key: 'depots', label: 'Depósitos ativos', definition: 'Nas filiais do contexto.', to: '/admin/estrutura/depositos?active=true', icon: 'warehouse', tone: 'info', state: stateOf(depots, id), visible: canDepots },
-        { key: 'users', label: 'Usuários ativos', definition: 'Vínculos internos com acesso.', to: '/admin/acessos/usuarios?status=active', icon: 'users', tone: 'success', state: stateOf(users, id), visible: canUsers },
+        { key: 'users', label: 'Usuários ativos', definition: 'Vínculos internos com acesso.', to: '/admin/acessos/usuarios?status=active', icon: 'users', tone: 'primary', state: stateOf(users, id), visible: canUsers },
         { key: 'invites', label: 'Convites pendentes', definition: 'Aguardando aceite na validade.', to: '/admin/acessos/convites?status=pending', icon: 'mail', tone: 'warning', state: stateOf(invites, total), visible: canInvites, status: pendingStatus },
         { key: 'unread', label: 'Não lidas', definition: 'Notificações ainda não lidas.', to: '/admin/notificacoes', icon: 'bell', tone: 'info', state: stateOf(unread, id), visible: canNotes, status: unreadStatus },
       ]
     : [
-        { key: 'users', label: 'Pessoas ativas', definition: 'Equipe com acesso ao portal.', to: '/cliente/equipe?status=active', icon: 'users', tone: 'success', state: stateOf(users, id), visible: canUsers },
+        { key: 'users', label: 'Pessoas ativas', definition: 'Equipe com acesso ao portal.', to: '/cliente/equipe?status=active', icon: 'users', tone: 'primary', state: stateOf(users, id), visible: canUsers },
         { key: 'invites', label: 'Convites pendentes', definition: 'Aguardando aceite na validade.', to: '/cliente/equipe/convites?status=pending', icon: 'mail', tone: 'warning', state: stateOf(invites, total), visible: canInvites, status: pendingStatus },
         { key: 'unread', label: 'Não lidas', definition: 'Notificações ainda não lidas.', to: '/cliente/notificacoes', icon: 'bell', tone: 'info', state: stateOf(unread, id), visible: canNotes, status: unreadStatus },
         {

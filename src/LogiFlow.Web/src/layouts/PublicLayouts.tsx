@@ -39,7 +39,7 @@ function RouteArt() {
 }
 
 /**
- * Casca das telas de autenticação: painel de marca em verde-petróleo (≥1024 px) e formulário centrado. Em telas
+ * Casca das telas de autenticação: painel de marca em índigo (≥1024 px) e formulário centrado. Em telas
  * estreitas, só a marca no topo e o formulário. "Minha conta" usa a variante simples, sem painel de marca.
  */
 export function AuthLayout() {

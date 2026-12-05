@@ -179,7 +179,7 @@ code,
   background: var(--lf-primary);
   color: var(--lf-inverse);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgb(0 73 61 / 25%), inset 0 1px 0 rgb(255 255 255 / 12%);
+  box-shadow: 0 1px 2px rgb(30 27 75 / 25%), inset 0 1px 0 rgb(255 255 255 / 12%);
 }
 
 .lf-btn--primary:focus-visible {
@@ -194,7 +194,7 @@ code,
 .lf-btn--secondary {
   background: var(--lf-surface);
   color: var(--lf-text);
-  border-color: #b9c6c3;
+  border-color: #c3c4d6;
 }
 
 .lf-btn--secondary:hover:not([disabled]) {
@@ -332,7 +332,7 @@ code,
 
 .lf-input::placeholder,
 .lf-textarea::placeholder {
-  color: #5f746f;
+  color: #64667e;
 }
 
 .lf-textarea {
@@ -757,8 +757,8 @@ code,
   padding-top: var(--lf-space-6);
   padding-bottom: var(--lf-space-6);
   background:
-    radial-gradient(90% 140% at 100% 0%, rgb(47 181 140 / 14%), transparent 60%),
-    linear-gradient(180deg, #f2f8f6 0%, var(--lf-surface) 100%);
+    radial-gradient(90% 140% at 100% 0%, rgb(129 140 248 / 14%), transparent 60%),
+    linear-gradient(180deg, #f4f4fb 0%, var(--lf-surface) 100%);
 }
 
 .lf-page-header--hero .lf-title-row h1 {
@@ -797,7 +797,7 @@ code,
 .lf-breadcrumbs li + li::before {
   content: '›';
   margin-right: var(--lf-space-1);
-  color: #7d918c;
+  color: #8385a0;
 }
 
 .lf-breadcrumbs a {
@@ -939,7 +939,7 @@ code,
   align-items: center;
   gap: var(--lf-space-3) var(--lf-space-4);
   padding: var(--lf-space-5);
-  background: linear-gradient(180deg, #f2f8f6 0%, var(--lf-surface) 100%);
+  background: linear-gradient(180deg, #f4f4fb 0%, var(--lf-surface) 100%);
   border-top: 4px solid var(--lf-primary);
 }
 
@@ -1021,7 +1021,7 @@ code,
   gap: var(--lf-space-2);
   padding: var(--lf-space-3) var(--lf-space-4);
   border-bottom: 1px solid var(--lf-border);
-  background: #fafcfb;
+  background: #fafafd;
   border-radius: var(--lf-radius-panel) var(--lf-radius-panel) 0 0;
 }
 
@@ -1141,7 +1141,7 @@ code,
 
 .lf-fselect--active {
   border-color: var(--lf-primary);
-  background: #eef6f4;
+  background: #efeffa;
 }
 
 .lf-fselect--active select {
@@ -1220,14 +1220,14 @@ code,
   top: 0;
   z-index: 1;
   height: 38px;
-  background: #eef4f2;
+  background: #eeeef8;
   color: var(--lf-muted);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
-  border-bottom-color: #c5d3cf;
+  border-bottom-color: #cdcee0;
 }
 
 .lf-table tbody tr:last-child td {
@@ -1241,7 +1241,7 @@ code,
 /* Destaque de linha ao passar o mouse ou com foco num controle da linha: fundo tingido e marcador à esquerda. */
 .lf-table tbody tr:hover,
 .lf-table tbody tr:focus-within {
-  background: #f1f8f5;
+  background: #f4f4fb;
 }
 
 .lf-table tbody tr:hover td:first-child,
@@ -1518,7 +1518,7 @@ code,
   display: block;
   height: 12px;
   border-radius: var(--lf-radius-small);
-  background: linear-gradient(90deg, var(--lf-neutral-bg), #f8faf9, var(--lf-neutral-bg));
+  background: linear-gradient(90deg, var(--lf-neutral-bg), #f9f9fc, var(--lf-neutral-bg));
   background-size: 200% 100%;
   animation: lf-shimmer 1.2s ease-in-out infinite;
 }
@@ -1616,7 +1616,7 @@ code,
 .lf-metric:hover {
   border-color: var(--lf-border-active);
   border-top-color: var(--tone);
-  box-shadow: 0 6px 18px rgb(21 41 35 / 10%);
+  box-shadow: 0 6px 18px rgb(23 23 43 / 10%);
   transform: translateY(-1px);
 }
 
@@ -1762,7 +1762,7 @@ code,
 }
 
 .lf-queue-item:hover {
-  background: #f7faf9;
+  background: #f9f9fc;
 }
 
 .lf-queue li + li,
@@ -1862,7 +1862,7 @@ code,
 }
 
 .lf-shortcuts a:hover {
-  background: #f1f8f5;
+  background: #f4f4fb;
   color: var(--lf-primary-hover);
 }
 
@@ -1914,7 +1914,7 @@ code,
 }
 
 .lf-dialog::backdrop {
-  background: rgb(21 41 35 / 45%);
+  background: rgb(23 23 43 / 45%);
 }
 
 .lf-dialog--wide {
@@ -1977,7 +1977,7 @@ code,
   gap: var(--lf-space-2);
   padding: var(--lf-space-3) var(--lf-space-5);
   border-top: 1px solid var(--lf-border);
-  background: #fafbfb;
+  background: #fafafd;
   border-radius: 0 0 var(--lf-radius-panel) var(--lf-radius-panel);
 }
 
@@ -2090,7 +2090,7 @@ code,
   padding: 0 var(--lf-space-4) 0 var(--lf-space-3);
   background: rgb(255 255 255 / 96%);
   border-bottom: 1px solid var(--lf-border);
-  box-shadow: 0 1px 0 rgb(21 41 35 / 3%);
+  box-shadow: 0 1px 0 rgb(23 23 43 / 3%);
 }
 
 .lf-main {
@@ -2349,7 +2349,7 @@ code,
   border-bottom: 1px solid var(--lf-nav-line);
 }
 
-/* Marca invertida: símbolo claro com traço verde-petróleo, texto claro. */
+/* Marca invertida: símbolo claro com traço índigo, texto claro. */
 .lf-sidebar .lf-brand,
 .lf-dialog--nav .lf-brand {
   --lf-mark-bg: #ffffff;
@@ -2401,7 +2401,7 @@ code,
   color: var(--lf-inverse);
 }
 
-/* Foco visível sobre o verde-petróleo: anel claro + anel #1454A3. */
+/* Foco visível sobre o índigo: anel claro + anel #1454A3. */
 .lf-sidebar :focus-visible,
 .lf-dialog--nav .lf-dialog-body :focus-visible,
 .lf-dialog--nav .lf-dialog-header :focus-visible {
@@ -2485,7 +2485,7 @@ code,
   color: var(--lf-inverse);
 }
 
-/* Item ativo: fundo claro de alto contraste e marcador verde-menta na borda do menu. */
+/* Item ativo: fundo claro de alto contraste e marcador índigo claro na borda do menu. */
 .lf-nav a[aria-current='page'] {
   background: var(--lf-nav-active-bg);
   color: var(--lf-nav-active-text);
@@ -2716,7 +2716,7 @@ code,
   color: var(--lf-inverse);
 }
 
-/* Marca invertida sobre o verde-petróleo (painel de marca, faixa estreita e barra de "Minha conta"). */
+/* Marca invertida sobre o índigo (painel de marca, faixa estreita e barra de "Minha conta"). */
 .lf-auth-brand .lf-brand {
   --lf-mark-bg: #ffffff;
   --lf-mark-fg: var(--lf-nav-bg);
@@ -2761,7 +2761,7 @@ code,
   box-shadow: var(--lf-focus-ring-dark);
 }
 
-/* Cartão do formulário: título com marcador verde-petróleo. */
+/* Cartão do formulário: título com marcador índigo. */
 .lf-auth-card h1 {
   font-size: 28px;
   line-height: 36px;
@@ -2861,8 +2861,8 @@ code,
     padding: var(--lf-space-6) var(--lf-space-7);
     overflow: hidden;
     background:
-      radial-gradient(90% 60% at 100% 0%, rgb(95 212 174 / 16%), transparent 60%),
-      radial-gradient(80% 50% at 0% 100%, rgb(95 212 174 / 8%), transparent 70%),
+      radial-gradient(90% 60% at 100% 0%, rgb(129 140 248 / 16%), transparent 60%),
+      radial-gradient(80% 50% at 0% 100%, rgb(129 140 248 / 8%), transparent 70%),
       linear-gradient(170deg, var(--lf-nav-bg) 0%, var(--lf-nav-bg-end) 70%);
     color: var(--lf-inverse);
   }
@@ -2968,7 +2968,7 @@ code,
 }
 
 .lf-choice-item:hover {
-  border-color: #b9c6c3;
+  border-color: #c3c4d6;
 }
 
 .lf-choice-icon {
@@ -2978,7 +2978,7 @@ code,
   width: 40px;
   height: 40px;
   border-radius: var(--lf-radius-panel);
-  background: #e3efec;
+  background: #e8e8f5;
   color: var(--lf-primary);
   flex: none;
 }

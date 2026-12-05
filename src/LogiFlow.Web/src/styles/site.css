@@ -1,16 +1,16 @@
 /*
  * Site institucional (M01, PK-02). Composição editorial própria sobre os tokens do design system (tokens.css):
  * grid de 12 colunas, conteúdo até 1200 px, Instrument Serif nos títulos e ritmo de seções em canvas, surface e uma
- * seção escura em verde-petróleo. Prefixo `lf-s-` para não colidir com a casca dos portais.
+ * seção escura em índigo. Prefixo `lf-s-` para não colidir com a casca dos portais.
  */
 .lf-s {
-  /* Locais do site: derivados da paleta verde-petróleo, só para a seção escura e os planos das ilustrações. */
-  --lf-s-deep: #063b32;
+  /* Locais do site: derivados da paleta índigo, só para a seção escura e os planos das ilustrações. */
+  --lf-s-deep: #1a1745;
   --lf-s-deep-line: rgb(255 255 255 / 16%);
-  --lf-s-mint: #a6e3d2;
+  --lf-s-mint: #c7d2fe;
   --lf-s-focus-dark: #9cc4ff;
-  --lf-s-plate: #e6eeec;
-  --lf-s-tint: #eef4f2;
+  --lf-s-plate: #e8e8f3;
+  --lf-s-tint: #eeeef8;
   --lf-s-max: 1200px;
   --lf-s-gutter: clamp(16px, 4vw, 32px);
   --lf-s-section: clamp(64px, 8vw, 112px);
@@ -444,7 +444,7 @@ html:has(.lf-s) {
   gap: var(--lf-space-2) var(--lf-space-3);
   min-height: 40px;
   padding: 6px var(--lf-space-4);
-  background: #f7f9f9;
+  background: #f9f9fc;
   border-bottom: 1px solid var(--lf-border);
   font-size: 12px;
   line-height: 16px;
@@ -654,7 +654,7 @@ html:has(.lf-s) {
 
 .lf-s-key--plan {
   margin-left: 6px;
-  background: #b9ccc7;
+  background: #c3c4d6;
 }
 
 .lf-s-chart svg {
@@ -664,7 +664,7 @@ html:has(.lf-s) {
 }
 
 .lf-s-bar-plan {
-  fill: #d5e1de;
+  fill: #dcdde8;
 }
 
 .lf-s-bar-done {
@@ -1228,7 +1228,7 @@ html:has(.lf-s) {
 .lf-s-segment-art {
   width: 100%;
   height: auto;
-  color: #36574d;
+  color: #3f3d6b;
 }
 
 .lf-s-art-plate {
@@ -1285,7 +1285,7 @@ html:has(.lf-s) {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(900px 420px at 85% 0%, rgb(166 227 210 / 10%), transparent 70%),
+    radial-gradient(900px 420px at 85% 0%, rgb(199 210 254 / 10%), transparent 70%),
     var(--lf-s-deep);
   color: var(--lf-inverse);
 }
@@ -1387,7 +1387,7 @@ html:has(.lf-s) {
 .lf-s-terminal {
   border: 1px solid var(--lf-s-deep-line);
   border-radius: var(--lf-radius-panel);
-  background: #032820;
+  background: #110f30;
   overflow: hidden;
 }
 
@@ -1406,7 +1406,7 @@ html:has(.lf-s) {
   font-family: var(--lf-font-mono);
   font-size: 13.5px;
   line-height: 22px;
-  color: #e3f2ed;
+  color: #e9e8fd;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -1900,8 +1900,8 @@ html:has(.lf-s) {
   margin: 0;
   padding: var(--lf-space-3) var(--lf-space-4);
   border-radius: var(--lf-radius-control);
-  background: #0d2c25;
-  color: #e3f2ed;
+  background: #15133a;
+  color: #e9e8fd;
   font-family: var(--lf-font-mono);
   font-size: 13.5px;
   line-height: 22px;

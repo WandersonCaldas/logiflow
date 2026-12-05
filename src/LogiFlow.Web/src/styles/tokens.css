@@ -1,16 +1,16 @@
 /* Design tokens (docs/fundacao/design.md). Única fonte de cor, espaço, tipografia e raio. */
 :root {
   /* Composição */
-  --lf-canvas: #f5f7f7;
+  --lf-canvas: #f7f7fb;
   --lf-surface: #ffffff;
-  --lf-border: #d4dddb;
-  --lf-border-active: #667c78;
+  --lf-border: #dcdde8;
+  --lf-border-active: #6b6e85;
   /* Texto */
-  --lf-text: #152923;
-  --lf-muted: #455f56;
+  --lf-text: #17172b;
+  --lf-muted: #4b4d63;
   /* Ação */
-  --lf-primary: #006553;
-  --lf-primary-hover: #00493d;
+  --lf-primary: #4f46e5;
+  --lf-primary-hover: #4338ca;
   --lf-inverse: #ffffff;
   /* Foco */
   --lf-focus: #1454a3;
@@ -24,22 +24,22 @@
   --lf-danger-bg: #fdeef0;
   --lf-info: #1b4c83;
   --lf-info-bg: #edf4fc;
-  --lf-neutral-bg: #eef2f1;
-  /* Destaque verde-petróleo claro (fundos de ícone, faixa do painel) e acento decorativo */
-  --lf-accent-bg: #e3f1ec;
-  --lf-accent: #2fb58c;
+  --lf-neutral-bg: #f0f0f6;
+  /* Destaque índigo claro (fundos de ícone, faixa do painel) e acento decorativo */
+  --lf-accent-bg: #ecebfd;
+  --lf-accent: #818cf8;
 
-  /* Menu lateral escuro (verde-petróleo profundo). Contraste sobre #00493D: texto 8,9:1, rótulos 5,6:1, ícones 6:1. */
-  --lf-nav-bg: #00493d;
-  --lf-nav-bg-end: #003d33;
-  --lf-nav-text: #e3f1ec;
-  --lf-nav-muted: #9cc7ba;
-  --lf-nav-icon: #8fd3be;
+  /* Menu lateral escuro (índigo profundo). Contraste sobre #1E1B4B verificado AA (D12). */
+  --lf-nav-bg: #1e1b4b;
+  --lf-nav-bg-end: #17153b;
+  --lf-nav-text: #ecebfd;
+  --lf-nav-muted: #a9a7dc;
+  --lf-nav-icon: #a5b4fc;
   --lf-nav-hover: rgb(255 255 255 / 9%);
   --lf-nav-line: rgb(255 255 255 / 12%);
-  --lf-nav-active-bg: #e3f4ee;
-  --lf-nav-active-text: #00493d;
-  --lf-nav-marker: #5fd4ae;
+  --lf-nav-active-bg: #e0e7ff;
+  --lf-nav-active-text: #1e1b4b;
+  --lf-nav-marker: #818cf8;
   /* Foco sobre superfície escura: anel claro interno + anel #1454A3 externo */
   --lf-focus-ring-dark: 0 0 0 2px #ffffff, 0 0 0 4px var(--lf-focus);
 
@@ -57,8 +57,8 @@
   --lf-radius-control: 6px;
   --lf-radius-small: 4px;
   --lf-radius-panel: 8px;
-  --lf-shadow-card: 0 1px 2px rgb(21 41 35 / 6%);
-  --lf-shadow-overlay: 0 12px 32px rgb(21 41 35 / 18%), 0 2px 6px rgb(21 41 35 / 10%);
+  --lf-shadow-card: 0 1px 2px rgb(23 23 43 / 6%);
+  --lf-shadow-overlay: 0 12px 32px rgb(23 23 43 / 18%), 0 2px 6px rgb(23 23 43 / 10%);
 
   /* Tipografia */
   --lf-font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
