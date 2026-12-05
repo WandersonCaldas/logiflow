@@ -88,6 +88,16 @@ clientNav.splice(1, 0, {
   ],
 });
 // ---- fim PK-03 ----
+// ---- PK-05 · Financeiro (M07) ----
+adminNav.splice(adminNav.findIndex((g) => g.id === 'cadastros') + 1 || 2, 0, {
+  id: 'financeiro',
+  label: 'Financeiro',
+  items: [
+    { label: 'Tarifas', to: '/admin/financeiro/tarifas', icon: 'file', any: ['tarifas.read'], searchable: true },
+    { label: 'Simulador', to: '/admin/financeiro/simulador', icon: 'pulse', any: ['tarifas.quote', 'tarifas.adjust'] },
+  ],
+});
+// ---- fim PK-05 ----
 
 export interface HeaderLinks {
   notifications: { to: string; cap: string };

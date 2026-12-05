@@ -242,18 +242,3 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-
-/*
- * Rótulos visualmente ocultos das ações de linha ficam posicionados em relação à região rolável da tabela, e não à
- * página: evita rolagem horizontal do documento quando a tabela é mais larga que a tela.
- */
-.lf-cadastros .lf-table-wrap {
-  position: relative;
-}
-
-/* Links do resumo de erros com alvo mínimo de 24 px (WCAG 2.5.8) quando a lista é longa. */
-.lf-cadastros .lf-alert li > a {
-  display: inline-block;
-  min-height: var(--lf-target-min);
-  padding-block: 2px;
-}

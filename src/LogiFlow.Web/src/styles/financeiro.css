@@ -1,0 +1,46 @@
+/* PK-05 · M07 (tabelas de preço e simulador). */
+
+.lf-band-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+  gap: var(--lf-space-2);
+  align-items: end;
+  padding-bottom: var(--lf-space-3);
+  border-bottom: 1px solid var(--lf-border, #d0d5dd);
+}
+
+.lf-band-row__range {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-weight: 600;
+}
+
+.lf-band-row__open {
+  align-self: center;
+  margin: 0;
+}
+
+.lf-extra-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) auto;
+  gap: var(--lf-space-2);
+  align-items: end;
+}
+
+.lf-quote-total {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+@media (max-width: 767px) {
+  .lf-band-row,
+  .lf-extra-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.lf-form-actions-inline {
+  display: flex;
+  align-items: flex-end;
+}

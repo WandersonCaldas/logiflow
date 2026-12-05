@@ -158,7 +158,7 @@ export function ReasonsPage() {
     </Button>
   ) : null;
   return (
-    <div className="lf-page lf-cadastros">
+    <div className="lf-page">
       <PageHeader title="Motivos" crumbs={[{ label: 'Configurações', to: '/admin/configuracoes' }, { label: 'Motivos' }]} count={query.data?.total} actions={newButton} />
       <ConfigTabs />
       <ListBody

@@ -41,6 +41,10 @@ import { SlaPoliciesPage } from './pages/admin/config/SlaPoliciesPage';
 import { BookPage } from './pages/client/BookPage';
 import { CoveragePage } from './pages/client/CoveragePage';
 // ---- fim PK-03 ----
+// ---- PK-05 · imports ----
+import { TariffsPage } from './pages/admin/financeiro/TariffsPage';
+import { SimulatorPage } from './pages/admin/financeiro/SimulatorPage';
+// ---- fim PK-05 ----
 
 function Root() {
   useSessionLifecycle();
@@ -100,6 +104,10 @@ export const routes: RouteObject[] = [
           { path: 'configuracoes/motivos', element: guard(['configuracoes.read-reasons'], <ReasonsPage />) },
           { path: 'configuracoes/prazos', element: guard(['indicadores.read-policy'], <SlaPoliciesPage />) },
           // ---- fim PK-03 ----
+          // ---- PK-05 · Financeiro (M07) ----
+          { path: 'financeiro/tarifas', element: guard(['tarifas.read'], <TariffsPage />) },
+          { path: 'financeiro/simulador', element: guard(['tarifas.quote', 'tarifas.adjust'], <SimulatorPage />) },
+          // ---- fim PK-05 ----
           // PK-12 · M24 · Auditoria e privacidade
           { path: 'administracao/auditoria', element: guard(['auditoria.read'], <AuditTrailPage />) },
           { path: 'administracao/privacidade', element: guard(['auditoria.read-privacy'], <PrivacyCasesPage />) },

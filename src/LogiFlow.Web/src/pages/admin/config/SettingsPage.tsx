@@ -186,7 +186,7 @@ export function SettingsPage() {
   const q = useQuery({ queryKey: ['admin', 'settings'], queryFn: () => settingsApi.current() });
   const data = q.data;
   return (
-    <div className="lf-page lf-cadastros">
+    <div className="lf-page">
       <PageHeader
         title="Configurações"
         crumbs={[{ label: 'Administração' }, { label: 'Configurações' }]}

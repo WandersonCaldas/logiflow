@@ -191,6 +191,8 @@ public static class DemoSeed
 
             // PK-03 · cadastros de demonstração (frota, cobertura, serviços, motivos, SLA e cobrança).
             await Cadastros.CadastrosDemo.SeedAsync(db, tenantId, branchIds, clientIds, clock);
+            // PK-05 · tarifa geral publicada por serviço (exemplo do M07, D03).
+            await Tarifas.TarifasDemo.SeedAsync(db, tenantId, clock);
 
             await tx.CommitAsync();
         }

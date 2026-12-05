@@ -455,3 +455,43 @@ GRANT EXECUTE ON FUNCTION iam.fn_anonymize_tenant_account(uuid, text) TO logiflo
 -- Linha do tempo é append-only; casos e retenções legais são versionados (sem DELETE).
 GRANT SELECT, INSERT, UPDATE ON audit.privacy_case, audit.legal_hold TO logiflow_runtime;
 GRANT SELECT, INSERT ON audit.privacy_action TO logiflow_runtime;
+-- ================================================================ PK-05 · M07 (tarifas, cotações, snapshots e ajustes)
+-- Schema billing fora dos laços gerais: RLS habilitado/forçado e políticas recriadas aqui de forma idempotente.
+ALTER TABLE billing.tariff ENABLE ROW LEVEL SECURITY;
+ALTER TABLE billing.tariff FORCE ROW LEVEL SECURITY;
+ALTER TABLE billing.quote ENABLE ROW LEVEL SECURITY;
+ALTER TABLE billing.quote FORCE ROW LEVEL SECURITY;
+ALTER TABLE billing.quote_snapshot ENABLE ROW LEVEL SECURITY;
+ALTER TABLE billing.quote_snapshot FORCE ROW LEVEL SECURITY;
+ALTER TABLE billing.price_adjustment ENABLE ROW LEVEL SECURITY;
+ALTER TABLE billing.price_adjustment FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS p_scope ON billing.tariff;
+DROP POLICY IF EXISTS p_scope ON billing.quote;
+DROP POLICY IF EXISTS p_scope ON billing.quote_snapshot;
+DROP POLICY IF EXISTS p_scope ON billing.price_adjustment;
+
+-- Tarifas e cotações: somente administrativo; linhas sem filial (tarifa geral) são de nível empresa.
+CREATE POLICY p_scope ON billing.tariff
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON billing.quote
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+-- Snapshot e ajustes (T/B/C): leitura também no portal cliente do próprio cliente (projeções financeiras do PK-04/PK-10);
+-- escrita somente administrativa.
+CREATE POLICY p_scope ON billing.quote_snapshot
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON billing.price_adjustment
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+
+GRANT USAGE ON SCHEMA billing TO logiflow_runtime;
+REVOKE ALL ON billing.tariff, billing.quote, billing.quote_snapshot, billing.price_adjustment FROM logiflow_runtime;
+GRANT SELECT, INSERT, UPDATE ON billing.tariff TO logiflow_runtime;
+-- Cotação expurgada após o TTL (retenção tarifas.cotacao).
+GRANT SELECT, INSERT, DELETE ON billing.quote TO logiflow_runtime;
+-- Snapshot sem update financeiro ordinário.
+GRANT SELECT, INSERT ON billing.quote_snapshot TO logiflow_runtime;
+-- Ajuste: estado atualizado pelo faturamento (PK-10); valor e motivo imutáveis por convenção do serviço.
+GRANT SELECT, INSERT, UPDATE ON billing.price_adjustment TO logiflow_runtime;

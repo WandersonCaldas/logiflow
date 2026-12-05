@@ -304,7 +304,7 @@ export function ServicesPage() {
     </Button>
   ) : null;
   return (
-    <div className="lf-page lf-cadastros">
+    <div className="lf-page">
       <PageHeader
         title="Serviços"
         crumbs={[{ label: 'Cadastros' }, { label: 'Serviços' }]}

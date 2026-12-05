@@ -154,7 +154,7 @@ export function CouriersPage() {
     </Button>
   ) : null;
   return (
-    <div className="lf-page lf-cadastros">
+    <div className="lf-page">
       <PageHeader title="Entregadores" crumbs={[{ label: 'Cadastros' }, { label: 'Entregadores' }]} count={query.data?.total} actions={newButton} />
       <ListBody
         query={query}

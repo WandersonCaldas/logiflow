@@ -196,7 +196,7 @@ export function VehiclesPage() {
     </Button>
   ) : null;
   return (
-    <div className="lf-page lf-cadastros">
+    <div className="lf-page">
       <PageHeader title="Veículos" crumbs={[{ label: 'Cadastros' }, { label: 'Veículos' }]} count={query.data?.total} actions={newButton} />
       <ListBody
         query={query}
