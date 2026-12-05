@@ -199,7 +199,7 @@ export async function mockApi(p: Page, persona: Persona = 'admin'): Promise<Mock
       const unread = url.searchParams.get('unread') === 'true';
       return json(route, 200, page(unread ? notifications.filter((n) => !n.readAt) : notifications));
     }
-    if (/^\/(admin|cliente)\/notificacoes\/preferencias$/.test(path)) return json(route, 200, { version: 1, emailEvents: ['job.completed'], smtpAvailable: false });
+    if (/^\/(admin|cliente)\/notificacoes\/preferencias$/.test(path)) return json(route, 200, { version: 1, emailEvents: ['job'], smtpAvailable: false });
     if (/^\/(admin|cliente)\/notificacoes\/ler$/.test(path)) return route.fulfill({ status: 204 });
     if (/^\/(admin|cliente)\/processamentos$/.test(path)) return json(route, 200, page(jobs));
     if (/^\/(admin|cliente)\/processamentos\/[^/]+$/.test(path)) {

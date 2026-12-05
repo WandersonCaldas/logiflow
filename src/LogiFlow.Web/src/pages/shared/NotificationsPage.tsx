@@ -16,17 +16,17 @@ import { useListParams } from '../../lib/listParams';
 import { MutationError } from './common';
 
 /**
- * Eventos com opt-in de e-mail (RN-23-01). Chaves provisórias centralizadas aqui até o catálogo de eventos do
- * backend ser publicado; chaves desconhecidas recebidas da API também são exibidas.
+ * Categorias com opt-in de e-mail (RN-23-01). Mesmas chaves validadas pelo backend
+ * (NotificationCatalog.Categories); chaves desconhecidas recebidas da API também são exibidas.
  */
 export const EMAIL_EVENTS: { key: string; label: string; portals: Portal[] }[] = [
-  { key: 'incident.published', label: 'Ocorrência publicada', portals: ['admin', 'client'] },
-  { key: 'pickup.accepted', label: 'Coleta aceita', portals: ['admin', 'client'] },
-  { key: 'delivery.completed', label: 'Entrega concluída', portals: ['admin', 'client'] },
-  { key: 'return.completed', label: 'Devolução concluída', portals: ['admin', 'client'] },
-  { key: 'sla.at-risk', label: 'Risco de prazo (SLA)', portals: ['admin'] },
-  { key: 'invoice.issued', label: 'Fatura emitida', portals: ['admin', 'client'] },
-  { key: 'job.completed', label: 'Processamento concluído', portals: ['admin', 'client'] },
+  { key: 'incident', label: 'Ocorrência publicada', portals: ['admin', 'client'] },
+  { key: 'pickup', label: 'Coleta aceita', portals: ['admin', 'client'] },
+  { key: 'delivery', label: 'Eventos de entrega', portals: ['admin', 'client'] },
+  { key: 'return', label: 'Eventos de devolução', portals: ['admin', 'client'] },
+  { key: 'sla', label: 'Risco de prazo (SLA)', portals: ['admin'] },
+  { key: 'invoice', label: 'Fatura emitida', portals: ['admin', 'client'] },
+  { key: 'job', label: 'Processamento concluído', portals: ['admin', 'client'] },
 ];
 
 const seg = (p: Portal): PortalSegment => (p === 'admin' ? 'admin' : 'cliente');
