@@ -16,6 +16,8 @@ public sealed class Recipient : TenantEntity
     /// <summary>FK diferível (tenant, client, recipient, address) para org.recipient_address.</summary>
     public Guid DefaultAddressId { get; set; }
     public bool Active { get; set; } = true;
+    /// <summary>Restrição LGPD (M24): destinatário inativo e não reativável pela agenda até a revisão do caso.</summary>
+    public bool ContactRestricted { get; set; }
 }
 
 /// <summary>org.recipient_address — escopo T/C. Nunca excluído: inativado quando substituído ou desativado.</summary>

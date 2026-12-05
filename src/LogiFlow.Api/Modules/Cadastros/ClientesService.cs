@@ -235,7 +235,7 @@ public sealed class ClientesService(CadastroKit kit, AuditWriter audit, IEnumera
         var links = await BranchLinksAsync([clientId], ct);
         var trigger = c.BillingTrigger ?? (await settings.ResolveAsync(kit.Now, ct)).BillingTrigger;
         return new ClientSnapshot(c.Id, c.Code, c.Name, c.Active, c.PortalEnabled, c.DefaultBranchId,
-            links.GetValueOrDefault(clientId, []), trigger);
+            links.GetValueOrDefault(clientId, []), trigger, c.ContactRestricted);
     }
 
     public async Task<bool> CanOrderAsync(Guid clientId, Guid branchId, CancellationToken ct)
@@ -379,6 +379,8 @@ public sealed class ClientesService(CadastroKit kit, AuditWriter audit, IEnumera
             throw Errors.Field("/addresses", "duplicado", "Identificador de endereço já utilizado.");
         if (externalRef is not null && externalRef != recipient.ExternalRef) await EnsureUniqueRefAsync(clientId, externalRef, id, ct);
 
+        if (recipient.ContactRestricted && active && !recipient.Active)
+            throw Errors.State("Destinatário com uso restrito por solicitação do titular; reative somente após a revisão do caso.");
         recipient.Name = name;
         recipient.ExternalRef = externalRef;
         recipient.Phone = phone;

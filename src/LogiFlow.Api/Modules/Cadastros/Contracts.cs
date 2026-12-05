@@ -38,9 +38,10 @@ public interface IRouteConflictProbe
 
 /// <summary>Fotografia de cliente para pedidos (M09/M10) e tarifas (M07).</summary>
 /// <param name="BillingTrigger">Condição efetiva: a do cliente ou, se ausente, a da política da empresa vigente.</param>
+/// <param name="ContactRestricted">Restrição LGPD (M24): não usar e-mail/documento de cobrança em comunicações.</param>
 public sealed record ClientSnapshot(
     Guid Id, string Code, string Name, bool Active, bool PortalEnabled, Guid? DefaultBranchId,
-    IReadOnlyList<Guid> BranchIds, string BillingTrigger);
+    IReadOnlyList<Guid> BranchIds, string BillingTrigger, bool ContactRestricted);
 
 public interface IClientCatalog
 {

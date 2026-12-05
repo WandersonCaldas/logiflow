@@ -53,6 +53,8 @@ public sealed class Client : TenantEntity
     public Address? BillingAddress { get; set; }
     /// <summary>accept/completion; nulo herda a condição da empresa (cfg.settings_version).</summary>
     public string? BillingTrigger { get; set; }
+    /// <summary>PK-03 (M24): uso do contato de cobrança bloqueado por solicitação do titular (restrição LGPD).</summary>
+    public bool ContactRestricted { get; set; }
 }
 
 /// <summary>org.client_branch — filiais que atendem o cliente (junção com FKs).</summary>
