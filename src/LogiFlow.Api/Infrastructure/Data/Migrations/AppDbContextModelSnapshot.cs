@@ -202,6 +202,11 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("client_id");
 
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("correlation_id");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -252,6 +257,14 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("safe_name");
 
+                    b.Property<DateTimeOffset?>("ScanAfter")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("scan_after");
+
+                    b.Property<int>("ScanAttempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("scan_attempts");
+
                     b.Property<string>("Sha256")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -299,11 +312,14 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_file_asset_object_key");
 
-                    b.HasIndex("TenantId", "UploaderId")
-                        .HasDatabaseName("ix_file_asset_tenant_id_uploader_id");
+                    b.HasIndex("State", "ScanAfter")
+                        .HasDatabaseName("ix_file_asset_state_scan_after");
 
                     b.HasIndex("TenantId", "OwnerType", "OwnerId")
                         .HasDatabaseName("ix_file_asset_tenant_id_owner_type_owner_id");
+
+                    b.HasIndex("TenantId", "UploaderId", "CreatedAt")
+                        .HasDatabaseName("ix_file_asset_tenant_id_uploader_id_created_at");
 
                     b.ToTable("file_asset", "io", t =>
                         {
@@ -500,6 +516,9 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
 
                     b.HasIndex("Status", "AvailableAt")
                         .HasDatabaseName("ix_job_status_available_at");
+
+                    b.HasIndex("TenantId", "ResultFileId")
+                        .HasDatabaseName("ix_job_tenant_id_result_file_id");
 
                     b.HasIndex("TenantId", "RequesterId", "CreatedAt")
                         .HasDatabaseName("ix_job_tenant_id_requester_id_created_at");
@@ -1889,6 +1908,13 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_job_membership_tenant_id_requester_id");
+
+                    b.HasOne("LogiFlow.Api.Infrastructure.Data.FileAsset", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ResultFileId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_job_file_asset_tenant_id_result_file_id");
                 });
 
             modelBuilder.Entity("LogiFlow.Api.Infrastructure.Data.JobItem", b =>
