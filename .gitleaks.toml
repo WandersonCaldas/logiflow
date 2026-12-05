@@ -1,0 +1,12 @@
+# Varredura de segredos (CI em Docker). Regras padrão do gitleaks + exceções estreitas e justificadas.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Senhas fictícias usadas somente nos testes (devem conter o marcador -ficticia-)"
+regexTarget = "match"
+regexes = ['''senha-(?:[a-z]+-)*ficticia(?:-[a-z0-9]+)+''']
+
+[[allowlists]]
+description = "Saídas de build, dependências e artefatos locais (não versionados)"
+paths = ['''(^|/)(bin|obj|node_modules|dist|artifacts|\.npm-cache)/''']

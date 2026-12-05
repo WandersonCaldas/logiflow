@@ -1,0 +1,88 @@
+{
+  "$comment": "Formato interno de fila.json, derivado de docs/planejamento/pacotes.md (Codex).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "titulo",
+    "objetivo",
+    "dependencias",
+    "escopo",
+    "requisitos",
+    "criterios_aceite"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$"
+    },
+    "titulo": {
+      "type": "string"
+    },
+    "objetivo": {
+      "type": "string"
+    },
+    "prioridade": {
+      "type": "integer"
+    },
+    "dependencias": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "escopo": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Diretórios/módulos que o pacote pode alterar"
+    },
+    "requisitos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Referências arquivo#seção"
+    },
+    "criterios_aceite": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "telas": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "permissoes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "entidades": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "complexidade": {
+      "type": "string",
+      "enum": [
+        "baixa",
+        "media",
+        "alta"
+      ]
+    },
+    "arquivos_compartilhados": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Arquivos com dono único por vez (ex.: ModelSnapshot)"
+    }
+  }
+}

@@ -1,0 +1,93 @@
+# Produção: combine com compose.yaml → docker compose -f compose.yaml -f compose.prod.yaml up -d --wait
+# Segredos são provisionados pelo operador em LOGIFLOW_SECRETS_DIR (ver .env.example); nada é gerado aqui.
+x-hardening: &hardening
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+
+services:
+  # Geração automática de segredos é exclusiva do desenvolvimento.
+  secrets-init:
+    command: ["sh", "-c", "for f in db_superuser_password db_migrator_password db_runtime_password s3_root_user s3_root_password s3_app_access s3_app_secret csrf_key jwt_signing_key.pem; do [ -s /secrets/$$f ] || { echo \"segredo ausente: $$f\"; exit 1; }; done; echo segredos presentes"]
+    volumes: !override
+      - secrets:/secrets:ro
+    network_mode: none
+
+  postgres:
+    <<: *hardening
+    cap_add: ["CHOWN", "DAC_OVERRIDE", "FOWNER", "SETGID", "SETUID"]
+
+  migrate:
+    image: ${LOGIFLOW_REGISTRY:-logiflow}/api:${LOGIFLOW_VERSION:?defina LOGIFLOW_VERSION}
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+
+  api:
+    image: ${LOGIFLOW_REGISTRY:-logiflow}/api:${LOGIFLOW_VERSION:?defina LOGIFLOW_VERSION}
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      LogiFlow__PublicOrigin: https://${LOGIFLOW_DOMAIN:?defina LOGIFLOW_DOMAIN}
+      LogiFlow__WorkersEnabled: "true"
+    read_only: true
+    tmpfs: ["/tmp:size=64m"]
+    cpus: 2
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/docker/web.Dockerfile
+      target: runtime
+      # Site público (M01/RNF-18): versão, código-fonte correspondente e origem canônica entram no HTML prerenderizado.
+      args:
+        LOGIFLOW_VERSION: ${LOGIFLOW_VERSION:?defina LOGIFLOW_VERSION}
+        LOGIFLOW_SOURCE_URL: ${LOGIFLOW_SOURCE_URL:-}
+        LOGIFLOW_SOURCE_REF: ${LOGIFLOW_SOURCE_REF:-}
+        LOGIFLOW_SITE_ORIGIN: https://${LOGIFLOW_DOMAIN:?defina LOGIFLOW_DOMAIN}
+        LOGIFLOW_CONTACT_EMAIL: ${LOGIFLOW_CONTACT_EMAIL:-}
+        LOGIFLOW_PRIVACY_CONTROLLER: ${LOGIFLOW_PRIVACY_CONTROLLER:-}
+        LOGIFLOW_PRIVACY_EMAIL: ${LOGIFLOW_PRIVACY_EMAIL:-}
+    image: ${LOGIFLOW_REGISTRY:-logiflow}/web:${LOGIFLOW_VERSION:?defina LOGIFLOW_VERSION}
+    networks: [edge]
+    read_only: true
+    tmpfs: ["/tmp:size=16m"]
+    <<: *hardening
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    mem_limit: 128m
+    restart: unless-stopped
+
+  nginx:
+    image: nginxinc/nginx-unprivileged:1.29-alpine
+    ports:
+      - "80:8080"
+      - "443:8443"
+    volumes:
+      - ./infra/nginx/prod.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${LOGIFLOW_TLS_DIR:?defina LOGIFLOW_TLS_DIR}:/etc/nginx/certs:ro
+      - acme:/var/www/acme:ro
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_healthy }
+    networks: [edge]
+    read_only: true
+    tmpfs: ["/tmp:size=16m"]
+    <<: *hardening
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/nginx-health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    mem_limit: 128m
+    restart: unless-stopped
+
+volumes:
+  # Em produção o volume de segredos aponta para diretório provisionado pelo operador (permissões restritas).
+  secrets:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${LOGIFLOW_SECRETS_DIR:?defina LOGIFLOW_SECRETS_DIR}
+  acme:

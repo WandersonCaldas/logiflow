@@ -1,0 +1,221 @@
+import type { Page, Route } from '@playwright/test';
+
+/**
+ * API simulada com dados fictícios para a demo dos três shells. Segue os contratos EP-* e projeções de
+ * docs/fundacao/projecoes.md. Intercepta apenas `/api/v1/**`; o frontend real é servido pelo Nginx/Vite.
+ */
+
+export type Persona = 'admin' | 'restricted';
+
+const T = '2026-11-30T12:00:00Z';
+const V = (id: string, version = 1) => ({ id, version, createdAt: T, updatedAt: T });
+
+const branches = [
+  { id: '0b6f8d2a-0000-4000-8000-000000000001', name: 'Centro' },
+  { id: '0b6f8d2a-0000-4000-8000-000000000002', name: 'Zona Norte' },
+];
+
+const adminContext = {
+  membershipId: '9a1c0000-0000-4000-8000-0000000000a1',
+  tenantId: '7e000000-0000-4000-8000-000000000001',
+  tenantName: 'Transportes Exemplo Ltda.',
+  portal: 'admin',
+  branches,
+  allBranches: true,
+};
+
+const clientContext = {
+  membershipId: '9a1c0000-0000-4000-8000-0000000000c1',
+  tenantId: adminContext.tenantId,
+  tenantName: adminContext.tenantName,
+  portal: 'client',
+  clientId: 'c1000000-0000-4000-8000-000000000001',
+  clientName: 'Loja Fictícia Comércio S.A.',
+  branches: [],
+  allBranches: false,
+};
+
+const ADMIN_PERMS = [
+  'acesso.invite',
+  'acesso.manage',
+  'acesso.manage-roles',
+  'acesso.manual-reset',
+  'acesso.provision-client',
+  'acesso.read',
+  'acesso.read-roles',
+  'notificacoes.download-jobs',
+  'notificacoes.mark',
+  'notificacoes.preferences',
+  'notificacoes.read',
+  'notificacoes.read-file',
+  'notificacoes.read-jobs',
+  'notificacoes.upload',
+  'organizacao.manage-branches',
+  'organizacao.manage-depots',
+  'organizacao.read',
+  'organizacao.read-branches',
+  'organizacao.read-depots',
+];
+const RESTRICTED_PERMS = ['notificacoes.read', 'notificacoes.read-jobs', 'organizacao.read-branches'];
+const CLIENT_PERMS = [
+  'acesso.invite-team',
+  'acesso.manage-team',
+  'acesso.manual-reset-team',
+  'acesso.read-team',
+  'notificacoes.download-client-jobs',
+  'notificacoes.mark-client',
+  'notificacoes.preferences-client',
+  'notificacoes.read-client',
+  'notificacoes.read-client-jobs',
+];
+
+const address = (municipality: string, uf: string) => ({
+  cep: '01001000',
+  uf,
+  municipality,
+  street: 'Rua das Amostras',
+  number: '100',
+  district: 'Centro',
+});
+
+const page = <T>(items: T[]) => ({ items, page: 1, pageSize: 25, total: items.length });
+
+const roles = [
+  { ...V('r0000000-0000-4000-8000-000000000001'), name: 'Administrador da empresa', realm: 'admin', permissions: ADMIN_PERMS, active: true, builtIn: true },
+  { ...V('r0000000-0000-4000-8000-000000000002'), name: 'Operador logístico', realm: 'admin', permissions: ['notificacoes.read'], active: true, builtIn: true },
+  { ...V('r0000000-0000-4000-8000-000000000003'), name: 'Conferente noturno', realm: 'admin', permissions: ['organizacao.read-depots'], active: true, builtIn: false },
+];
+const clientRoles = [
+  { ...V('r1000000-0000-4000-8000-000000000001'), name: 'Administrador do cliente', realm: 'client', permissions: CLIENT_PERMS, active: true, builtIn: true },
+  { ...V('r1000000-0000-4000-8000-000000000002'), name: 'Operador do cliente', realm: 'client', permissions: [], active: true, builtIn: true },
+];
+
+const users = [
+  { ...V('u0000000-0000-4000-8000-000000000001'), accountId: 'a1', name: 'Ana Exemplo', email: 'ana@exemplo.test', roleId: roles[0]!.id, roleName: roles[0]!.name, active: true },
+  { ...V('u0000000-0000-4000-8000-000000000002'), accountId: 'a2', name: 'Bruno Fictício', email: 'bruno@exemplo.test', roleId: roles[1]!.id, roleName: roles[1]!.name, branchIds: [branches[0]!.id], active: true },
+  { ...V('u0000000-0000-4000-8000-000000000003'), accountId: 'a3', name: 'Carla Amostra', email: 'carla@exemplo.test', roleId: roles[2]!.id, roleName: roles[2]!.name, branchIds: [branches[1]!.id], active: false },
+];
+
+const team = [
+  { ...V('u1000000-0000-4000-8000-000000000001'), accountId: 'a9', name: 'Diego Cliente', email: 'diego@loja.exemplo.test', roleId: clientRoles[0]!.id, roleName: clientRoles[0]!.name, active: true },
+  { ...V('u1000000-0000-4000-8000-000000000002'), accountId: 'a8', name: 'Elisa Pedidos', email: 'elisa@loja.exemplo.test', roleId: clientRoles[1]!.id, roleName: clientRoles[1]!.name, active: true },
+];
+
+const branchViews = [
+  { ...V(branches[0]!.id), code: 'CTR', name: 'Centro', timezone: 'America/Sao_Paulo', address: address('São Paulo', 'SP'), calendarId: 'ca000000-0000-4000-8000-000000000001', active: true },
+  { ...V(branches[1]!.id), code: 'ZN', name: 'Zona Norte', timezone: 'America/Sao_Paulo', address: address('São Paulo', 'SP'), calendarId: 'ca000000-0000-4000-8000-000000000001', active: true },
+];
+const depots = [
+  { ...V('d0000000-0000-4000-8000-000000000001'), branchId: branches[0]!.id, code: 'DEP-01', name: 'Depósito Centro', address: address('São Paulo', 'SP'), sortingLabel: 'Triagem A', active: true },
+  { ...V('d0000000-0000-4000-8000-000000000002'), branchId: branches[1]!.id, code: 'DEP-02', name: 'Depósito Norte', address: address('São Paulo', 'SP'), sortingLabel: 'Triagem B', active: true },
+];
+const invitations = [
+  { id: 'i0000000-0000-4000-8000-000000000001', email: 'novo.operador@exemplo.test', roleId: roles[1]!.id, status: 'pending', expiresAt: '2026-12-07T12:00:00Z' },
+  { id: 'i0000000-0000-4000-8000-000000000002', email: 'antigo@exemplo.test', roleId: roles[1]!.id, status: 'revoked', expiresAt: '2026-11-20T12:00:00Z' },
+];
+const notifications = [
+  { id: 'n0000000-0000-4000-8000-000000000001', category: 'job', title: 'Importação concluída', body: 'Planilha fictícia com 120 linhas processada.', resourceType: 'job', resourceId: 'j0000000-0000-4000-8000-000000000001', deliveredAt: T },
+  { id: 'n0000000-0000-4000-8000-000000000002', category: 'incident', title: 'Ocorrência publicada', body: 'Destinatário ausente na encomenda ENC-0001.', deliveredAt: T, readAt: T },
+];
+const jobs = [
+  { ...V('j0000000-0000-4000-8000-000000000001'), kind: 'import', status: 'completed', progress: 120, total: 120, expiresAt: '2026-12-30T12:00:00Z', resultAvailable: true },
+  { ...V('j0000000-0000-4000-8000-000000000002'), kind: 'report', status: 'running', progress: 40, total: 100, resultAvailable: false },
+];
+
+export interface MockState {
+  persona: Persona;
+  stage: 'anonymous' | 'context-required' | 'ready';
+  context?: typeof adminContext | typeof clientContext;
+  calls: { method: string; path: string; headers: Record<string, string> }[];
+}
+
+function json(route: Route, status: number, body?: unknown) {
+  return route.fulfill({
+    status,
+    contentType: status >= 400 ? 'application/problem+json' : 'application/json',
+    body: body === undefined ? '' : JSON.stringify(body),
+  });
+}
+
+const problem = (status: number, code: string, detail: string) => ({ type: `https://logiflow.dev/problemas/${code.toLowerCase()}`, title: 'Erro', status, code, detail, traceId: '00-e2e' });
+
+export async function mockApi(p: Page, persona: Persona = 'admin'): Promise<MockState> {
+  const state: MockState = { persona, stage: 'anonymous', calls: [] };
+  const token = () => `e2e-${state.stage}-${state.context?.membershipId ?? 'pre'}`;
+  const auth = (stage: string, context?: unknown) => ({ stage, accessToken: token(), tokenType: 'Bearer', expiresIn: 600, ...(context ? { context } : {}) });
+
+  await p.route('**/api/v1/**', async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const path = url.pathname.replace('/api/v1', '');
+    const method = req.method();
+    state.calls.push({ method, path, headers: req.headers() });
+    const authed = (req.headers()['authorization'] ?? '').startsWith('Bearer ');
+
+    // ---------- Conta e sessão ----------
+    if (path === '/auth/login' && method === 'POST') {
+      state.stage = 'context-required';
+      return json(route, 200, auth('context-required'));
+    }
+    if (path === '/auth/refresh') return state.stage === 'anonymous' ? json(route, 401, problem(401, 'SESSAO_INVALIDA', 'Sessão inválida ou expirada.')) : json(route, 200, auth(state.stage, state.context));
+    if (path === '/auth/logout') {
+      state.stage = 'anonymous';
+      state.context = undefined;
+      return route.fulfill({ status: 204 });
+    }
+    if (!authed) return json(route, 401, problem(401, 'SESSAO_INVALIDA', 'Sessão inválida ou expirada.'));
+    if (path === '/auth/contextos') return json(route, 200, persona === 'restricted' ? [adminContext] : [adminContext, clientContext]);
+    if (path === '/auth/contexto' && method === 'POST') {
+      const body = req.postDataJSON() as { membershipId: string };
+      state.context = body.membershipId === clientContext.membershipId ? clientContext : adminContext;
+      state.stage = 'ready';
+      return json(route, 200, auth('ready', state.context));
+    }
+    if (path === '/auth/sessao') {
+      const perms = state.context?.portal === 'client' ? CLIENT_PERMS : persona === 'restricted' ? RESTRICTED_PERMS : ADMIN_PERMS;
+      return json(route, 200, {
+        context: state.context,
+        user: { id: 'a1', name: 'Ana Exemplo', email: 'ana@exemplo.test' },
+        stage: state.stage,
+        permissions: state.stage === 'ready' ? perms : [],
+        mfaEnabled: false,
+        sessions: [
+          { id: 's0000000-0000-4000-8000-000000000001', lastSeenAt: T, expiresAt: '2026-12-01T00:00:00Z', current: true },
+          { id: 's0000000-0000-4000-8000-000000000002', lastSeenAt: T, expiresAt: '2026-12-01T00:00:00Z', current: false },
+        ],
+      });
+    }
+
+    // ---------- Administrativo ----------
+    if (path === '/admin/empresa') return json(route, 200, { id: adminContext.tenantId, slug: 'transportes-exemplo', legalName: 'Transportes Exemplo Ltda.', displayName: 'Transportes Exemplo', active: true });
+    if (path === '/admin/filiais') return json(route, 200, page(branchViews));
+    if (path === '/admin/depositos') return json(route, 200, page(depots));
+    if (path === '/admin/usuarios') return json(route, 200, page(users));
+    if (path.startsWith('/admin/usuarios/')) return json(route, 200, users.find((u) => path.endsWith(u.id)) ?? users[0]);
+    if (path === '/admin/convites') return json(route, 200, page(invitations));
+    if (path === '/admin/perfis') return json(route, 200, page(roles));
+    if (path.startsWith('/admin/perfis/')) return json(route, 200, roles.find((r) => path.endsWith(r.id)) ?? roles[2]);
+    if (/^\/(admin|cliente)\/notificacoes$/.test(path)) {
+      const unread = url.searchParams.get('unread') === 'true';
+      return json(route, 200, page(unread ? notifications.filter((n) => !n.readAt) : notifications));
+    }
+    if (/^\/(admin|cliente)\/notificacoes\/preferencias$/.test(path)) return json(route, 200, { version: 1, emailEvents: ['job'], smtpAvailable: false });
+    if (/^\/(admin|cliente)\/notificacoes\/ler$/.test(path)) return route.fulfill({ status: 204 });
+    if (/^\/(admin|cliente)\/processamentos$/.test(path)) return json(route, 200, page(jobs));
+    if (/^\/(admin|cliente)\/processamentos\/[^/]+$/.test(path)) {
+      const job = jobs.find((j) => path.endsWith(j.id)) ?? jobs[0]!;
+      return json(route, 200, { ...job, items: page([{ itemKey: '1', status: 'completed' }, { itemKey: '2', status: 'failed', code: 'cep_invalido' }]) });
+    }
+
+    // ---------- Cliente ----------
+    if (path === '/cliente/equipe') return json(route, 200, page(team));
+    if (path === '/cliente/equipe/convites') return json(route, 200, page([]));
+    if (path === '/cliente/equipe/perfis') return json(route, 200, clientRoles);
+    if (path.startsWith('/cliente/equipe/')) return json(route, 200, team[0]);
+
+    return json(route, 404, problem(404, 'NAO_ENCONTRADO', 'Registro não encontrado.'));
+  });
+  return state;
+}
+
+export const credentials = { email: 'ana@exemplo.test', password: 'senha-ficticia-123' };

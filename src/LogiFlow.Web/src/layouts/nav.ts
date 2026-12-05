@@ -1,0 +1,88 @@
+import type { IconName } from '../components/Icon';
+import type { Portal } from '../api/types';
+
+export interface NavItem {
+  label: string;
+  to: string;
+  icon: IconName;
+  /** Capacidades que tornam o item visível (qualquer uma). Vazio: sempre visível. */
+  any: readonly string[];
+  /** Prefixo que mantém o item ativo dentro das fichas e abas. */
+  match?: string;
+  /** Destino alternativo quando falta a capacidade principal. */
+  fallback?: { cap: string; to: string };
+  /** A tela aceita o filtro `q` (pesquisa do cabeçalho). */
+  searchable?: boolean;
+}
+
+export interface NavGroup {
+  id: string;
+  label: string;
+  items: NavItem[];
+}
+
+/** Navegação do portal administrativo (design.md · Casca dos portais). Itens de pacotes futuros entram aqui. */
+export const adminNav: NavGroup[] = [
+  { id: 'inicio', label: 'Início', items: [{ label: 'Painel', to: '/admin', icon: 'home', any: [] }] },
+  {
+    id: 'administracao',
+    label: 'Administração',
+    items: [
+      { label: 'Empresa', to: '/admin/estrutura/empresa', icon: 'building', any: ['organizacao.read'] },
+      { label: 'Filiais', to: '/admin/estrutura/filiais', icon: 'branch', any: ['organizacao.read-branches'], searchable: true },
+      { label: 'Depósitos', to: '/admin/estrutura/depositos', icon: 'warehouse', any: ['organizacao.read-depots'], searchable: true },
+      {
+        label: 'Usuários e Perfis',
+        to: '/admin/acessos/usuarios',
+        icon: 'users',
+        any: ['acesso.read', 'acesso.read-roles'],
+        match: '/admin/acessos',
+        fallback: { cap: 'acesso.read', to: '/admin/acessos/perfis' },
+        searchable: true,
+      },
+    ],
+  },
+];
+
+export const clientNav: NavGroup[] = [
+  { id: 'inicio', label: 'Início', items: [{ label: 'Painel', to: '/cliente', icon: 'home', any: [] }] },
+  {
+    id: 'equipe',
+    label: 'Conta da empresa',
+    items: [{ label: 'Equipe', to: '/cliente/equipe', icon: 'users', any: ['acesso.read-team'], searchable: true }],
+  },
+];
+
+export interface HeaderLinks {
+  notifications: { to: string; cap: string };
+  jobs: { to: string; cap: string };
+}
+
+export const headerLinks: Record<Portal, HeaderLinks> = {
+  admin: {
+    notifications: { to: '/admin/notificacoes', cap: 'notificacoes.read' },
+    jobs: { to: '/admin/processamentos', cap: 'notificacoes.read-jobs' },
+  },
+  client: {
+    notifications: { to: '/cliente/notificacoes', cap: 'notificacoes.read-client' },
+    jobs: { to: '/cliente/processamentos', cap: 'notificacoes.read-client-jobs' },
+  },
+};
+
+/** Filtra a navegação pelas permissões efetivas da sessão e remove grupos vazios. */
+export function filterNav(groups: NavGroup[], has: (cap: string) => boolean): NavGroup[] {
+  return groups
+    .map((g) => ({
+      ...g,
+      items: g.items
+        .filter((i) => i.any.length === 0 || i.any.some(has))
+        .map((i) => (i.fallback && !has(i.fallback.cap) ? { ...i, to: i.fallback.to } : i)),
+    }))
+    .filter((g) => g.items.length > 0);
+}
+
+export function isActive(item: NavItem, pathname: string): boolean {
+  const prefix = item.match ?? item.to;
+  if (prefix === '/admin' || prefix === '/cliente') return pathname === prefix || pathname === `${prefix}/`;
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}

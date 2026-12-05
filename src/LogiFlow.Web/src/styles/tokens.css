@@ -1,0 +1,85 @@
+/* Design tokens (docs/fundacao/design.md). Única fonte de cor, espaço, tipografia e raio. */
+:root {
+  /* Composição */
+  --lf-canvas: #f7f7fb;
+  --lf-surface: #ffffff;
+  --lf-border: #dcdde8;
+  --lf-border-active: #6b6e85;
+  /* Texto */
+  --lf-text: #17172b;
+  --lf-muted: #4b4d63;
+  /* Ação */
+  --lf-primary: #4f46e5;
+  --lf-primary-hover: #4338ca;
+  --lf-inverse: #ffffff;
+  /* Foco */
+  --lf-focus: #1454a3;
+  --lf-focus-ring: 0 0 0 2px var(--lf-surface), 0 0 0 4px var(--lf-focus);
+  /* Semânticas: texto sobre fundo */
+  --lf-success: #1e5c3d;
+  --lf-success-bg: #edf7f0;
+  --lf-warning: #754209;
+  --lf-warning-bg: #fff4de;
+  --lf-danger: #a1262e;
+  --lf-danger-bg: #fdeef0;
+  --lf-info: #1b4c83;
+  --lf-info-bg: #edf4fc;
+  --lf-neutral-bg: #f0f0f6;
+  /* Destaque índigo claro (fundos de ícone, faixa do painel) e acento decorativo */
+  --lf-accent-bg: #ecebfd;
+  --lf-accent: #818cf8;
+
+  /* Menu lateral escuro (índigo profundo). Contraste sobre #1E1B4B verificado AA (D12). */
+  --lf-nav-bg: #1e1b4b;
+  --lf-nav-bg-end: #17153b;
+  --lf-nav-text: #ecebfd;
+  --lf-nav-muted: #a9a7dc;
+  --lf-nav-icon: #a5b4fc;
+  --lf-nav-hover: rgb(255 255 255 / 9%);
+  --lf-nav-line: rgb(255 255 255 / 12%);
+  --lf-nav-active-bg: #e0e7ff;
+  --lf-nav-active-text: #1e1b4b;
+  --lf-nav-marker: #818cf8;
+  /* Foco sobre superfície escura: anel claro interno + anel #1454A3 externo */
+  --lf-focus-ring-dark: 0 0 0 2px #ffffff, 0 0 0 4px var(--lf-focus);
+
+  /* Espaçamento: 4, 8, 12, 16, 24, 32, 48, 64 */
+  --lf-space-1: 4px;
+  --lf-space-2: 8px;
+  --lf-space-3: 12px;
+  --lf-space-4: 16px;
+  --lf-space-5: 24px;
+  --lf-space-6: 32px;
+  --lf-space-7: 48px;
+  --lf-space-8: 64px;
+
+  /* Raio e elevação (só menus e diálogos) */
+  --lf-radius-control: 6px;
+  --lf-radius-small: 4px;
+  --lf-radius-panel: 8px;
+  --lf-shadow-card: 0 1px 2px rgb(23 23 43 / 6%);
+  --lf-shadow-overlay: 0 12px 32px rgb(23 23 43 / 18%), 0 2px 6px rgb(23 23 43 / 10%);
+
+  /* Tipografia */
+  --lf-font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --lf-font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --lf-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --lf-text-compact: 13px;
+  --lf-leading-compact: 20px;
+  --lf-text-base: 14px;
+  --lf-leading-base: 22px;
+  --lf-text-subtitle: 18px;
+  --lf-leading-subtitle: 26px;
+  --lf-text-title: 24px;
+  --lf-leading-title: 32px;
+  --lf-site-body: 16px;
+  --lf-site-leading: 26px;
+
+  /* Casca */
+  --lf-header-h: 56px;
+  --lf-sidebar-w: 224px;
+  --lf-row-compact: 40px;
+  --lf-row-comfortable: 48px;
+  --lf-target-min: 24px;
+  --lf-target-touch: 44px;
+}
