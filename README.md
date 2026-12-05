@@ -6,7 +6,7 @@ A arquitetura prevista é um monolito modular em .NET 10 e PostgreSQL, com React
 
 ## Documentação
 
-- [Manual de uso e acesso à prévia](docs/manual-de-uso.md)
+- [Manual de uso](docs/manual-de-uso.md)
 - [Guia de leitura e catálogo do produto](docs/README.md)
 - [Módulos, requisitos e contratos](docs/modulos/README.md)
 - [Pacotes e ordem de implementação](docs/planejamento/pacotes.md)
@@ -14,7 +14,7 @@ A arquitetura prevista é um monolito modular em .NET 10 e PostgreSQL, com React
 - [Status de implementação](docs/planejamento/status.md)
 - [Instruções para agentes](AGENTS.md)
 
-A branch principal reúne a especificação. A prévia do site e dos portais está em desenvolvimento nas branches `pk-01-fundacao` e `pk-02-site`. O manual indica o que está disponível na prévia atual.
+A branch principal reúne a especificação e a implementação. O site institucional e os portais da fundação (PK-01 e PK-02) já estão integrados; o [status](docs/planejamento/status.md) indica o andamento de cada pacote.
 
 ## Licença
 
