@@ -101,7 +101,7 @@ public sealed class CredentialService(
             {
                 Id = Guid.CreateVersion7(), TenantId = context.TenantId, ClientId = context.ClientId, EventType = ResetOutboxEvent,
                 AggregateType = "iam.challenge", AggregateId = ch.Id,
-                PayloadJson = JsonSerializer.Serialize(new { challengeId = ch.Id, template = "redefinicao-senha", schema = 1 }),
+                PayloadJson = AcessoEmailDelivery.Payload(ch.Id, "redefinicao-senha", found.Id),
                 OccurredAt = now, AvailableAt = now, CorrelationId = rc.CorrelationId,
             };
             db.Outbox.Add(outbox);

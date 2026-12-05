@@ -160,7 +160,7 @@ public sealed class InvitationService(
                 Id = Guid.CreateVersion7(), TenantId = tenant, ClientId = spec.ClientId, EventType = OutboxEvent,
                 AggregateType = "iam.challenge", AggregateId = ch.Id,
                 // Somente referência: o entregador SMTP decifra o código do desafio no envio.
-                PayloadJson = JsonSerializer.Serialize(new { challengeId = ch.Id, template = "convite", schema = 1 }),
+                PayloadJson = AcessoEmailDelivery.Payload(ch.Id, "convite", null),
                 OccurredAt = now, AvailableAt = now, CorrelationId = rc.CorrelationId,
             };
             db.Outbox.Add(outbox);
