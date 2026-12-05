@@ -40,6 +40,9 @@ export const adminNav: NavGroup[] = [
         fallback: { cap: 'acesso.read', to: '/admin/acessos/perfis' },
         searchable: true,
       },
+      // PK-12 · M24 · Auditoria e Privacidade
+      { label: 'Auditoria', to: '/admin/administracao/auditoria', icon: 'shield', any: ['auditoria.read'], searchable: true },
+      { label: 'Privacidade', to: '/admin/administracao/privacidade', icon: 'idCard', any: ['auditoria.read-privacy'], searchable: true },
     ],
   },
 ];

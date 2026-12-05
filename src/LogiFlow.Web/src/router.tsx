@@ -21,6 +21,9 @@ import { FilePage } from './pages/admin/FilePage';
 import { NotificationsPage } from './pages/shared/NotificationsPage';
 import { JobsPage } from './pages/shared/JobsPage';
 import { TeamInvitationsPage, TeamPage } from './pages/client/TeamPage';
+// PK-12 · M24
+import { AuditTrailPage } from './pages/admin/AuditPages';
+import { PrivacyCasePage, PrivacyCasesPage } from './pages/admin/PrivacyPages';
 
 function Root() {
   useSessionLifecycle();
@@ -67,6 +70,10 @@ export const routes: RouteObject[] = [
           { path: 'notificacoes', element: guard(['notificacoes.read'], <NotificationsPage portal="admin" />) },
           { path: 'processamentos', element: guard(['notificacoes.read-jobs'], <JobsPage portal="admin" />) },
           { path: 'arquivos/:id', element: guard(['notificacoes.read-file'], <FilePage />) },
+          // PK-12 · M24 · Auditoria e privacidade
+          { path: 'administracao/auditoria', element: guard(['auditoria.read'], <AuditTrailPage />) },
+          { path: 'administracao/privacidade', element: guard(['auditoria.read-privacy'], <PrivacyCasesPage />) },
+          { path: 'administracao/privacidade/:id', element: guard(['auditoria.read-privacy'], <PrivacyCasePage />) },
           { path: '*', element: <NotFoundPage backTo="/admin" backLabel="Voltar ao painel" /> },
         ],
       },

@@ -231,3 +231,95 @@ export interface FileView extends Versioned {
 }
 
 export type FilePurpose = 'proof' | 'incident' | 'custody' | 'privacy' | 'finance';
+
+// ---------- PK-12 · M24 · Auditoria e privacidade ----------
+export interface FieldChange {
+  field: string;
+  before?: string;
+  after?: string;
+}
+
+/** AuditView: entrada da trilha com alterações e motivo já mascarados pelo servidor. */
+export interface AuditView {
+  id: Id;
+  actorId?: Id;
+  serviceActor?: string;
+  resourceType: string;
+  resourceId?: Id;
+  action: string;
+  outcome: string;
+  occurredAt: Timestamp;
+  correlationId?: string;
+  requestId?: string;
+  changes: FieldChange[];
+  reason?: string;
+}
+
+export interface AuditFilter {
+  from: Timestamp;
+  to: Timestamp;
+  branchId?: Id;
+  actorId?: Id;
+  action?: string;
+  entity?: string;
+  correlationId?: string;
+}
+
+export interface JobRef {
+  id: Id;
+  status: JobStatus;
+}
+
+export type PrivacyCaseType = 'access' | 'correction' | 'portability' | 'block' | 'elimination';
+export type PrivacyStatus = 'received' | 'verified' | 'in-analysis' | 'approved' | 'denied' | 'executed' | 'responded' | 'closed';
+export type PrivacyActionKind = 'verify' | 'hold' | 'release-hold' | 'propose' | 'approve' | 'reject' | 'execute' | 'respond';
+
+export interface PrivacyView extends Versioned {
+  clientId?: Id;
+  caseType: PrivacyCaseType;
+  receivedAt: Timestamp;
+  dueDate: string;
+  status: PrivacyStatus;
+  legalHold: boolean;
+  reviewerId?: Id;
+  protocol: string;
+}
+
+export interface PrivacyTimelineEntry {
+  action: string;
+  occurredAt: Timestamp;
+  reason: string;
+  actorId: Id;
+}
+
+export interface PrivacyDetail extends PrivacyView {
+  approverId?: Id;
+  timeline: PrivacyTimelineEntry[];
+  /** Referência do atendimento mascarada. */
+  subjectHint: string;
+}
+
+export interface RetentionPolicyView {
+  category: string;
+  label: string;
+  module: string;
+  retentionDays: number;
+  effect: string;
+  active: boolean;
+  lastRunAt?: Timestamp;
+  lastPurged?: number;
+  lastHeld?: number;
+}
+
+export interface PersonalDataSourceView {
+  category: string;
+  label: string;
+  module: string;
+  supports: string[];
+}
+
+export interface PrivacyInventoryView {
+  sources: PersonalDataSourceView[];
+  retention: RetentionPolicyView[];
+  activeLegalHolds: number;
+}
