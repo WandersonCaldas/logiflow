@@ -3281,3 +3281,10 @@ code,
 .lf-privacy-group h3 {
   margin: 0 0 var(--lf-space-1);
 }
+
+/* Resumo de erros com vários campos: alvos de link com 24 px (WCAG 2.2 · 2.5.8). */
+.lf-alert li a {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+}

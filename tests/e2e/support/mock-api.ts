@@ -141,6 +141,7 @@ const problem = (status: number, code: string, detail: string) => ({ type: `http
 
 export async function mockApi(p: Page, persona: Persona = 'admin'): Promise<MockState> {
   const state: MockState = { persona, stage: 'anonymous', calls: [] };
+  const pk12 = pk12Handlers(); // PK-12 · M24
   const token = () => `e2e-${state.stage}-${state.context?.membershipId ?? 'pre'}`;
   const auth = (stage: string, context?: unknown) => ({ stage, accessToken: token(), tokenType: 'Bearer', expiresIn: 600, ...(context ? { context } : {}) });
 
@@ -213,9 +214,133 @@ export async function mockApi(p: Page, persona: Persona = 'admin'): Promise<Mock
     if (path === '/cliente/equipe/perfis') return json(route, 200, clientRoles);
     if (path.startsWith('/cliente/equipe/')) return json(route, 200, team[0]);
 
+    if (await pk12(route, path, method, url)) return; // PK-12 · M24
     return json(route, 404, problem(404, 'NAO_ENCONTRADO', 'Registro não encontrado.'));
   });
   return state;
 }
 
 export const credentials = { email: 'ana@exemplo.test', password: 'senha-ficticia-123' };
+
+// ---------- PK-12 · M24 · Auditoria e privacidade ----------
+ADMIN_PERMS.push('auditoria.read', 'auditoria.export', 'auditoria.read-privacy', 'auditoria.create-privacy', 'auditoria.act-privacy');
+
+const auditEntries = [
+  {
+    id: 'ae000000-0000-4000-8000-000000000001',
+    actorId: users[0]!.id,
+    resourceType: 'iam.membership',
+    resourceId: users[1]!.id,
+    action: 'acesso.membro.reduzir',
+    outcome: 'success',
+    occurredAt: T,
+    correlationId: 'corr-ficticia-0001',
+    requestId: 'req-ficticia-0001',
+    changes: [
+      { field: 'email', before: 'b***@exemplo.test', after: 'b***@exemplo.test' },
+      { field: 'branchIds', before: `${branches[0]!.id},${branches[1]!.id}`, after: branches[0]!.id },
+    ],
+    reason: 'Ajuste de alcance da equipe',
+  },
+  {
+    id: 'ae000000-0000-4000-8000-000000000002',
+    serviceActor: 'retencao',
+    resourceType: 'retention_policy',
+    action: 'privacidade.retencao.expurgo',
+    outcome: 'success',
+    occurredAt: T,
+    changes: [{ field: 'category', after: 'arquivos.resultado-job' }, { field: 'purged', after: '3' }],
+    reason: 'Expurgo por política de retenção',
+  },
+];
+
+const caseTransitions: Record<string, Record<string, string>> = {
+  verify: { received: 'verified' },
+  propose: { verified: 'in-analysis' },
+  approve: { 'in-analysis': 'approved' },
+  reject: { verified: 'denied', 'in-analysis': 'denied' },
+  execute: { approved: 'executed' },
+  respond: { executed: 'responded', denied: 'responded', responded: 'closed' },
+};
+
+function pk12Handlers() {
+  const privacyCase = {
+    ...V('pc000000-0000-4000-8000-000000000001', 1),
+    caseType: 'elimination',
+    receivedAt: T,
+    dueDate: '2099-12-15',
+    status: 'received',
+    legalHold: false,
+    protocol: 'PRV-20261130-A1B2C3',
+    reviewerId: undefined as string | undefined,
+    approverId: undefined as string | undefined,
+    subjectHint: 't***@exemplo.test',
+    timeline: [{ action: 'receive', occurredAt: T, reason: 'Pedido recebido pelo canal do encarregado', actorId: users[0]!.id }],
+  };
+  const view = () => {
+    const { timeline: _t, subjectHint: _s, approverId: _a, ...v } = privacyCase;
+    return v;
+  };
+  return async (route: Route, path: string, method: string, url: URL): Promise<boolean> => {
+    if (path === '/admin/auditoria' && method === 'GET') {
+      const entity = url.searchParams.get('entity');
+      await json(route, 200, page(auditEntries.filter((e) => !entity || e.resourceType === entity)));
+      return true;
+    }
+    if (path.startsWith('/admin/auditoria/') && path !== '/admin/auditoria/exportacoes' && method === 'GET') {
+      const e = auditEntries.find((x) => path.endsWith(x.id));
+      await json(route, e ? 200 : 404, e ?? problem(404, 'NAO_ENCONTRADO', 'Registro não encontrado.'));
+      return true;
+    }
+    if (path === '/admin/auditoria/exportacoes' && method === 'POST') {
+      await json(route, 202, { id: 'j0000000-0000-4000-8000-0000000000e1', status: 'queued' });
+      return true;
+    }
+    if (path === '/admin/privacidade/inventario') {
+      await json(route, 200, {
+        sources: [{ category: 'iam.membro', label: 'Conta e vínculos de acesso', module: 'M02', supports: ['extract', 'restrict', 'anonymize'] }],
+        retention: [
+          { category: 'arquivos.resultado-job', label: 'Resultados de processamentos', module: 'M23', retentionDays: 7, effect: 'Remove o arquivo gerado.', active: true, lastRunAt: T, lastPurged: 3, lastHeld: 1 },
+        ],
+        activeLegalHolds: privacyCase.legalHold ? 1 : 0,
+      });
+      return true;
+    }
+    if (path === '/admin/privacidade/solicitacoes' && method === 'GET') {
+      await json(route, 200, page([view()]));
+      return true;
+    }
+    if (path === '/admin/privacidade/solicitacoes' && method === 'POST') {
+      await json(route, 201, { ...view(), id: 'pc000000-0000-4000-8000-000000000002', protocol: 'PRV-20261130-NOVO01', status: 'received' });
+      return true;
+    }
+    if (path === `/admin/privacidade/solicitacoes/${privacyCase.id}` && method === 'GET') {
+      await json(route, 200, privacyCase);
+      return true;
+    }
+    if (path === `/admin/privacidade/solicitacoes/${privacyCase.id}/acoes` && method === 'POST') {
+      const req = route.request();
+      if (req.headers()['if-match'] !== `"v${privacyCase.version}"`) {
+        await json(route, 412, { ...problem(412, 'VERSAO_DESATUALIZADA', 'Alguém alterou o registro.'), currentVersion: privacyCase.version });
+        return true;
+      }
+      const body = req.postDataJSON() as { action: string; reason: string };
+      if (body.action === 'hold' || body.action === 'release-hold') privacyCase.legalHold = body.action === 'hold';
+      else {
+        const next = caseTransitions[body.action]?.[privacyCase.status];
+        if (!next) {
+          await json(route, 409, problem(409, 'ESTADO_INVALIDO', 'Ação não permitida no estado atual do caso.'));
+          return true;
+        }
+        if (body.action === 'verify') privacyCase.reviewerId = users[0]!.id;
+        if (body.action === 'approve') privacyCase.approverId = users[1]!.id;
+        privacyCase.status = next;
+      }
+      privacyCase.version += 1;
+      privacyCase.timeline.push({ action: body.action, occurredAt: T, reason: body.reason, actorId: users[0]!.id });
+      await json(route, 200, view());
+      return true;
+    }
+    return false;
+  };
+}
