@@ -44,7 +44,7 @@ public sealed class AccountTests(TestEnvironment env)
             Assert.DoesNotContain(code, outbox.PayloadJson);
         }
 
-        const string newPassword = "senha-redefinida-ficticia-789";
+        const string newPassword = "senha-ficticia-redefinida-789";
         await anon.PostJson("/api/v1/auth/senhas/redefinir", new { code, newPassword }).AssertStatusAsync(HttpStatusCode.NoContent);
         await anon.PostJson("/api/v1/auth/senhas/redefinir", new { code, newPassword }).AssertStatusAsync((HttpStatusCode)422);
         await op.Api.GetAsync("/api/v1/auth/sessao").AssertStatusAsync(HttpStatusCode.Unauthorized);

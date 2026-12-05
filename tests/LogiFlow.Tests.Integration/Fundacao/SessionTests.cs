@@ -69,8 +69,8 @@ public sealed class SessionTests(TestEnvironment env)
         var t = await env.Data.TenantAsync();
         var (_, _, email) = await env.Data.UserAsync(t, "OP", [t.BranchA]);
         using var api = env.Factory.NewClient();
-        var wrong = await api.LoginAsync(email, "senha-errada-ficticia-000");
-        var unknown = await api.LoginAsync($"ninguem.{Guid.NewGuid():N}@exemplo.test", "senha-errada-ficticia-000");
+        var wrong = await api.LoginAsync(email, "senha-ficticia-errada-000");
+        var unknown = await api.LoginAsync($"ninguem.{Guid.NewGuid():N}@exemplo.test", "senha-ficticia-errada-000");
         Assert.Equal(HttpStatusCode.Unauthorized, wrong.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, unknown.StatusCode);
         var a = (await wrong.Content.ReadFromJsonAsync<JsonNode>())!;
