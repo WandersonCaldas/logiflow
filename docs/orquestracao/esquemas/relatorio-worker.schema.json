@@ -1,0 +1,16 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pacote", "status", "resumo", "arquivos_alterados", "requisitos_atendidos", "migrations", "testes_adicionados", "pendencias", "duvidas_negocio"],
+  "properties": {
+    "pacote": {"type": "string"},
+    "status": {"type": "string", "enum": ["CONCLUIDO", "PARCIAL", "BLOQUEADO"]},
+    "resumo": {"type": "string"},
+    "arquivos_alterados": {"type": "array", "items": {"type": "string"}},
+    "requisitos_atendidos": {"type": "array", "items": {"type": "string"}},
+    "migrations": {"type": "array", "items": {"type": "string"}},
+    "testes_adicionados": {"type": "array", "items": {"type": "string"}},
+    "pendencias": {"type": "array", "items": {"type": "string"}},
+    "duvidas_negocio": {"type": "array", "items": {"type": "string"}}
+  }
+}

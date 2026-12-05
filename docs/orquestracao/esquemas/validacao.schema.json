@@ -1,0 +1,91 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "pacote",
+    "commit",
+    "veredito",
+    "resumo",
+    "itens",
+    "requisitos_verificados"
+  ],
+  "properties": {
+    "pacote": {
+      "type": "string"
+    },
+    "commit": {
+      "type": "string",
+      "description": "Hash completo do commit avaliado, copiado do pedido"
+    },
+    "veredito": {
+      "type": "string",
+      "enum": [
+        "APROVADO",
+        "REPROVADO"
+      ]
+    },
+    "resumo": {
+      "type": "string"
+    },
+    "requisitos_verificados": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "itens": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "severidade",
+          "categoria",
+          "requisito",
+          "arquivo",
+          "descricao",
+          "correcao_sugerida"
+        ],
+        "properties": {
+          "severidade": {
+            "type": "string",
+            "enum": [
+              "bloqueante",
+              "alta",
+              "media",
+              "baixa"
+            ]
+          },
+          "categoria": {
+            "type": "string",
+            "enum": [
+              "regra_negocio",
+              "seguranca",
+              "multi_tenant",
+              "permissoes",
+              "validacao",
+              "auditoria",
+              "testes",
+              "ui_ux",
+              "design_system",
+              "arquitetura",
+              "outro"
+            ]
+          },
+          "requisito": {
+            "type": "string"
+          },
+          "arquivo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "correcao_sugerida": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pacote", "decisao", "diagnostico", "acoes_executadas", "novo_brief", "modelo", "duvida_negocio"],
+  "properties": {
+    "pacote": {"type": "string"},
+    "decisao": {"type": "string", "enum": ["RETOMAR", "DUVIDA_NEGOCIO", "ESCALAR"]},
+    "diagnostico": {"type": "string"},
+    "acoes_executadas": {"type": "array", "items": {"type": "string"}},
+    "novo_brief": {"type": "string"},
+    "modelo": {"type": "string", "enum": ["haiku", "sonnet", "opus"]},
+    "duvida_negocio": {"type": "string"}
+  }
+}
