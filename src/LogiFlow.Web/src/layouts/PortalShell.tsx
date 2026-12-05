@@ -157,10 +157,23 @@ function initials(name?: string): string {
 }
 
 /** Contexto atual como controle compacto que leva à troca de contexto. */
-function ContextSwitch({ primary, secondary, onNavigate }: { primary: string; secondary: string; onNavigate?: () => void }) {
+function ContextSwitch({
+  primary,
+  secondary,
+  portal,
+  onNavigate,
+}: {
+  primary: string;
+  secondary: string;
+  portal: Portal;
+  onNavigate?: () => void;
+}) {
   if (!primary) return null;
   return (
     <Link to="/conta/contextos" className="lf-context" onClick={onNavigate}>
+      <span className="lf-context-mark" aria-hidden="true">
+        <Icon name={portal === 'admin' ? 'building' : 'briefcase'} />
+      </span>
       <span className="lf-context-text">
         <strong>{primary}</strong>
         <span>{secondary}</span>
@@ -171,7 +184,8 @@ function ContextSwitch({ primary, secondary, onNavigate }: { primary: string; se
   );
 }
 
-function UnreadBadge({ portal }: { portal: Portal }) {
+/** Notificações com contagem visível de não lidas (mesma consulta do painel inicial). */
+function NotificationsLink({ portal, to }: { portal: Portal; to: string }) {
   const seg = portal === 'admin' ? 'admin' : 'cliente';
   const { data } = useQuery({
     queryKey: ['notifications', seg, 'unread-count'],
@@ -179,11 +193,30 @@ function UnreadBadge({ portal }: { portal: Portal }) {
     refetchInterval: 60_000,
     select: (p) => p.total,
   });
-  if (!data) return null;
+  const unread = data ?? 0;
+  const label = unread > 0 ? `Notificações, ${unread} não ${unread === 1 ? 'lida' : 'lidas'}` : 'Notificações';
   return (
-    <span className="lf-count" aria-hidden="true">
-      {data > 99 ? '99+' : data}
-    </span>
+    <Link to={to} className={`lf-icon-link${unread > 0 ? ' lf-icon-link--alert' : ''}`} aria-label={label}>
+      <Icon name="bell" size={20} />
+      {unread > 0 ? (
+        <span className="lf-count" aria-hidden="true">
+          {unread > 99 ? '99+' : unread}
+        </span>
+      ) : null}
+    </Link>
+  );
+}
+
+/** Marca do portal: símbolo, nome e portal (invertida sobre o menu escuro). */
+function PortalBrand({ portal, className }: { portal: Portal; className?: string }) {
+  return (
+    <Link to={portal === 'admin' ? '/admin' : '/cliente'} className={`lf-brand${className ? ` ${className}` : ''}`}>
+      <BrandMark size={28} />
+      <span className="lf-brand-text">
+        <span>LogiFlow</span>
+        <small>{portal === 'admin' ? 'Administrativo' : 'Portal do cliente'}</small>
+      </span>
+    </Link>
   );
 }
 
@@ -295,21 +328,14 @@ export function PortalShell({ portal }: { portal: Portal }) {
             <Icon name="panelOpen" size={20} />
           </Button>
         ) : null}
-        <Link to={portal === 'admin' ? '/admin' : '/cliente'} className="lf-brand">
-          <BrandMark />
-          <span>LogiFlow</span>
-          <small>{portal === 'admin' ? 'Administrativo' : 'Cliente'}</small>
-        </Link>
-        <span className="lf-topbar-divider" aria-hidden="true" />
-        <ContextSwitch primary={ctx.primary} secondary={ctx.secondary} />
+        <PortalBrand portal={portal} className="lf-topbar-brand" />
+        <span className="lf-topbar-divider lf-topbar-brand-divider" aria-hidden="true" />
+        <ContextSwitch primary={ctx.primary} secondary={ctx.secondary} portal={portal} />
         <div className="lf-topbar-end">
           {searchable ? <ScopeSearch /> : null}
           <div className="lf-topbar-actions">
             {perms.has(links.notifications.cap) ? (
-              <Link to={links.notifications.to} className="lf-icon-link" aria-label="Notificações">
-                <Icon name="bell" size={20} />
-                <UnreadBadge portal={portal} />
-              </Link>
+              <NotificationsLink portal={portal} to={links.notifications.to} />
             ) : null}
             {perms.has(links.jobs.cap) ? (
               <Link to={links.jobs.to} className="lf-icon-link" aria-label="Processamentos">
@@ -323,6 +349,9 @@ export function PortalShell({ portal }: { portal: Portal }) {
       </header>
       {showSide ? (
         <aside className="lf-sidebar" aria-label="Menu lateral">
+          <div className="lf-sidebar-brand">
+            <PortalBrand portal={portal} />
+          </div>
           <SideNav groups={groups} />
           <div className="lf-sidebar-footer">
             <button
@@ -343,8 +372,11 @@ export function PortalShell({ portal }: { portal: Portal }) {
         <Outlet />
       </main>
       <Dialog open={navOpen} onClose={() => setNavOpen(false)} title="Menu" variant="nav">
+        <div className="lf-nav-brand">
+          <PortalBrand portal={portal} />
+        </div>
         <div className="lf-nav-context">
-          <ContextSwitch primary={ctx.primary} secondary={ctx.secondary} onNavigate={() => setNavOpen(false)} />
+          <ContextSwitch primary={ctx.primary} secondary={ctx.secondary} portal={portal} onNavigate={() => setNavOpen(false)} />
         </div>
         <SideNav groups={groups} onNavigate={() => setNavOpen(false)} />
       </Dialog>

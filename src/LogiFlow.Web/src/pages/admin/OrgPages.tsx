@@ -52,7 +52,12 @@ export function CompanyPage() {
               ) : null}
             </div>
             <div className="lf-record-section">
-              <h3>Identificação</h3>
+              <h3 className="lf-record-section-title">
+                <span className="lf-panel-icon" aria-hidden="true">
+                  <Icon name="idCard" />
+                </span>
+                Identificação
+              </h3>
               <dl className="lf-dl lf-dl--grid">
                 <div>
                   <dt>Razão social</dt>
@@ -71,7 +76,12 @@ export function CompanyPage() {
               </dl>
             </div>
             <div className="lf-record-section">
-              <h3>Preferências</h3>
+              <h3 className="lf-record-section-title">
+                <span className="lf-panel-icon lf-panel-icon--info" aria-hidden="true">
+                  <Icon name="globe" />
+                </span>
+                Preferências
+              </h3>
               <dl className="lf-dl lf-dl--grid">
                 <div>
                   <dt>Idioma</dt>
