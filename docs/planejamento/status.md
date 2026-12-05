@@ -17,6 +17,7 @@ Ao entregar cada pacote, adicionar uma linha com ID, estado (`planejado`, `em an
 | Pacote | Estado | Commit | Testes em Docker | Integrações pendentes | Revisão Codex |
 | --- | --- | --- | --- | --- | --- |
 | PK-01 | em revisão | `ffc59b1` (branch `pk-01-fundacao`) | CI `infra/scripts/ci.sh` aprovada: 68/68 backend, 36/36 frontend, 40/40 E2E, 0 vulnerabilidades e 0 segredos | M04 (PK-03), M25 (PK-03), M24 (PK-12), SMTP (D05) e módulos donos de arquivos | pendente |
+| PK-02 | em revisão | `9af9d5d` (branch `pk-02-site`, inclui PK-01) | Vitest 51/51; E2E sobre o build 148/148 (4 ignorados sem credenciais); E2E na pilha dev 112/112 (40 de build ignorados); Lighthouse mobile mediana LCP 2,10 s (/) e 1,95 s (/demonstracao), CLS ≤ 0,008 | `og:image` sem arte aprovada; SBOM e avisos .NET no PK-14; revisão manual com leitor de tela | pendente |
 
 ### PK-01 — evidências
 
@@ -72,3 +73,13 @@ Lacunas de especificação ou escolhas técnicas adotadas provisoriamente (as de
 7. **Pendências de M03 e M23:** suspensão de tenant (RN-03-01), limpeza de uploads órfãos e expirados, e métricas e alertas de backlog (parte operacional do NT-23).
 8. **Deriva da API de leasing:** convivem as assinaturas de leasing antigas e as com relógio (`p_now`); remover as antigas quando nenhum chamador restar.
 9. **Desvios técnicos:** registrados em `docs/orquestracao/decisoes-tecnicas.md` (DT-014 a 018).
+
+### PK-02 — observações
+
+Iniciado por autorização expressa do proprietário antes da aprovação do PK-01 pelo Codex. Branch `pk-02-site` derivada de `pk-01-fundacao` e com o visual mais recente dos portais incorporado. A aprovação do PK-02 depende da do PK-01. Commit avaliado: `9af9d5d6b52e8e7e5099587004b3ef5ae77cc36e`.
+
+- **Páginas entregues:** TL-01-01 a 05 (landing, demonstração, documentação, perguntas, privacidade), licença e páginas 403/404/indisponível.
+- **Build:** prerender estático no build Vite, metadados por página, `sitemap.xml` e `robots.txt`. As rotas de portal usam o shell SPA com `noindex`.
+- **Licenças:** AGPL-3.0 publicada no site, com as licenças OFL das fontes e `terceiros.txt` gerado das dependências de runtime.
+- **Rodapé:** traz a versão publicada e o link do código correspondente, configuráveis por build args.
+- Conteúdo, domínio e contatos são provisórios; ver D11.
