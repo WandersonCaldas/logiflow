@@ -173,12 +173,11 @@ function SiteFooter() {
  */
 function useRouteFocus() {
   const { pathname } = useLocation();
-  const first = useRef(true);
+  // Compara com o caminho anterior (idempotente sob StrictMode, que repete efeitos na montagem).
+  const last = useRef(pathname);
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    if (last.current === pathname) return;
+    last.current = pathname;
     const id = window.location.hash.slice(1);
     const target = id ? document.getElementById(decodeURIComponent(id)) : null;
     if (target) target.scrollIntoView();

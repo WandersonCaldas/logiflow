@@ -78,9 +78,18 @@ export const privatePrefixes = ['/admin', '/cliente', '/conta', '/entrar', '/rec
 
 export const absoluteUrl = (path: string, origin = site.origin): string => (path === '/' ? `${origin}/` : `${origin}${path}`);
 
+/** Atualiza a tag do seletor (`meta[name="x"]`, `meta[property="x"]`, `link[rel="x"]`), criando-a se faltar. */
 function setMeta(selector: string, attr: 'content' | 'href', value: string) {
-  const el = document.head.querySelector(selector);
-  if (el) el.setAttribute(attr, value);
+  let el = document.head.querySelector(selector);
+  if (!el) {
+    const m = /^(meta|link)\[(\w+)="([^"]+)"\]$/.exec(selector);
+    const [, tag, key, keyValue] = m ?? [];
+    if (!tag || !key || !keyValue) return;
+    el = document.createElement(tag);
+    el.setAttribute(key, keyValue);
+    document.head.appendChild(el);
+  }
+  el.setAttribute(attr, value);
 }
 
 /**

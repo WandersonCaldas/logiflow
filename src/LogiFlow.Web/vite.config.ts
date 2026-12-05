@@ -15,7 +15,6 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     allowedHosts: true,
-    hmr: { clientPort: Number(process.env.LOGIFLOW_PORT ?? 7100) },
   },
   build: {
     target: 'es2023',

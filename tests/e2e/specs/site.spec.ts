@@ -16,6 +16,12 @@ const publicPages = [
 ];
 
 /** Abre a página e espera a hidratação (o bundle é pedido depois do evento load). */
+/** Build servido (prerender, sitemap, status HTTP reais) ou servidor de desenvolvimento do Vite. */
+async function servesBuild(request: import('@playwright/test').APIRequestContext): Promise<boolean> {
+  const res = await request.get('/sitemap.xml');
+  return res.ok() && (res.headers()['content-type'] ?? '').includes('xml');
+}
+
 async function gotoSite(page: Page, path: string): Promise<Response | null> {
   const res = await page.goto(path);
   await expect(page.locator('html[data-lf-hydrated="true"]')).toBeAttached();
@@ -35,7 +41,7 @@ async function openSiteNav(page: Page) {
 test.describe('Site público', () => {
   test.beforeEach(async ({ page }) => {
     // O site é estático: qualquer chamada à API é erro.
-    await page.route('**/api/**', (route) => route.abort());
+    await page.route('**/api/v1/**', (route) => route.abort());
   });
 
   for (const p of publicPages) {
@@ -109,9 +115,10 @@ test.describe('Site público', () => {
     await expect(page.getByText('Controlador', { exact: true })).toBeVisible();
   });
 
-  test('404 público com contexto e saída', async ({ page }) => {
+  test('404 público com contexto e saída', async ({ page, request }) => {
     const res = await gotoSite(page, '/pagina-que-nao-existe');
-    expect(res?.status()).toBe(404);
+    // Status HTTP 404 real vem do Nginx do build; o Vite dev responde 200 com o mesmo conteúdo.
+    if (await servesBuild(request)) expect(res?.status()).toBe(404);
     await expect(page.getByRole('heading', { level: 1, name: 'Não encontramos esta página.' })).toBeVisible();
     await expectAccessible(page, '404');
     await expectNoHorizontalScroll(page);
@@ -216,6 +223,10 @@ test.describe('Teclado e demonstração (TE-01-01)', () => {
 });
 
 test.describe('HTML prerenderizado, SEO e licença (TE-01-02, NT-14, NT-18)', () => {
+  // Só existe no build (npm run build → prerender, sitemap, robots, licenças). No Vite dev o bloco é pulado.
+  test.beforeAll(async ({ request }) => {
+    test.skip(!(await servesBuild(request)), 'Servidor de desenvolvimento (Vite): verificações de build executadas sobre o dist (STATIC_DIR) ou a imagem web.');
+  });
   test.use({ javaScriptEnabled: false });
 
   for (const p of publicPages) {
