@@ -49,14 +49,15 @@ public sealed class TestData(NpgsqlDataSource migrator, TimeProvider clock)
         await db.SaveChangesAsync();
         var da = new Depot { TenantId = tenant.Id, BranchId = a.Id, Code = "D1", Name = "Depósito Centro", SortingLabel = "Triagem 1", Address = Addr("Rua Fictícia A") };
         var dbb = new Depot { TenantId = tenant.Id, BranchId = b.Id, Code = "D1", Name = "Depósito Norte", SortingLabel = "Triagem 1", Address = Addr("Rua Fictícia B") };
-        var c1 = new Client { TenantId = tenant.Id, Code = "C1", Name = "Loja Exemplo Um", PortalEnabled = true, DefaultBranchId = a.Id };
-        var c2 = new Client { TenantId = tenant.Id, Code = "C2", Name = "Loja Exemplo Dois", PortalEnabled = true, DefaultBranchId = b.Id };
+        var c1 = new Client { Id = Guid.CreateVersion7(), TenantId = tenant.Id, Code = "C1", Name = "Loja Exemplo Um", PortalEnabled = true, DefaultBranchId = a.Id };
+        var c2 = new Client { Id = Guid.CreateVersion7(), TenantId = tenant.Id, Code = "C2", Name = "Loja Exemplo Dois", PortalEnabled = true, DefaultBranchId = b.Id };
         db.Depots.AddRange(da, dbb);
         db.Clients.AddRange(c1, c2);
-        await db.SaveChangesAsync();
+        // Filial padrão e vínculo no mesmo commit (FK diferível fk_client_default_branch_link, PK-03).
         db.ClientBranches.AddRange(
             new ClientBranch { TenantId = tenant.Id, ClientId = c1.Id, BranchId = a.Id, CreatedAt = clock.GetUtcNow() },
             new ClientBranch { TenantId = tenant.Id, ClientId = c2.Id, BranchId = b.Id, CreatedAt = clock.GetUtcNow() });
+        await db.SaveChangesAsync();
         var roles = new Dictionary<string, Guid>();
         foreach (var code in CapabilityCatalog.AdminRoles.Concat(CapabilityCatalog.ClientRoles))
         {

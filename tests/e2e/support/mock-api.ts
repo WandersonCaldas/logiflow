@@ -222,6 +222,11 @@ export async function mockApi(p: Page, persona: Persona = 'admin'): Promise<Mock
 
 export const credentials = { email: 'ana@exemplo.test', password: 'senha-ficticia-123' };
 
+// ---- PK-03 · base exportada para a camada de mocks de cadastros (support/mock-cadastros.ts) ----
+export const basePermissions = { admin: ADMIN_PERMS, restricted: RESTRICTED_PERMS, client: CLIENT_PERMS };
+export const mockContexts = { admin: adminContext, client: clientContext };
+export const mockBranchViews = branchViews;
+// ---- fim PK-03 ----
 // ---------- PK-12 · M24 · Auditoria e privacidade ----------
 ADMIN_PERMS.push('auditoria.read', 'auditoria.export', 'auditoria.read-privacy', 'auditoria.create-privacy', 'auditoria.act-privacy');
 

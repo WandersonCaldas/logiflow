@@ -1,0 +1,259 @@
+/* PK-03 · cadastros, frota, cobertura, serviços e configurações (somente tokens da identidade). */
+.lf-check-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0 var(--lf-space-4);
+}
+
+.lf-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--lf-space-4);
+  align-items: start;
+}
+
+@media (max-width: 767px) {
+  .lf-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.lf-entry {
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius-panel);
+  padding: var(--lf-space-4);
+  background: var(--lf-surface);
+  min-width: 0;
+}
+
+.lf-entry--inactive {
+  background: var(--lf-neutral-bg);
+}
+
+.lf-entry-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lf-space-2);
+  margin-bottom: var(--lf-space-3);
+}
+
+.lf-entry-head h4 {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.lf-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lf-space-1);
+  border-bottom: 1px solid var(--lf-border);
+  margin-bottom: var(--lf-space-4);
+}
+
+.lf-subtabs button {
+  min-height: var(--lf-target-min);
+  padding: 0 var(--lf-space-3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--lf-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lf-subtabs button[aria-selected='true'] {
+  color: var(--lf-text);
+  border-bottom-color: var(--lf-primary);
+}
+
+.lf-subtabs button:focus-visible {
+  outline: none;
+  box-shadow: var(--lf-focus-ring);
+}
+
+.lf-overlaps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-space-2);
+}
+
+.lf-overlaps li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lf-space-2);
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+.lf-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--lf-space-2);
+}
+
+@media (max-width: 1023px) {
+  .lf-week {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.lf-week-day {
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius-panel);
+  background: var(--lf-surface);
+  padding: var(--lf-space-2);
+  min-width: 0;
+}
+
+.lf-week-day h3 {
+  margin: 0 0 var(--lf-space-2);
+  font-size: 13px;
+}
+
+.lf-week-day ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-space-1);
+}
+
+.lf-slot {
+  border-radius: var(--lf-radius-small);
+  padding: var(--lf-space-1) var(--lf-space-2);
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+  background: var(--lf-success-bg);
+  color: var(--lf-success);
+  border-left: 3px solid var(--lf-success);
+}
+
+.lf-slot--blocked {
+  background: var(--lf-danger-bg);
+  color: var(--lf-danger);
+  border-left-color: var(--lf-danger);
+}
+
+.lf-day-windows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-space-3);
+}
+
+.lf-day-row {
+  border-top: 1px solid var(--lf-border);
+  padding-top: var(--lf-space-3);
+}
+
+.lf-window-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--lf-space-2);
+}
+
+.lf-window-row .lf-field {
+  flex: 1 1 110px;
+  min-width: 0;
+}
+
+.lf-cal-preview {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--lf-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 599px) {
+  .lf-cal-preview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.lf-cal-preview li {
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius-small);
+  padding: var(--lf-space-1) var(--lf-space-2);
+  font-size: 12px;
+  line-height: 18px;
+  min-width: 0;
+}
+
+.lf-cal-preview li[data-kind='work'] {
+  background: var(--lf-success-bg);
+  color: var(--lf-success);
+}
+
+.lf-cal-preview li[data-kind='holiday'] {
+  background: var(--lf-warning-bg);
+  color: var(--lf-warning);
+}
+
+.lf-cal-preview li[data-kind='closed'] {
+  background: var(--lf-neutral-bg);
+  color: var(--lf-muted);
+}
+
+.lf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lf-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lf-chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lf-space-1);
+  border: 1px solid var(--lf-border);
+  border-radius: 999px;
+  padding: 0 0 0 var(--lf-space-3);
+  background: var(--lf-accent-bg);
+  font-size: 13px;
+}
+
+.lf-eligibility-result ul {
+  margin: var(--lf-space-2) 0 0;
+  padding-left: var(--lf-space-5);
+}
+
+.lf-volume-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  gap: var(--lf-space-2);
+  align-items: end;
+}
+
+@media (max-width: 767px) {
+  .lf-volume-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/*
+ * Rótulos visualmente ocultos das ações de linha ficam posicionados em relação à região rolável da tabela, e não à
+ * página: evita rolagem horizontal do documento quando a tabela é mais larga que a tela.
+ */
+.lf-cadastros .lf-table-wrap {
+  position: relative;
+}
+
+/* Links do resumo de erros com alvo mínimo de 24 px (WCAG 2.5.8) quando a lista é longa. */
+.lf-cadastros .lf-alert li > a {
+  display: inline-block;
+  min-height: var(--lf-target-min);
+  padding-block: 2px;
+}

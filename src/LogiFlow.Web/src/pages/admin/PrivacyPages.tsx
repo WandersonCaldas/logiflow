@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { privacyApi, type PrivacyCreateInput } from '../../api/endpoints';
+import { clientsApi } from '../../api/cadastros'; // PK-03 · seletor de clientes
 import { isStale } from '../../api/problem';
 import type { PrivacyActionKind, PrivacyCaseType, PrivacyDetail, PrivacyStatus, PrivacyView } from '../../api/types';
 import { usePermissions } from '../../auth/session';
@@ -52,6 +53,15 @@ export function CreatePrivacyCase({ onClose }: { onClose: () => void }) {
   const errors = useFormErrors('privacidade', CREATE_FIELDS);
   const [form, setForm] = useState({ type: '', clientId: '', subjectRef: '', channel: '', dueDate: '', reason: '' });
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
+  // PK-03 · seletor de clientes (M04) para quem lê clientes; sem a capacidade, segue o identificador digitado.
+  const { has } = usePermissions();
+  const canPickClient = has('clientes.read');
+  const clients = useQuery({
+    queryKey: ['admin', 'clientes', 'opcoes-privacidade'],
+    queryFn: ({ signal }) => clientsApi.list({ pageSize: 100, sort: 'name' }, signal),
+    enabled: canPickClient,
+    staleTime: 60_000,
+  });
   const save = useMutation({
     mutationFn: () => {
       const body: PrivacyCreateInput = {
@@ -108,7 +118,21 @@ export function CreatePrivacyCase({ onClose }: { onClose: () => void }) {
           <TextField id={errors.id('dueDate')} label="Prazo" type="date" required min={todayIso()} value={form.dueDate} onChange={set('dueDate')} error={errors.error('dueDate')} />
           <TextField id={errors.id('subjectRef')} label="Referência do titular" hint="E-mail ou documento informado pelo titular. Fica cifrada e é exibida mascarada." required maxLength={200} autoComplete="off" value={form.subjectRef} onChange={set('subjectRef')} error={errors.error('subjectRef')} />
           <TextField id={errors.id('channel')} label="Canal" hint="Ex.: e-mail do encarregado, formulário, presencial." required maxLength={60} value={form.channel} onChange={set('channel')} error={errors.error('channel')} />
-          <TextField id={errors.id('clientId')} label="Cliente (opcional)" hint="Identificador do cliente quando o titular é ligado a ele." className="lf-input--mono" maxLength={36} value={form.clientId} onChange={set('clientId')} error={errors.error('clientId')} />
+          {canPickClient ? (
+            <SelectField
+              id={errors.id('clientId')}
+              label="Cliente (opcional)"
+              hint={clients.isError ? 'Não foi possível carregar os clientes.' : 'Cliente ao qual o titular está ligado, se houver.'}
+              value={form.clientId}
+              onChange={set('clientId')}
+              placeholder={clients.isPending ? 'Carregando clientes…' : 'Nenhum (titular sem cliente)'}
+              disabled={clients.isPending}
+              options={(clients.data?.items ?? []).map((c) => ({ value: c.id, label: `${c.code} · ${c.name}${c.active ? '' : ' (inativo)'}` }))}
+              error={errors.error('clientId')}
+            />
+          ) : (
+            <TextField id={errors.id('clientId')} label="Cliente (opcional)" hint="Identificador do cliente quando o titular é ligado a ele." className="lf-input--mono" maxLength={36} value={form.clientId} onChange={set('clientId')} error={errors.error('clientId')} />
+          )}
         </div>
         <TextareaField id={errors.id('reason')} label="Motivo" required maxLength={1000} hint="Não inclua documentos nem dados do titular." value={form.reason} onChange={set('reason')} error={errors.error('reason')} />
         <button type="submit" hidden />

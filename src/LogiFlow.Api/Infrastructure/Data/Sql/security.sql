@@ -335,6 +335,74 @@ GRANT SELECT, INSERT ON audit.entry TO logiflow_runtime;
 REVOKE ALL ON TABLE public."__EFMigrationsHistory" FROM logiflow_runtime;
 GRANT SELECT ON TABLE public."__EFMigrationsHistory" TO logiflow_runtime;
 
+-- ================================================================ PK-03 · cadastros, frota, cobertura, serviços e M25
+-- Tabelas novas em org/cfg já recebem ENABLE/FORCE RLS, limpeza de políticas e grants pelos laços acima; o schema sla
+-- (política de SLA persistida no PK-03) é tratado aqui de forma idempotente.
+
+-- Agenda (T/C): portal cliente só o próprio cliente; administrativo no tenant (alcance por filial aplicado no serviço).
+CREATE POLICY p_scope ON org.recipient
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id));
+CREATE POLICY p_scope ON org.recipient_address
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id));
+
+-- Frota: somente administrativo; veículo e janela pela filial; entregador por vínculo (filtro de filial no serviço).
+CREATE POLICY p_scope ON org.courier
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin())
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin());
+CREATE POLICY p_scope ON org.courier_branch
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin())
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON org.vehicle
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON org.availability
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+
+-- Cobertura: administrativo pela filial; no portal cliente, leitura das áreas das filiais vinculadas ao próprio cliente.
+CREATE POLICY p_scope ON org.area
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_client_read ON org.area FOR SELECT USING (
+  tenant_id = sys.ctx_tenant() AND sys.ctx_portal() = 'client' AND active AND EXISTS (
+    SELECT 1 FROM org.client_branch cb
+    WHERE cb.tenant_id = area.tenant_id AND cb.client_id = sys.ctx_client() AND cb.branch_id = area.branch_id));
+
+-- Catálogos do tenant (leitura em ambos os portais; escrita administrativa).
+CREATE POLICY p_scope ON org.service_version USING (tenant_id = sys.ctx_tenant())
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin());
+CREATE POLICY p_scope ON cfg.reason USING (tenant_id = sys.ctx_tenant())
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin());
+CREATE POLICY p_scope ON cfg.reason_history USING (tenant_id = sys.ctx_tenant())
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin());
+
+ALTER TABLE sla.policy ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sla.policy FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS p_scope ON sla.policy;
+CREATE POLICY p_scope ON sla.policy USING (tenant_id = sys.ctx_tenant())
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin());
+
+-- Portal cliente: filiais vinculadas ao próprio cliente com fuso e calendário (consulta de elegibilidade, EP-06-05),
+-- sem abrir org.branch ao portal. Responde apenas no contexto cliente.
+CREATE OR REPLACE FUNCTION org.fn_client_branches()
+RETURNS TABLE (branch_id uuid, timezone text, calendar_id uuid, active boolean, is_default boolean)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  SELECT b.id, b.timezone, b.calendar_id, b.active, c.default_branch_id = b.id
+  FROM org.client c
+  JOIN org.client_branch cb ON cb.tenant_id = c.tenant_id AND cb.client_id = c.id
+  JOIN org.branch b ON b.tenant_id = cb.tenant_id AND b.id = cb.branch_id
+  WHERE sys.ctx_portal() = 'client' AND c.tenant_id = sys.ctx_tenant() AND c.id = sys.ctx_client() $$;
+
+REVOKE ALL ON FUNCTION org.fn_client_branches() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION org.fn_client_branches() TO logiflow_runtime;
+GRANT USAGE ON SCHEMA sla TO logiflow_runtime;
+REVOKE ALL ON ALL TABLES IN SCHEMA sla FROM logiflow_runtime;
+GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA sla TO logiflow_runtime;
+GRANT DELETE ON org.courier_branch TO logiflow_runtime;
+-- Histórico de motivos é append-only.
+REVOKE UPDATE ON cfg.reason_history FROM logiflow_runtime;
 -- ================================================================ PK-12 · M24 (trilha, privacidade e retenção)
 -- Leitura da trilha também restrita às filiais do vínculo (RN-24-02); entradas sem filial são de nível empresa.
 DROP POLICY IF EXISTS p_read ON audit.entry;

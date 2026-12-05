@@ -189,4 +189,25 @@ describe('TL-24-02 · Solicitações de titulares', () => {
     expect(alert).toHaveTextContent('Informe a referência do titular.');
     expect(fetch.mock.calls.some(([, i]) => i?.method === 'POST')).toBe(false);
   });
+
+  // PK-03 · com leitura de clientes, o cliente é escolhido numa lista (M04) em vez de digitar o identificador.
+  it('oferece seletor de clientes a quem lê clientes', async () => {
+    signIn(['auditoria.read-privacy', 'auditoria.create-privacy', 'clientes.read']);
+    stubApi({
+      'GET /api/v1/admin/privacidade/solicitacoes': () => ({ items: [], page: 1, pageSize: 25, total: 0 }),
+      'GET /api/v1/admin/privacidade/inventario': () => ({ sources: [], retention: [], activeLegalHolds: 0 }),
+      'GET /api/v1/admin/clientes': () => ({
+        items: [{ id: '0190a000-0000-7000-8000-000000000001', version: 1, code: 'LOJA-01', name: 'Loja Fictícia', active: true, portalEnabled: true, branchIds: [] }],
+        page: 1, pageSize: 100, total: 1,
+      }),
+    });
+    renderAt('/admin/administracao/privacidade', '/admin/administracao/privacidade', <PrivacyCasesPage />);
+    await userEvent.click((await screen.findAllByRole('button', { name: /Registrar solicitação/ }))[0]!);
+    const dialog = await screen.findByRole('dialog');
+    const select = within(dialog).getByLabelText(/Cliente \(opcional\)/);
+    expect(select.tagName).toBe('SELECT');
+    await within(dialog).findByRole('option', { name: 'LOJA-01 · Loja Fictícia' });
+    await userEvent.selectOptions(select, 'LOJA-01 · Loja Fictícia');
+    expect(select).toHaveValue('0190a000-0000-7000-8000-000000000001');
+  });
 });
