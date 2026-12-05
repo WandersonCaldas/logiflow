@@ -61,7 +61,7 @@ public sealed class AcessoEmailDelivery(IDataProtectionProvider dataProtection, 
                 $"Você recebeu um convite para acessar o LogiFlow.\n\nAcesse {origin}/convite e informe o código:\n\n{code}\n\n" +
                 $"O código é de uso único e vale até {validade} (horário de Brasília). Se você não esperava este convite, ignore esta mensagem.")
             : new EmailMessage(ch.EmailNorm, "Redefinição de senha do LogiFlow",
-                $"Recebemos um pedido de redefinição de senha.\n\nAcesse {origin}/redefinir-senha e informe o código:\n\n{code}\n\n" +
+                $"Recebemos um pedido de redefinição de senha.\n\nAcesse {origin}/recuperar-acesso e informe o código:\n\n{code}\n\n" +
                 $"O código é de uso único e vale até {validade} (horário de Brasília). Se você não fez o pedido, ignore esta mensagem.");
     }
 }

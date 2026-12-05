@@ -39,7 +39,7 @@ services:
     tmpfs: ["/tmp:size=16m"]
     <<: *hardening
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8080/"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -63,7 +63,7 @@ services:
     tmpfs: ["/tmp:size=16m"]
     <<: *hardening
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8080/.well-known/acme-challenge/"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/nginx-health"]
       interval: 10s
       timeout: 5s
       retries: 12

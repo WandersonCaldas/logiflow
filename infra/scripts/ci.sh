@@ -32,7 +32,7 @@ $DC --profile test run --rm --no-deps test sh -c \
 
 if [ -f src/LogiFlow.Web/package.json ]; then
   step "Frontend: lint, tipos, testes, build e auditoria"
-  docker run --rm -u "$U" -v "$PWD/src/LogiFlow.Web":/app -w /app -e npm_config_cache=/app/.npm-cache $NODE sh -c \
+  docker run --rm -u "$U" -v "$PWD/src/LogiFlow.Web":/app -v logiflow_web_node_modules:/app/node_modules -v logiflow_npm_cache:/tmp/npm-cache -w /app -e npm_config_cache=/tmp/npm-cache $NODE sh -c \
     "npm ci --no-audit --no-fund && npm run lint && npm run typecheck && npm test -- --run && npm run build && npm audit --omit=dev --audit-level=high"
 fi
 

@@ -198,7 +198,6 @@ export function PortalShell({ portal }: { portal: Portal }) {
   const [navOpen, setNavOpen] = useState(false);
   const [sideHidden, setSideHidden] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
-  const firstRender = useRef(true);
 
   const groups = filterNav(portal === 'admin' ? adminNav : clientNav, perms.has);
   const searchable = groups.some((g) => g.items.some((i) => i.searchable && isActive(i, location.pathname)));
@@ -206,11 +205,11 @@ export function PortalShell({ portal }: { portal: Portal }) {
   const ctx = contextLabel(auth.context);
 
   // Ao trocar de rota, leva o foco ao título da nova página (anúncio para leitores de tela).
+  // Compara com o caminho anterior (idempotente sob StrictMode, que repete efeitos na montagem).
+  const lastPath = useRef(location.pathname);
   useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
+    if (lastPath.current === location.pathname) return;
+    lastPath.current = location.pathname;
     const h1 = mainRef.current?.querySelector<HTMLElement>('h1');
     (h1 ?? mainRef.current)?.focus({ preventScroll: false });
   }, [location.pathname]);

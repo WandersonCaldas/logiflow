@@ -20,9 +20,11 @@ services:
       - ./src/LogiFlow.Web:/app
       - web_node_modules:/app/node_modules
       - npm_cache:/tmp/npm-cache
+    depends_on:
+      cache-perms: { condition: service_completed_successfully }
     networks: [edge]
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:5173/"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5173/"]
       interval: 5s
       timeout: 5s
       retries: 60
@@ -41,7 +43,7 @@ services:
       web: { condition: service_healthy }
     networks: [edge]
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health/live"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health/live"]
       interval: 5s
       timeout: 5s
       retries: 30
@@ -50,12 +52,13 @@ services:
 
   # Ajusta dono dos volumes de cache usados pelos containers de ferramentas (uid 1000).
   cache-perms:
-    profiles: [test]
     image: alpine:3.22
-    command: ["sh", "-c", "chown -R 1000:1000 /n /e"]
+    command: ["sh", "-c", "chown 1000:1000 /n /e /w /c && echo ok"]
     volumes:
       - nuget:/n
       - e2e_node_modules:/e
+      - web_node_modules:/w
+      - npm_cache:/c
     network_mode: none
     restart: "no"
 
