@@ -83,6 +83,11 @@ public sealed class DemoRuntime : IAsyncDisposable
             var db = sp.GetRequiredService<AppDbContext>();
             return await db.InScopeAsync(a.Scope, () => work(sp));
         }
+        catch (ProblemException ex)
+        {
+            var fields = string.Join("; ", (ex.Errors ?? []).Select(f => $"{f.Field} {f.Code}: {f.Message}"));
+            throw new InvalidOperationException($"Semente recusada pela regra ({ex.Code}): {ex.Message} {fields}".Trim(), ex);
+        }
         finally
         {
             accessor.HttpContext = null;

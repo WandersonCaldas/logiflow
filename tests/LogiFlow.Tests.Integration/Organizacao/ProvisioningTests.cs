@@ -190,10 +190,44 @@ public sealed class ProvisioningTests(TestEnvironment env)
                 await db.Clients.CountAsync(c => ids.Contains(c.TenantId)),
                 await db.Memberships.CountAsync(m => ids.Contains(m.TenantId)),
                 await db.Memberships.Where(m => ids.Contains(m.TenantId)).Select(m => m.AccountId).Distinct().CountAsync(),
+                // DEMO · operação fictícia por módulo (índices 6 em diante; mínimos conferidos abaixo).
+                await db.Couriers.CountAsync(x => ids.Contains(x.TenantId)),
+                await db.Tariffs.CountAsync(x => ids.Contains(x.TenantId)),
+                await db.Availabilities.CountAsync(x => ids.Contains(x.TenantId)),
+                await db.Shipments.CountAsync(x => ids.Contains(x.TenantId)),
+                await db.Shipments.CountAsync(x => ids.Contains(x.TenantId) && x.CanceledAt != null),
+                await db.Pickups.CountAsync(x => ids.Contains(x.TenantId)),
+                await db.OperationalDocuments.CountAsync(x => ids.Contains(x.TenantId)),
+                await db.ImportBatches.CountAsync(x => ids.Contains(x.TenantId)),
+                await db.Movements.CountAsync(x => ids.Contains(x.TenantId)),
+                await db.Reconciliations.CountAsync(x => ids.Contains(x.TenantId)),
+                await db.Transfers.CountAsync(x => ids.Contains(x.TenantId)),
+                await db.Dispatches.CountAsync(x => ids.Contains(x.TenantId)),
+                await db.Routes.CountAsync(x => ids.Contains(x.TenantId) && x.Status != "draft"),
+                await db.Manifests.CountAsync(x => ids.Contains(x.TenantId) && x.Status == "closed"),
+                await db.Manifests.CountAsync(x => ids.Contains(x.TenantId) && x.Status == "finished"),
+                await db.DeliveryAttempts.CountAsync(x => ids.Contains(x.TenantId) && x.Outcome == "success"),
+                await db.DeliveryAttempts.CountAsync(x => ids.Contains(x.TenantId) && x.Outcome == "failure"),
+                await db.Incidents.CountAsync(x => ids.Contains(x.TenantId)),
+                await db.Proofs.CountAsync(x => ids.Contains(x.TenantId) && x.Status == "published"),
+                await db.ReverseCases.CountAsync(x => ids.Contains(x.TenantId) && x.Kind == "redelivery"),
+                await db.ReverseCases.CountAsync(x => ids.Contains(x.TenantId) && x.Kind == "return"),
+                await db.Charges.CountAsync(x => ids.Contains(x.TenantId)),
+                await db.Invoices.CountAsync(x => ids.Contains(x.TenantId) && x.Status != "draft"),
+                await db.Ledger.CountAsync(x => ids.Contains(x.TenantId) && x.Kind == "payment"),
+                await db.Settlements.CountAsync(x => ids.Contains(x.TenantId) && x.Status == "approved"),
+                await db.SlaClocks.CountAsync(x => ids.Contains(x.TenantId) && x.Status == "active" && x.EffectiveDueAt < env.Clock.GetUtcNow()),
+                await db.SlaClocks.CountAsync(x => ids.Contains(x.TenantId) && x.Status == "active" && x.EffectiveDueAt >= env.Clock.GetUtcNow() &&
+                                                   x.RiskAt <= env.Clock.GetUtcNow()),
+                await db.Notifications.CountAsync(x => ids.Contains(x.TenantId)),
             ];
         }
         var first = await CountsAsync();
         Assert.Equal([2, 4, 4, 4], first[..4]);
+        // Mínimos por módulo nas duas empresas: cadastros, operação, importação, custódia, rotas, execução, financeiro, SLA e avisos.
+        int[] minimums = [4, 6, 8, 26, 2, 14, 10, 2, 40, 2, 2, 2, 4, 2, 2, 4, 4, 4, 6, 2, 2, 4, 2, 2, 2, 4, 2, 1];
+        for (var i = 0; i < minimums.Length; i++)
+            Assert.True(first[6 + i] >= minimums[i], $"Contagem {6 + i} da semente abaixo do mínimo: {first[6 + i]} < {minimums[i]}");
         Assert.Equal(0, await DemoSeed.SeedAsync(env.Options, "Development", password, NullLogger.Instance, output, env.Clock));
         Assert.Equal(first, await CountsAsync());
 
@@ -210,6 +244,9 @@ public sealed class ProvisioningTests(TestEnvironment env)
         using var ca = env.Factory.NewClient();
         var auth = await ca.SignInAsync("ca.loja-sol@exemplo.test", password);
         Assert.Equal("client", (string?)auth["context"]!["portal"]);
+        // DEMO · o cliente vê os próprios pedidos e faturas da operação fictícia.
+        Assert.True((long)(await ca.GetJsonAsync("/api/v1/cliente/encomendas"))["total"]! >= 8);
+        Assert.True((long)(await os.GetJsonAsync("/api/v1/admin/encomendas"))["total"]! >= 13);
         // Conta multicontexto enxerga as duas empresas.
         using var multi = env.Factory.NewClient();
         var login = await multi.LoginAsync("multi@exemplo.test", password);
