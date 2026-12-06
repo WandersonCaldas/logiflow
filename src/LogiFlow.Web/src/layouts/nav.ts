@@ -98,6 +98,25 @@ adminNav.splice(adminNav.findIndex((g) => g.id === 'cadastros') + 1 || 2, 0, {
   ],
 });
 // ---- fim PK-05 ----
+// ---- PK-04 · Operação (M09/M10/M11) ----
+adminNav.splice(1, 0, {
+  id: 'operacao',
+  label: 'Operação',
+  items: [
+    { label: 'Coletas', to: '/admin/operacao/coletas', icon: 'truck', any: ['coletas.read'], searchable: true },
+    { label: 'Encomendas', to: '/admin/operacao/encomendas', icon: 'package', any: ['encomendas.read'], searchable: true },
+    { label: 'Leitura de volumes', to: '/admin/operacao/leitura', icon: 'scan', any: ['minutas-etiquetas.scan'] },
+  ],
+});
+clientNav.splice(1, 0, {
+  id: 'operacao',
+  label: 'Operação',
+  items: [
+    { label: 'Pedidos', to: '/cliente/encomendas', icon: 'package', any: ['encomendas.read-client'], searchable: true },
+    { label: 'Coletas', to: '/cliente/coletas', icon: 'truck', any: ['coletas.read-client'], searchable: true },
+  ],
+});
+// ---- fim PK-04 ----
 
 export interface HeaderLinks {
   notifications: { to: string; cap: string };
