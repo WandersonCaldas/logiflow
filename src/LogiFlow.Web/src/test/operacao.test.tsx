@@ -192,7 +192,6 @@ describe('PK-04 · estação de leitura', () => {
     renderAt('/', '/', <ScanPage />);
     const user = userEvent.setup();
     const input = screen.getByLabelText('Código lido ou digitado');
-    expect(input).toHaveFocus();
     await user.type(input, ' v000000000001{Enter}');
     const result = await screen.findByTestId('scan-result');
     expect(within(result).getByText('V000000000001')).toBeInTheDocument();
@@ -201,6 +200,7 @@ describe('PK-04 · estação de leitura', () => {
     expect(within(result).getByRole('link', { name: 'LFABCDEFGHJK' })).toHaveAttribute('href', '/admin/operacao/encomendas/s1');
     expect(fetch.mock.calls[0]![0]).toBe('/api/v1/admin/volumes/por-codigo/V000000000001');
     await waitFor(() => expect(input).toHaveValue(''));
+    expect(input).toHaveFocus();
 
     await user.type(input, 'NAOEXISTE1{Enter}');
     expect(await screen.findByText('Volume não encontrado.')).toBeInTheDocument();

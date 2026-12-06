@@ -21,6 +21,7 @@ Ao entregar cada pacote, adicionar uma linha com ID, estado (`planejado`, `em an
 | PK-03 | em revisão | `0f972a3` (integrado à `main`) | Backend 57/57 unitários + 103/103 integração na `main` integrada; Vitest 75/75; E2E sobre o build 164/164 (4 ignorados); gitleaks limpo; OpenAPI só acréscimos | Sondas de dependência (PK-04/07/08), registro de exceção de cobertura (PK-04), pausas e snapshot de SLA (PK-04/11), restrição de contato em notificações e cobrança (M23/PK-10) | pendente |
 | PK-12 (base) | em revisão | `96438f5` (integrado à `main`) | Backend 42/42 unitários + 86/86 integração; Vitest 58/58; E2E sobre o build 156/156 (4 ignorados); gitleaks limpo; OpenAPI só acréscimos | Fontes de dados pessoais e retenção de cadastros (PK-03), retenção de importações (PK-06), trilhas de fatura e comprovante (PK-09/PK-10), expurgo em backup (PK-14), agendamento do expurgo (D04) | pendente |
 | PK-05 | em revisão | `e1ee426` (integrado à `main`) | Backend 81/81 unitários + 108/108 integração na `main` integrada; Vitest 86/86; E2E sobre o build 168/168 (4 ignorados); gitleaks limpo; OpenAPI só acréscimos | Captura de preço no aceite e FK de snapshot (PK-04); ajustes faturados e consumo de ajustes pendentes (PK-10); simulador no portal do cliente sem contrato no M07 | pendente |
+| PK-04 | em revisão | `4b7b39e` (integrado à `main`) | Backend 117/117 unitários + 120/120 integração na `main` integrada; Vitest 96/96; E2E sobre o build 176/176 (4 ignorados); gitleaks limpo; OpenAPI só acréscimos | Faturamento (PK-10); custódia e frota completas (PK-07/PK-08); redação de PDFs já emitidos na anonimização (PK-12) | pendente |
 
 ### PK-01 — evidências
 
@@ -116,3 +117,13 @@ Commit `e1ee426`, migration `20261205232804_PK05Tarifas` (schema `billing`). Ent
 - Snapshot imutável de cotação e ajustes pendentes sem fatura (RN-07-03, `IPricingService.CaptureAsync`).
 
 O CSS global das tabelas largas, da área de toque do resumo de erros e da rolagem do menu lateral foi corrigido.
+
+### PK-04 — evidências
+
+Commit `4b7b39e`, migration `20261206002415_PK04Operacao`. Entrega:
+- M09: coletas nos dois portais, com aceite e agenda, recusa, reagendamento, designação com reserva mínima de frota, execução com divergências e transferência de posse, falha, cancelamento e relógio de SLA.
+- M10: encomendas com Idempotency-Key, aceite com captura de preço do PK-05 (snapshot imutável), edição com If-Match, cancelamento, rastreamento pelo cliente e custódia mínima.
+- M11: minuta A4 e etiqueta 100×150 mm com Code128 e QR em PDF por job, reimpressão e revisões, numeração por filial e ano, emissão em lote e estação de leitura.
+- RNF-19: dimensões dos PDFs com tolerância de 0,5 mm e códigos validados com zbarimg.
+
+Registra a fonte LGPD de remetentes e destinatários e respeita a restrição de contato no outbox.
