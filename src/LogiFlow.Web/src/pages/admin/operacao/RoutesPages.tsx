@@ -543,8 +543,10 @@ function RouteEditor({ id, detail }: { id: Id; detail?: RouteDetail }) {
 
   useEffect(() => {
     if (!moved) return;
-    const el = moveRefs.current.get(`${moved.id}:${moved.dir}`) ?? moveRefs.current.get(`${moved.id}:${moved.dir === 'up' ? 'down' : 'up'}`);
-    el?.focus();
+    // Na ponta da lista o botão da mesma direção fica desabilitado (não recebe foco): usa o da direção oposta.
+    const same = moveRefs.current.get(`${moved.id}:${moved.dir}`);
+    const other = moveRefs.current.get(`${moved.id}:${moved.dir === 'up' ? 'down' : 'up'}`);
+    (same && !same.disabled ? same : other)?.focus();
   }, [moved, stops]);
 
   const labels = stopLabels(stops.length, header.breaks.length);
