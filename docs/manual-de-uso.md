@@ -790,6 +790,21 @@ Abra a solicitação. O painel **Ações** reúne os grupos:
 
 A **Linha do tempo** registra cada passo. As situações são **Recebida**, **Verificada**, **Em análise**, **Deferida**, **Recusada**, **Executada**, **Respondida** e **Encerrada**.
 
+Documentos já emitidos, como faturas, comprovantes e romaneios em PDF, são preservados na eliminação. A resposta ao titular informa isso.
+
+### Retenções legais da empresa
+
+Use quando um processo, uma auditoria ou uma requisição de autoridade exigir que dados sejam mantidos.
+
+1. Em **Administração → Privacidade**, vá até **Retenções legais ativas** e clique em **Aplicar retenção legal**.
+2. Escolha o **Cliente (opcional)** e a **Categoria de retenção (opcional)** e informe o **Motivo**, sem dados pessoais.
+   - Sem cliente, a retenção vale para a empresa toda.
+   - Sem categoria, ela alcança todas as categorias e também impede a eliminação de titulares.
+   - Com categoria, impede só o descarte automático daquela categoria.
+3. Confirme em **Aplicar retenção**.
+
+Para encerrar, clique em **Liberar** na linha da retenção e informe o motivo. Retenções aplicadas a partir de uma solicitação de titular são liberadas na própria solicitação.
+
 ---
 
 ## 12. Notificações e processamentos
