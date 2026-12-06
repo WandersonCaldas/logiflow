@@ -479,7 +479,7 @@ function FinishDialog({ manifest, onClose }: { manifest: ManifestDetail; onClose
         <TextField id={errors.id('occurredAt')} label="Momento do encerramento" type="datetime-local" required value={occurred} onChange={(e) => setOccurred(e.target.value)} error={errors.error('occurredAt')} />
         <TextareaField id={errors.id('notes')} label="Observações" maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} error={errors.error('notes')} />
       </div>
-      <p className="lf-hint">Paradas sem desfecho registrado recebem o resultado derivado da posse final dos volumes e da situação da coleta.</p>
+      <p className="lf-hint">Cada parada de entrega precisa do resultado registrado em Entregas para todos os volumes; paradas de coleta usam a situação da coleta.</p>
     </ActionDialog>
   );
 }
