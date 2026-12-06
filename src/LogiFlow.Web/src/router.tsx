@@ -45,6 +45,19 @@ import { CoveragePage } from './pages/client/CoveragePage';
 import { TariffsPage } from './pages/admin/financeiro/TariffsPage';
 import { SimulatorPage } from './pages/admin/financeiro/SimulatorPage';
 // ---- fim PK-05 ----
+// ---- PK-04 · imports ----
+import { PickupDetailPage, PickupsPage } from './pages/admin/operacao/PickupsPages';
+import { ShipmentDetailPage, ShipmentNewPage, ShipmentsPage } from './pages/admin/operacao/ShipmentsPages';
+import { ScanPage } from './pages/admin/operacao/ScanPage';
+import {
+  ClientPickupDetailPage,
+  ClientPickupNewPage,
+  ClientPickupsPage,
+  ClientShipmentDetailPage,
+  ClientShipmentNewPage,
+  ClientShipmentsPage,
+} from './pages/client/OperacaoPages';
+// ---- fim PK-04 ----
 
 function Root() {
   useSessionLifecycle();
@@ -108,6 +121,14 @@ export const routes: RouteObject[] = [
           { path: 'financeiro/tarifas', element: guard(['tarifas.read'], <TariffsPage />) },
           { path: 'financeiro/simulador', element: guard(['tarifas.quote', 'tarifas.adjust'], <SimulatorPage />) },
           // ---- fim PK-05 ----
+          // ---- PK-04 · Operação (M09/M10/M11) ----
+          { path: 'operacao/coletas', element: guard(['coletas.read'], <PickupsPage />) },
+          { path: 'operacao/coletas/:id', element: guard(['coletas.read'], <PickupDetailPage />) },
+          { path: 'operacao/encomendas', element: guard(['encomendas.read'], <ShipmentsPage />) },
+          { path: 'operacao/encomendas/nova', element: guard(['encomendas.create'], <ShipmentNewPage />) },
+          { path: 'operacao/encomendas/:id', element: guard(['encomendas.read'], <ShipmentDetailPage />) },
+          { path: 'operacao/leitura', element: guard(['minutas-etiquetas.scan'], <ScanPage />) },
+          // ---- fim PK-04 ----
           // PK-12 · M24 · Auditoria e privacidade
           { path: 'administracao/auditoria', element: guard(['auditoria.read'], <AuditTrailPage />) },
           { path: 'administracao/privacidade', element: guard(['auditoria.read-privacy'], <PrivacyCasesPage />) },
@@ -132,6 +153,14 @@ export const routes: RouteObject[] = [
           { path: 'destinatarios', element: guard(['clientes.read-book'], <BookPage />) },
           { path: 'cobertura', element: guard(['servicos.check-client'], <CoveragePage />) },
           // ---- fim PK-03 ----
+          // ---- PK-04 · Operação do cliente (M09/M10) ----
+          { path: 'coletas', element: guard(['coletas.read-client'], <ClientPickupsPage />) },
+          { path: 'coletas/nova', element: guard(['coletas.create-client'], <ClientPickupNewPage />) },
+          { path: 'coletas/:id', element: guard(['coletas.read-client'], <ClientPickupDetailPage />) },
+          { path: 'encomendas', element: guard(['encomendas.read-client'], <ClientShipmentsPage />) },
+          { path: 'encomendas/nova', element: guard(['encomendas.create-client'], <ClientShipmentNewPage />) },
+          { path: 'encomendas/:id', element: guard(['encomendas.read-client'], <ClientShipmentDetailPage />) },
+          // ---- fim PK-04 ----
           { path: '*', element: <NotFoundPage backTo="/cliente" backLabel="Voltar ao painel" /> },
         ],
       },

@@ -46,6 +46,11 @@ const paths = {
   calendar: 'M3.5 5h13v11.5h-13V5ZM3.5 8.5h13M7 3v3.5M13 3v3.5',
   pulse: 'M2.5 10h3l2-5 4 10 2-5h4',
   wifiOff: 'M10 17.5a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15ZM10 6.5v4.5M10 13.5v.5',
+  // PK-04 · operação (coletas, encomendas e leitura de códigos)
+  package: 'M3 6.5 10 3l7 3.5v7L10 17l-7-3.5v-7ZM3 6.5l7 3.5 7-3.5M10 10v7M6.5 4.8l7 3.5',
+  truck: 'M2.5 5h9v8.5h-9V5ZM11.5 8h3l3 3v2.5h-6M5.5 16a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM14.5 16a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z',
+  scan: 'M3 6.5V4a1 1 0 0 1 1-1h2.5M13.5 3H16a1 1 0 0 1 1 1v2.5M17 13.5V16a1 1 0 0 1-1 1h-2.5M6.5 17H4a1 1 0 0 1-1-1v-2.5M6 7v6M8.5 7v6M11 7v6M14 7v6',
+  printer: 'M5.5 7.5V3h9v4.5M5.5 14.5h-2a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-2M5.5 11.5h9V17h-9v-5.5Z',
 } as const;
 
 export type IconName = keyof typeof paths;

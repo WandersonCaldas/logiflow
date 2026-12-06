@@ -1,0 +1,310 @@
+/* PK-04 · M09/M10/M11 (coletas, encomendas, rastreamento, documentos e leitura de códigos). Paleta índigo dos tokens. */
+
+.lf-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--lf-space-4);
+  align-items: start;
+}
+
+/* Ficha: resumo à esquerda, ações à direita; em telas estreitas, empilhado. */
+.lf-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+  gap: var(--lf-space-5);
+  align-items: start;
+}
+
+.lf-detail-main,
+.lf-detail-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-space-4);
+  min-width: 0;
+}
+
+.lf-actions-panel .lf-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-space-2);
+}
+
+.lf-actions-panel .lf-btn {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+.lf-code {
+  font-family: var(--lf-font-mono);
+  font-size: var(--lf-text-compact);
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+.lf-code-lg {
+  font-family: var(--lf-font-mono);
+  font-size: var(--lf-text-subtitle);
+  line-height: var(--lf-leading-subtitle);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+
+.lf-flags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--lf-space-1);
+}
+
+/* ---------- Linha do tempo ---------- */
+.lf-timeline {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lf-timeline-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: var(--lf-space-3);
+  padding-bottom: var(--lf-space-4);
+}
+
+.lf-timeline-item::before {
+  content: '';
+  position: absolute;
+  top: 14px;
+  bottom: 0;
+  left: 9px;
+  width: 2px;
+  background: var(--lf-border);
+}
+
+.lf-timeline-item:last-child::before {
+  display: none;
+}
+
+.lf-timeline-dot {
+  width: 12px;
+  height: 12px;
+  margin: 5px 0 0 4px;
+  border: 2px solid var(--lf-primary);
+  border-radius: 50%;
+  background: var(--lf-surface);
+}
+
+.lf-timeline--public .lf-timeline-item:last-child .lf-timeline-dot {
+  background: var(--lf-primary);
+  box-shadow: 0 0 0 4px var(--lf-accent-bg);
+}
+
+.lf-timeline-body {
+  min-width: 0;
+}
+
+.lf-timeline-body p {
+  margin: 0;
+}
+
+.lf-timeline-title {
+  font-weight: 600;
+}
+
+.lf-timeline-changes {
+  margin: var(--lf-space-1) 0 0;
+  padding-left: var(--lf-space-4);
+  color: var(--lf-muted);
+  font-size: var(--lf-text-compact);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Etapas do rastreamento ---------- */
+.lf-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--lf-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.lf-step {
+  display: flex;
+  align-items: center;
+  gap: var(--lf-space-2);
+  padding: var(--lf-space-2) var(--lf-space-3);
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius-control);
+  background: var(--lf-surface);
+  color: var(--lf-muted);
+  font-size: var(--lf-text-compact);
+  line-height: var(--lf-leading-compact);
+}
+
+.lf-step-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--lf-border-active);
+  border-radius: 50%;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.lf-step--done {
+  color: var(--lf-text);
+}
+
+.lf-step--done .lf-step-mark {
+  border-color: var(--lf-primary);
+  background: var(--lf-primary);
+  color: var(--lf-inverse);
+}
+
+.lf-step--current {
+  border-color: var(--lf-primary);
+  background: var(--lf-accent-bg);
+  color: var(--lf-text);
+  font-weight: 600;
+}
+
+.lf-step--current .lf-step-mark {
+  border-color: var(--lf-primary);
+  color: var(--lf-primary);
+}
+
+.lf-tracking-canceled {
+  margin: 0;
+  padding: var(--lf-space-3);
+  border-radius: var(--lf-radius-control);
+  background: var(--lf-neutral-bg);
+  font-weight: 600;
+}
+
+/* ---------- Estação de leitura ---------- */
+.lf-scan-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--lf-space-2);
+  align-items: end;
+}
+
+.lf-scan-form .lf-input {
+  min-height: var(--lf-target-touch);
+  font-family: var(--lf-font-mono);
+  font-size: var(--lf-text-subtitle);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.lf-scan-form .lf-btn {
+  min-height: var(--lf-target-touch);
+}
+
+.lf-scan-history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lf-scan-history li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lf-space-2);
+  padding: var(--lf-space-2) 0;
+  border-bottom: 1px solid var(--lf-border);
+}
+
+.lf-scan-history li:last-child {
+  border-bottom: 0;
+}
+
+/* Seleção de volumes no recolhimento. */
+.lf-check-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--lf-space-2);
+}
+
+.lf-check-card {
+  padding: var(--lf-space-2) var(--lf-space-3);
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius-control);
+}
+
+.lf-print-only {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .lf-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .lf-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lf-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 479px) {
+  .lf-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lf-scan-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Impressão (comprovante do pedido no portal do cliente e ficha administrativa) ---------- */
+@media print {
+  .lf-sidebar,
+  .lf-topbar,
+  .lf-skip-link,
+  .lf-page-actions,
+  .lf-actions-panel,
+  .lf-tabs,
+  .lf-no-print,
+  .lf-page-header-art {
+    display: none !important;
+  }
+  .lf-print-only {
+    display: block;
+  }
+  .lf-main {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .lf-page-header {
+    border: 0;
+    background: none;
+    padding: 0;
+  }
+  .lf-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lf-panel {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+  .lf-step--current,
+  .lf-step--done .lf-step-mark {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  a[href]::after {
+    content: none;
+  }
+}

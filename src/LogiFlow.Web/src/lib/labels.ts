@@ -66,6 +66,11 @@ export const jobKinds: Record<string, string> = {
   // PK-12 · M24
   'auditoria.exportacao': 'Exportação da trilha de auditoria',
   'privacidade.extrato': 'Extrato de dados do titular',
+  // PK-04 · M09/M10/M11
+  'documentos.emissao': 'Emissão de minutas e etiquetas',
+  'documentos.lote': 'Documentos em lote',
+  'coletas.lote': 'Coletas em lote',
+  'encomendas.lote': 'Encomendas em lote',
 };
 
 export const jobKindLabel = (k: string): string => jobKinds[k] ?? k;
@@ -155,6 +160,11 @@ export const resourceTypes: Record<string, string> = {
   notification_preference: 'Preferência de aviso',
   privacy_case: 'Solicitação de titular',
   retention_policy: 'Política de retenção',
+  // PK-04
+  shipment: 'Encomenda',
+  pickup: 'Coleta',
+  volume: 'Volume',
+  operational_document: 'Documento operacional',
 };
 
 export const resourceTypeLabel = (k: string): string => resourceTypes[k] ?? k;
