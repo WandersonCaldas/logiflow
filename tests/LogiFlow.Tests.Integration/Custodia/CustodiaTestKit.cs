@@ -1,9 +1,7 @@
-using System.Collections.Concurrent;
 using System.Net;
 using System.Text.Json.Nodes;
 using LogiFlow.Api.Infrastructure.Data;
-using LogiFlow.Api.Infrastructure.Http;
-using LogiFlow.Api.Modules.Custodia;
+using LogiFlow.Api.Modules.Roteirizacao;
 using LogiFlow.Tests.Integration.Infrastructure;
 using LogiFlow.Tests.Integration.Operacao;
 using static LogiFlow.Tests.Integration.Acesso.AccessHelpers;
@@ -60,45 +58,15 @@ public static class CustodiaTestKit
 }
 
 /// <summary>
-/// Implementação simulada do contrato de liberação de romaneio (espelho do IManifestRelease do PK-08) para o teste de
-/// contrato da expedição enquanto o PK-08 não entra na main.
+/// Decorador do contrato real do PK-08 (IManifestRelease) para injetar falha na ativação do romaneio e provar que a
+/// liberação desfaz a mudança de posse (TE-13-01).
 /// </summary>
-public sealed class FakeManifests : IDispatchManifests
+public sealed class FailingManifestRelease(ManifestService inner) : IManifestRelease
 {
-    private readonly ConcurrentDictionary<Guid, DispatchManifest> _items = new();
-    public ConcurrentBag<(Guid Manifest, Guid? Dispatch)> Activated { get; } = [];
-    public bool FailActivate { get; set; }
+    public static volatile bool Fail;
 
-    public DispatchManifest Add(Guid branchId, Guid depotId, Guid courierId, Guid vehicleId, IReadOnlyList<Vol> volumes, int revision = 1, string status = "closed")
-    {
-        var id = Guid.CreateVersion7();
-        var now = DateTimeOffset.UtcNow;
-        var m = new DispatchManifest(id, "ROM-" + id.ToString("N")[..6].ToUpperInvariant(), revision, 3, status, Guid.CreateVersion7(), branchId, depotId,
-            depotId, courierId, vehicleId, now, now.AddHours(8),
-            volumes.Select((v, i) => new DispatchManifestVolume(v.Id, v.ShipmentId, Guid.Empty, v.Code, Guid.CreateVersion7(), i + 1)).ToList(), volumes.Count == 0);
-        _items[id] = m;
-        return m;
-    }
+    public Task<ManifestDispatchSnapshot> GetForDispatchAsync(Guid manifestId, CancellationToken ct) => inner.GetForDispatchAsync(manifestId, ct);
 
-    public void Reopen(Guid id) => _items[id] = _items[id] with { Revision = _items[id].Revision + 1 };
-
-    public DispatchManifest Get(Guid id) => _items[id];
-
-    public Task<DispatchManifest> GetForDispatchAsync(Guid manifestId, CancellationToken ct)
-    {
-        if (!_items.TryGetValue(manifestId, out var m)) throw Errors.NotFound();
-        if (m.Status != "closed") throw Errors.State("Somente romaneio fechado autoriza a conferência de saída.");
-        return Task.FromResult(m);
-    }
-
-    public Task ActivateAsync(Guid manifestId, int revision, DateTimeOffset occurredAt, Guid? dispatchId, CancellationToken ct)
-    {
-        if (FailActivate) throw new InvalidOperationException("Falha injetada na ativação do romaneio.");
-        var m = _items[manifestId];
-        if (m.Status != "closed") throw Errors.State("Somente romaneio fechado pode ser liberado.");
-        if (m.Revision != revision) throw Errors.State("O romaneio foi reaberto ou regenerado.");
-        _items[manifestId] = m with { Status = "executing" };
-        Activated.Add((manifestId, dispatchId));
-        return Task.CompletedTask;
-    }
+    public Task ActivateAsync(Guid manifestId, int revision, DateTimeOffset occurredAt, Guid? dispatchId, CancellationToken ct) =>
+        Fail ? throw new InvalidOperationException("Falha injetada na ativação do romaneio.") : inner.ActivateAsync(manifestId, revision, occurredAt, dispatchId, ct);
 }

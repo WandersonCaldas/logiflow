@@ -608,6 +608,50 @@ CREATE POLICY p_scope ON io.import_row
   USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id))
   WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id));
 GRANT DELETE ON io.import_row TO logiflow_runtime;
+-- ================================================================ PK-08 · M14/M15 (rotas, paradas, roteirizações e romaneios)
+-- Depois do bloco PK-04 (que derruba as políticas e revoga os grants do schema ops). Somente administrativo, pela filial
+-- da rota; paradas e volumes da parada são reescritos inteiros na edição do rascunho (DELETE + INSERT).
+ALTER TABLE ops.route ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.route FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.stop ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.stop FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.stop_volume ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.stop_volume FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.optimization ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.optimization FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.manifest ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.manifest FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.manifest_revision ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.manifest_revision FORCE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS p_scope ON ops.route;
+DROP POLICY IF EXISTS p_scope ON ops.stop;
+DROP POLICY IF EXISTS p_scope ON ops.stop_volume;
+DROP POLICY IF EXISTS p_scope ON ops.optimization;
+DROP POLICY IF EXISTS p_scope ON ops.manifest;
+DROP POLICY IF EXISTS p_scope ON ops.manifest_revision;
+CREATE POLICY p_scope ON ops.route
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON ops.stop
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON ops.stop_volume
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON ops.optimization
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON ops.manifest
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON ops.manifest_revision
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+
+GRANT SELECT, INSERT, UPDATE ON ops.route, ops.stop, ops.stop_volume, ops.optimization, ops.manifest, ops.manifest_revision
+  TO logiflow_runtime;
+GRANT DELETE ON ops.stop, ops.stop_volume TO logiflow_runtime;
 -- ================================================================ PK-07 · M12 custódia completa/conciliação e M13 expedição/transferências
 -- Tabelas novas do schema ops (as políticas de ops são recriadas pelo laço do bloco PK-04, que roda antes deste).
 -- Conciliação e expedição: somente administrativo, pela filial do depósito. Transferência: bilateral (origem ou

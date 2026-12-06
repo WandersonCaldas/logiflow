@@ -99,6 +99,8 @@ public static class CustodiaModel
                 .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Vehicle>().WithMany().HasForeignKey(x => new { x.TenantId, x.VehicleId })
                 .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Roteirizacao.Manifest>().WithMany().HasForeignKey(x => new { x.TenantId, x.ManifestId })
+                .HasPrincipalKey(p => new { p.TenantId, p.Id }).OnDelete(DeleteBehavior.Restrict);
         });
 
         b.Entity<Transfer>(e =>

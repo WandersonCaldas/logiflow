@@ -125,6 +125,15 @@ clientNav
   .find((g) => g.id === 'operacao')
   ?.items.push({ label: 'Importar', to: '/cliente/importacoes', icon: 'upload', any: ['importacoes.read-client'], searchable: true });
 // ---- fim PK-06 ----
+// ---- PK-08 · Planejamento, roteirização e romaneios (M14/M15) ----
+{
+  const operacao = adminNav.find((g) => g.id === 'operacao');
+  operacao?.items.push(
+    { label: 'Rotas', to: '/admin/operacao/rotas', icon: 'branch', any: ['roteirizacao.read'] },
+    { label: 'Romaneios', to: '/admin/operacao/romaneios', icon: 'file', any: ['romaneios.read'] },
+  );
+}
+// ---- fim PK-08 ----
 
 export interface HeaderLinks {
   notifications: { to: string; cap: string };

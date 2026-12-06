@@ -10,8 +10,8 @@ namespace LogiFlow.Api.Modules.Custodia;
 
 /// <summary>
 /// PK-07 · M12 (custódia completa, triagem, conciliação física e compensação) e M13 (expedição e transferências).
-/// Completa o núcleo de custódia do PK-04 (<see cref="CustodyLedger"/>) sem duplicá-lo. A expedição usa a interface
-/// provisória <see cref="IDispatchManifests"/> (ramo fechado) até a integração com o contrato congelado do PK-08.
+/// Completa o núcleo de custódia do PK-04 (<see cref="CustodyLedger"/>) sem duplicá-lo. A expedição usa os contratos
+/// congelados do PK-08 (<see cref="Roteirizacao.IManifestRelease"/> e <see cref="Roteirizacao.IManifestDispatchHooks"/>).
 /// Sem fonte de dados pessoais: custodiantes e responsáveis são referências (depósito, entregador, vínculo), sem nome
 /// ou documento de quem recebeu/entregou.
 /// </summary>
@@ -24,7 +24,7 @@ public static class CustodiaModule
         services.AddScoped<ReconciliationService>();
         services.AddScoped<TransferService>();
         services.AddScoped<DispatchService>();
-        services.AddScoped<IDispatchManifests, ClosedDispatchManifests>();
+        services.AddScoped<Roteirizacao.IManifestDispatchHooks, DispatchManifestHooks>();
         services.AddScoped<IClientDependencyProbe, CustodyDependencyProbe>();
         services.AddSingleton<IJobHandler, CustodyBatchJob>();
         services.AddSingleton<IJobHandler, DispatchBatchJob>();

@@ -5,6 +5,7 @@ using LogiFlow.Api.Infrastructure.Audit;
 using LogiFlow.Api.Infrastructure.Data;
 using LogiFlow.Api.Infrastructure.Http;
 using LogiFlow.Api.Modules.Operacao;
+using LogiFlow.Api.Modules.Roteirizacao;
 using Microsoft.EntityFrameworkCore;
 
 namespace LogiFlow.Api.Modules.Custodia;
@@ -17,7 +18,7 @@ public sealed record DispatchExpected(Guid VolumeId, Guid ShipmentId, Guid Clien
 /// elegibilidade dos volumes antes da liberação; a liberação muda a posse depósito → entregador de todos os volumes e
 /// ativa romaneio e rota numa única transação. Uma expedição não cancelada por romaneio.
 /// </summary>
-public sealed class DispatchService(CustodyKit ck, CustodyLedger ledger, IDispatchManifests manifests, TransferService transfers)
+public sealed class DispatchService(CustodyKit ck, CustodyLedger ledger, IManifestRelease manifests, TransferService transfers)
 {
     private OpsKit Kit => ck.Ops;
     private AppDbContext Db => ck.Db;
@@ -217,30 +218,35 @@ public sealed class DispatchService(CustodyKit ck, CustodyLedger ledger, IDispat
         var d = await LockedAsync(id, ct);
         OpsKit.RequireVersion(d.Version, expectedVersion);
         if (!CustodiaRules.CanCancelDispatch(d.Status)) throw Errors.State("Somente expedição aberta ou conferida pode ser cancelada.");
-        Cancel(d, reason);
+        Cancel(Kit, d, reason);
         await transfers.SaveAsync(ct);
         return d.Id;
     }
 
-    private void Cancel(Dispatch d, string reason)
+    internal static void Cancel(OpsKit kit, Dispatch d, string reason)
     {
         var before = d.Status;
         d.Status = DispatchStates.Canceled;
-        d.CanceledAt = Kit.Now;
+        d.CanceledAt = kit.Now;
         d.Reason = reason.Length > 1000 ? reason[..1000] : reason;
-        Kit.Audit.Record("expedicao.cancel", "dispatch", d.Id, [new FieldChange("status", before, DispatchStates.Canceled)], d.Reason, branchId: d.BranchId);
+        kit.Audit.Record("expedicao.cancel", "dispatch", d.Id, [new FieldChange("status", before, DispatchStates.Canceled)], d.Reason, branchId: d.BranchId);
     }
+}
 
-    /// <summary>
-    /// Ponto de extensão do PK-08 (IManifestDispatchHooks): reabertura/despublicação do romaneio cancela as expedições
-    /// abertas ou conferidas. Não confirma a transação.
-    /// </summary>
+/// <summary>
+/// IManifestDispatchHooks (PK-08): reabertura/despublicação do romaneio cancela as expedições abertas ou conferidas.
+/// Classe própria (sem depender de IManifestRelease) para não formar ciclo com o ManifestService. Não confirma a transação.
+/// </summary>
+public sealed class DispatchManifestHooks(CustodyKit ck, TransferService transfers) : IManifestDispatchHooks
+{
+    private AppDbContext Db => ck.Db;
+
     public async Task<int> InvalidateOpenAsync(Guid manifestId, string reason, CancellationToken ct)
     {
         var tenant = ck.Tenant;
         var open = await Db.Set<Dispatch>()
             .Where(d => d.TenantId == tenant && d.ManifestId == manifestId && (d.Status == DispatchStates.Open || d.Status == DispatchStates.Checked)).ToListAsync(ct);
-        foreach (var d in open) Cancel(d, "Romaneio reaberto: " + reason);
+        foreach (var d in open) DispatchService.Cancel(ck.Ops, d, "Romaneio invalidado: " + reason);
         if (open.Count > 0) await transfers.SaveAsync(ct);
         return open.Count;
     }

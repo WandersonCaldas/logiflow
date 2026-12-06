@@ -113,6 +113,13 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                         principalColumns: new[] { "tenant_id", "branch_id", "id" },
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
+                        name: "fk_dispatch_manifest_tenant_id_manifest_id",
+                        columns: x => new { x.tenant_id, x.manifest_id },
+                        principalSchema: "ops",
+                        principalTable: "manifest",
+                        principalColumns: new[] { "tenant_id", "id" },
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
                         name: "fk_dispatch_vehicle_tenant_id_vehicle_id",
                         columns: x => new { x.tenant_id, x.vehicle_id },
                         principalSchema: "org",
