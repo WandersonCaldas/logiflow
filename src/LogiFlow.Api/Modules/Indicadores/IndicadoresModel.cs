@@ -32,6 +32,14 @@ public sealed class SlaPause : TenantEntity
 /// <summary>
 /// Modelo do PK-11: sla.pause, colunas de medição em sla.clock e índices analíticos sobre as tabelas operacionais
 /// (cortes por data com tenant à frente, para os relatórios e painéis com recorte por fuso da filial).
+/// <para>
+/// Estratégia de desempenho (RNF-09): painéis, relatórios e exportações consultam as tabelas operacionais ao vivo pelos
+/// índices abaixo, sob RLS da unidade de trabalho. Visões materializadas não foram usadas porque o PostgreSQL não aplica
+/// RLS a elas (o recorte tenant/filial/cliente teria de ser reimplementado fora do banco) e porque o painel precisa ser
+/// coerente com o relatório no mesmo instante (TE-20-02). Exportações percorrem o resultado em lotes por chave
+/// (instante, id) — sem OFFSET — e o limite de 100 mil linhas é checado no pedido e no job (NT-09 medido nos testes).
+/// Se o volume crescer, agregados incrementais por dia/filial podem ser introduzidos como tabelas com RLS próprias.
+/// </para>
 /// </summary>
 public static class IndicadoresModel
 {
