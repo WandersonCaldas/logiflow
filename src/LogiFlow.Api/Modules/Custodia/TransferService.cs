@@ -219,8 +219,12 @@ public sealed class TransferService(CustodyKit ck, CustodyLedger ledger, ObjectS
         Kit.Audit.Record("expedicao.ship-transfer", "transfer", t.Id,
             [new FieldChange("status", TransferStates.Prepared, TransferStates.InTransit), new FieldChange("volumes", null, ids.Count.ToString(CultureInfo.InvariantCulture))],
             branchId: t.FromBranchId);
-        outbox.Publish(new DomainEvent("transferencia.embarcada", "transfer", t.Id, t.ToBranchId, null,
-            new Dictionary<string, string> { ["ref"] = t.Number, ["volumes"] = ids.Count.ToString(CultureInfo.InvariantCulture) }));
+        // Evento na filial de quem embarca (a origem); o destino segue em toBranchId.
+        outbox.Publish(new DomainEvent("transferencia.embarcada", "transfer", t.Id, t.FromBranchId, null,
+            new Dictionary<string, string>
+            {
+                ["ref"] = t.Number, ["volumes"] = ids.Count.ToString(CultureInfo.InvariantCulture), ["toBranchId"] = t.ToBranchId.ToString(),
+            }));
         await SaveAsync(ct);
         return t.Id;
     }

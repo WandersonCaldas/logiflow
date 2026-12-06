@@ -73,6 +73,9 @@ public sealed class CustodyLedger(OpsKit kit, OutboxPublisher outbox) : ICustody
         var records = new List<MovementRecord>();
         foreach (var v in volumes)
         {
+            // Cabeça do livro fora do RLS do leitor (a filial de destino não vê os movimentos da origem).
+            var head = await db.Database.SqlQuery<LedgerHead>(
+                $"SELECT last_sequence, last_physical FROM ops.fn_volume_ledger_head({v.Id})").SingleAsync(ct);
             if (v.Blocked && !options.AllowBlocked)
                 throw Errors.State($"O volume {v.Code} está bloqueado em disputa. Trate a divergência antes de movê-lo.");
             if (options.ReversesId is null)
@@ -82,15 +85,11 @@ public sealed class CustodyLedger(OpsKit kit, OutboxPublisher outbox) : ICustody
                     : HolderKinds.CanMove(v.HolderKind, move.To.Kind);
                 if (!allowed) throw Errors.State($"O volume {v.Code} não pode passar de {v.HolderKind} para {move.To.Kind}.");
                 // Ocorrido não anterior ao último evento físico (compensações e movimentos estornados não contam).
-                var lastPhysical = await db.Set<Movement>()
-                    .Where(m => m.TenantId == tenant && m.VolumeId == v.Id && m.ReversesId == null &&
-                                !db.Set<Movement>().Any(r => r.TenantId == tenant && r.ReversesId == m.Id))
-                    .MaxAsync(m => (DateTimeOffset?)m.OccurredAt, ct);
-                if (lastPhysical is { } lp && move.OccurredAt < lp)
+                if (head.LastPhysical is { } lp && move.OccurredAt < lp)
                     throw Errors.Field("/occurredAt", "retroativo",
                         $"O horário informado é anterior ao último evento físico do volume {v.Code} (último evento em {OpsKit.Local(lp)}).");
             }
-            var last = await db.Set<Movement>().Where(m => m.TenantId == tenant && m.VolumeId == v.Id).MaxAsync(m => (long?)m.Sequence, ct) ?? 0;
+            var last = head.LastSequence;
             var from = new HolderRef(v.HolderKind, v.HolderId, v.HolderBranchId, v.SortingLabel);
             var toLabel = move.To.Kind == HolderKinds.Depot ? move.To.Label : null;
             var m = new Movement
@@ -276,3 +275,6 @@ public sealed class SlaClockService(OpsKit kit, ISlaPolicyCatalog policies) : IS
         c.CanceledAt = at;
     }
 }
+
+/// <summary>Linha de ops.fn_volume_ledger_head (PK-07).</summary>
+public sealed record LedgerHead(long LastSequence, DateTimeOffset? LastPhysical);

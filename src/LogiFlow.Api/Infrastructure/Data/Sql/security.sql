@@ -696,5 +696,19 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 REVOKE ALL ON FUNCTION ops.fn_transfer_depots() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION ops.fn_transfer_depots() TO logiflow_runtime;
 
+-- Cabeça do livro de custódia de um volume (última sequência e último evento físico, sem compensações nem movimentos
+-- estornados), independente da filial do leitor: a filial de destino de uma transferência continua o mesmo livro sem
+-- enxergar os movimentos da origem. Devolve só números; o volume já foi lido e travado sob RLS pelo chamador.
+CREATE OR REPLACE FUNCTION ops.fn_volume_ledger_head(p_volume uuid)
+RETURNS TABLE (last_sequence bigint, last_physical timestamptz)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  SELECT COALESCE(max(m.sequence), 0)::bigint,
+         max(m.occurred_at) FILTER (WHERE m.reverses_id IS NULL AND NOT EXISTS (
+           SELECT 1 FROM ops.movement r WHERE r.tenant_id = m.tenant_id AND r.reverses_id = m.id))
+  FROM ops.movement m
+  WHERE m.tenant_id = sys.ctx_tenant() AND m.volume_id = p_volume $$;
+REVOKE ALL ON FUNCTION ops.fn_volume_ledger_head(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION ops.fn_volume_ledger_head(uuid) TO logiflow_runtime;
+
 GRANT SELECT, INSERT, UPDATE ON ops.reconciliation, ops.reconciliation_item, ops.dispatch, ops.transfer, ops.transfer_volume
   TO logiflow_runtime;

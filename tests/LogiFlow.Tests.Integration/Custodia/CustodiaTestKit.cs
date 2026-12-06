@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text.Json.Nodes;
 using LogiFlow.Api.Infrastructure.Data;
-using LogiFlow.Api.Modules.Roteirizacao;
 using LogiFlow.Tests.Integration.Infrastructure;
 using LogiFlow.Tests.Integration.Operacao;
 using static LogiFlow.Tests.Integration.Acesso.AccessHelpers;
@@ -55,18 +54,4 @@ public static class CustodiaTestKit
         });
         return id;
     }
-}
-
-/// <summary>
-/// Decorador do contrato real do PK-08 (IManifestRelease) para injetar falha na ativação do romaneio e provar que a
-/// liberação desfaz a mudança de posse (TE-13-01).
-/// </summary>
-public sealed class FailingManifestRelease(ManifestService inner) : IManifestRelease
-{
-    public static volatile bool Fail;
-
-    public Task<ManifestDispatchSnapshot> GetForDispatchAsync(Guid manifestId, CancellationToken ct) => inner.GetForDispatchAsync(manifestId, ct);
-
-    public Task ActivateAsync(Guid manifestId, int revision, DateTimeOffset occurredAt, Guid? dispatchId, CancellationToken ct) =>
-        Fail ? throw new InvalidOperationException("Falha injetada na ativação do romaneio.") : inner.ActivateAsync(manifestId, revision, occurredAt, dispatchId, ct);
 }
