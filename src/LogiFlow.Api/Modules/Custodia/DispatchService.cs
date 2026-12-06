@@ -80,12 +80,13 @@ public sealed class DispatchService(CustodyKit ck, CustodyLedger ledger, IManife
 
     // ================================================================== comandos
 
-    /// <summary>EP-13-03. Romaneio fechado, depósito de início da rota e nenhuma outra expedição não cancelada.</summary>
+    /// <summary>EP-13-03. Romaneio fechado, depósito de início da rota (padrão quando omitido) e nenhuma outra expedição não cancelada.</summary>
     public async Task<Guid> OpenAsync(DispatchOpenInput input, CancellationToken ct, long? expectedManifestVersion = null)
     {
         if (input.ManifestId is not { } manifestId) throw Errors.Field("/manifestId", "obrigatorio", "Informe o romaneio.");
-        var depot = await ck.DepotAsync(input.DepotId, ct: ct);
         var snap = await manifests.GetForDispatchAsync(manifestId, ct);
+        // Sem depósito informado: o de início da rota (a fila de expedição só conhece o romaneio).
+        var depot = await ck.DepotAsync(input.DepotId ?? snap.StartDepotId, ct: ct);
         if (expectedManifestVersion is { } mv) OpsKit.RequireVersion(snap.Version, mv);
         if (!Kit.InScope(snap.BranchId)) throw Errors.NotFound();
         if (snap.StartDepotId != depot.Id) throw Errors.Field("/depotId", "invalido", "A expedição sai do depósito de início da rota do romaneio.");

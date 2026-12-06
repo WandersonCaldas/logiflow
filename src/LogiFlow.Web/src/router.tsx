@@ -66,6 +66,11 @@ import { ClientImportDetailPage, ClientImportsPage } from './pages/client/Import
 import { OptimizationPage, RouteEditorPage, RoutesPage } from './pages/admin/operacao/RoutesPages';
 import { ManifestDetailPage, ManifestsPage } from './pages/admin/operacao/ManifestsPages';
 // ---- fim PK-08 ----
+// ---- PK-07 · imports ----
+import { CustodyPositionPage, CustodyStationPage, CustodyVolumePage, ReconciliationDetailPage, ReconciliationsPage } from './pages/admin/operacao/CustodyPages';
+import { DispatchDetailPage, DispatchQueuePage } from './pages/admin/operacao/DispatchPages';
+import { TransferDetailPage, TransferNewPage, TransfersPage } from './pages/admin/operacao/TransferPages';
+// ---- fim PK-07 ----
 
 function Root() {
   useSessionLifecycle();
@@ -149,6 +154,18 @@ export const routes: RouteObject[] = [
           { path: 'operacao/romaneios', element: guard(['romaneios.read'], <ManifestsPage />) },
           { path: 'operacao/romaneios/:id', element: guard(['romaneios.read'], <ManifestDetailPage />) },
           // ---- fim PK-08 ----
+          // ---- PK-07 · Custódia, conferência, transferências e expedição (M12/M13) ----
+          { path: 'operacao/custodia', element: guard(['custodia.read'], <CustodyPositionPage />) },
+          { path: 'operacao/custodia/estacao', element: guard(['custodia.receive', 'custodia.reconcile'], <CustodyStationPage />) },
+          { path: 'operacao/custodia/volumes/:id', element: guard(['custodia.read'], <CustodyVolumePage />) },
+          { path: 'operacao/custodia/conciliacoes', element: guard(['custodia.read'], <ReconciliationsPage />) },
+          { path: 'operacao/custodia/conciliacoes/:id', element: guard(['custodia.read'], <ReconciliationDetailPage />) },
+          { path: 'operacao/expedicao', element: guard(['expedicao.read'], <DispatchQueuePage />) },
+          { path: 'operacao/expedicao/:id', element: guard(['expedicao.read'], <DispatchDetailPage />) },
+          { path: 'operacao/transferencias', element: guard(['expedicao.read-transfer'], <TransfersPage />) },
+          { path: 'operacao/transferencias/novo', element: guard(['expedicao.create-transfer'], <TransferNewPage />) },
+          { path: 'operacao/transferencias/:id', element: guard(['expedicao.read-transfer'], <TransferDetailPage />) },
+          // ---- fim PK-07 ----
           // PK-12 · M24 · Auditoria e privacidade
           { path: 'administracao/auditoria', element: guard(['auditoria.read'], <AuditTrailPage />) },
           { path: 'administracao/privacidade', element: guard(['auditoria.read-privacy'], <PrivacyCasesPage />) },

@@ -32,8 +32,8 @@ public sealed record ResolveInput([Required] List<ResolutionInput>? Items, [Requ
 /// <summary>EP-12-09.</summary>
 public sealed record CompensateInput([Required] Guid? MovementId, [Required] DateTimeOffset? OccurredAt, [Required] Guid? EvidenceId, [Required, MaxLength(1000)] string Reason);
 
-/// <summary>EP-13-03.</summary>
-public sealed record DispatchOpenInput([Required] Guid? ManifestId, [Required] Guid? DepotId);
+/// <summary>EP-13-03. depotId omitido: depósito de início da rota do romaneio.</summary>
+public sealed record DispatchOpenInput([Required] Guid? ManifestId, Guid? DepotId);
 
 /// <summary>EP-13-04.</summary>
 public sealed record DispatchCheckInput([Required] List<string>? ScannedCodes, List<string>? DamagedCodes);

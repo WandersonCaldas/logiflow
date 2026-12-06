@@ -56,8 +56,10 @@ public sealed class ExpedicaoTests(TestEnvironment env)
         // Abertura: depósito de início da rota; romaneio em rascunho/inexistente recusado; duplicada → 409.
         await r.Os.PostAsync(Base, new { manifestId, depotId = t.DepotB }).AssertStatusAsync(HttpStatusCode.BadRequest);
         await op.Api.PostAsync(Base, new { manifestId = Guid.NewGuid(), depotId = t.DepotA }).AssertStatusAsync(HttpStatusCode.NotFound);
-        var opened = await (await op.Api.PostAsync(Base, new { manifestId, depotId = t.DepotA })).JsonAsync(HttpStatusCode.Created);
+        // Depósito omitido: o de início da rota.
+        var opened = await (await op.Api.PostAsync(Base, new { manifestId })).JsonAsync(HttpStatusCode.Created);
         var id = Id(opened);
+        Assert.Equal(t.DepotA.ToString(), (string?)opened["depotId"]);
         Assert.Equal("open", (string?)opened["status"]);
         Assert.Equal(vols.Count, (int)opened["expected"]!);
         Assert.Equal(1, (int)opened["manifestRevision"]!);

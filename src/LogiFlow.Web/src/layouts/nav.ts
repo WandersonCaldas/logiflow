@@ -134,6 +134,16 @@ clientNav
   );
 }
 // ---- fim PK-08 ----
+// ---- PK-07 · Custódia, conferência, transferências e expedição (M12/M13) ----
+{
+  const operacao = adminNav.find((g) => g.id === 'operacao');
+  operacao?.items.push(
+    { label: 'Custódia', to: '/admin/operacao/custodia', icon: 'warehouse', any: ['custodia.read'], match: '/admin/operacao/custodia', searchable: true },
+    { label: 'Expedição', to: '/admin/operacao/expedicao', icon: 'truck', any: ['expedicao.read'] },
+    { label: 'Transferências', to: '/admin/operacao/transferencias', icon: 'swap', any: ['expedicao.read-transfer'] },
+  );
+}
+// ---- fim PK-07 ----
 
 export interface HeaderLinks {
   notifications: { to: string; cap: string };
