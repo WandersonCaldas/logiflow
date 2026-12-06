@@ -4,7 +4,6 @@ import { RequirePermission, RequirePortal, RequireSession, usePermissions, useSe
 import { AuthLayout, PublicLayout } from './layouts/PublicLayouts';
 import { siteRoutes } from './site/routes';
 import { PortalShell } from './layouts/PortalShell';
-import { PortalHome } from './pages/HomePortal';
 import { NotFoundPage } from './pages/errors';
 import { LoginPage } from './pages/auth/LoginPage';
 import { ContextsPage } from './pages/auth/ContextsPage';
@@ -83,6 +82,12 @@ import {
   ClientReversePage,
 } from './pages/client/EntregasPages';
 // ---- fim PK-09 ----
+// ---- PK-11 · imports ----
+import { AdminHome } from './pages/admin/indicadores/DashboardPage';
+import { SlaPage } from './pages/admin/indicadores/SlaPage';
+import { ReportsPage } from './pages/indicadores/ReportsPage';
+import { ClientHome, ClientReportsPage } from './pages/client/IndicadoresPages';
+// ---- fim PK-11 ----
 
 function Root() {
   useSessionLifecycle();
@@ -116,7 +121,7 @@ export const routes: RouteObject[] = [
           </RequirePortal>
         ),
         children: [
-          { index: true, element: <PortalHome portal="admin" /> },
+          { index: true, element: <AdminHome /> }, // PK-11 · painel operacional (TL-20-03) ou painel-base
           { path: 'acessos', element: guard(['acesso.read', 'acesso.read-roles'], <UsersOrRoles />) },
           { path: 'acessos/usuarios', element: guard(['acesso.read'], <UsersPage />) },
           { path: 'acessos/convites', element: guard(['acesso.invite'], <InvitationsPage />) },
@@ -188,6 +193,10 @@ export const routes: RouteObject[] = [
           { path: 'operacao/reversa', element: guard(['reversa.read'], <ReversePage />) },
           { path: 'operacao/reversa/:id', element: guard(['reversa.read'], <ReverseDetailPage />) },
           // ---- fim PK-09 ----
+          // ---- PK-11 · Indicadores (M20) ----
+          { path: 'indicadores/sla', element: guard(['indicadores.read-sla'], <SlaPage />) },
+          { path: 'indicadores/relatorios', element: guard(['indicadores.read-report'], <ReportsPage portal="admin" />) },
+          // ---- fim PK-11 ----
           // PK-12 · M24 · Auditoria e privacidade
           { path: 'administracao/auditoria', element: guard(['auditoria.read'], <AuditTrailPage />) },
           { path: 'administracao/privacidade', element: guard(['auditoria.read-privacy'], <PrivacyCasesPage />) },
@@ -203,7 +212,7 @@ export const routes: RouteObject[] = [
           </RequirePortal>
         ),
         children: [
-          { index: true, element: <PortalHome portal="client" /> },
+          { index: true, element: <ClientHome /> }, // PK-11 · painel do cliente (TL-20-04) ou painel-base
           { path: 'equipe', element: guard(['acesso.read-team'], <TeamPage />) },
           { path: 'equipe/convites', element: guard(['acesso.invite-team'], <TeamInvitationsPage />) },
           { path: 'notificacoes', element: guard(['notificacoes.read-client'], <NotificationsPage portal="client" />) },
@@ -232,6 +241,9 @@ export const routes: RouteObject[] = [
           { path: 'reversa/:id', element: guard(['reversa.read-client'], <ClientReverseDetailPage />) },
           { path: 'reentregas/nova', element: guard(['reversa.request-client'], <ClientRedeliveryNewPage />) },
           // ---- fim PK-09 ----
+          // ---- PK-11 · Indicadores do cliente (M20) ----
+          { path: 'relatorios', element: guard(['indicadores.read-client-report'], <ClientReportsPage />) },
+          // ---- fim PK-11 ----
           { path: '*', element: <NotFoundPage backTo="/cliente" backLabel="Voltar ao painel" /> },
         ],
       },

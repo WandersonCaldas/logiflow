@@ -163,6 +163,19 @@ clientNav
     );
 }
 // ---- fim PK-09 ----
+// ---- PK-11 · Indicadores (M20) ----
+adminNav.splice(adminNav.findIndex((g) => g.id === 'operacao') + 1 || 1, 0, {
+  id: 'indicadores',
+  label: 'Indicadores',
+  items: [
+    { label: 'Prazos (SLA)', to: '/admin/indicadores/sla', icon: 'clock', any: ['indicadores.read-sla'], searchable: true },
+    { label: 'Relatórios', to: '/admin/indicadores/relatorios', icon: 'pulse', any: ['indicadores.read-report'] },
+  ],
+});
+clientNav
+  .find((g) => g.id === 'operacao')
+  ?.items.push({ label: 'Relatórios', to: '/cliente/relatorios', icon: 'pulse', any: ['indicadores.read-client-report'] });
+// ---- fim PK-11 ----
 
 export interface HeaderLinks {
   notifications: { to: string; cap: string };
