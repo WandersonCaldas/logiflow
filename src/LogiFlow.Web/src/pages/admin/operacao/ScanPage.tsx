@@ -74,8 +74,6 @@ export function ScanPage() {
                 autoCapitalize="characters"
                 spellCheck={false}
                 maxLength={60}
-                // A estação existe para receber a leitura: foco inicial no campo.
-                autoFocus
                 aria-describedby={localError ? 'scan-code-error' : 'scan-code-hint'}
                 aria-invalid={localError ? true : undefined}
                 value={code}
