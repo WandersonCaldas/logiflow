@@ -16,6 +16,7 @@ public static class ModuleRegistry
         Tarifas.TarifasModule.Add(services); // PK-05
         Operacao.OperacaoModule.Add(services); // PK-04
         Importacoes.ImportacoesModule.Add(services); // PK-06
+        Custodia.CustodiaModule.Add(services); // PK-07
     }
 
     /// <summary>

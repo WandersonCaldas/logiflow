@@ -608,3 +608,49 @@ CREATE POLICY p_scope ON io.import_row
   USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id))
   WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id));
 GRANT DELETE ON io.import_row TO logiflow_runtime;
+-- ================================================================ PK-07 · M12 custódia completa/conciliação e M13 expedição/transferências
+-- Tabelas novas do schema ops (as políticas de ops são recriadas pelo laço do bloco PK-04, que roda antes deste).
+-- Conciliação e expedição: somente administrativo, pela filial do depósito. Transferência: bilateral (origem ou
+-- destino no alcance); o serviço autoriza origem para criar/embarcar/cancelar e destino para receber.
+ALTER TABLE ops.reconciliation ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.reconciliation FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.reconciliation_item ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.reconciliation_item FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.dispatch ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.dispatch FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.transfer ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.transfer FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.transfer_volume ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.transfer_volume FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY p_scope ON ops.reconciliation
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON ops.reconciliation_item
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON ops.dispatch
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON ops.transfer
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND (sys.branch_ok(from_branch_id) OR sys.branch_ok(to_branch_id)))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND (sys.branch_ok(from_branch_id) OR sys.branch_ok(to_branch_id)));
+CREATE POLICY p_scope ON ops.transfer_volume
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND (sys.branch_ok(from_branch_id) OR sys.branch_ok(to_branch_id)))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND (sys.branch_ok(from_branch_id) OR sys.branch_ok(to_branch_id)));
+
+-- Destino da transferência (TL-13-04): depósitos ativos de filiais ativas da empresa, somente código e nome, sem abrir
+-- org.depot/org.branch fora do alcance. Responde apenas no contexto administrativo.
+CREATE OR REPLACE FUNCTION ops.fn_transfer_depots()
+RETURNS TABLE (depot_id uuid, depot_code text, depot_name text, branch_id uuid, branch_code text, branch_name text)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  SELECT d.id, d.code::text, d.name::text, b.id, b.code::text, b.name::text
+  FROM org.depot d
+  JOIN org.branch b ON b.tenant_id = d.tenant_id AND b.id = d.branch_id
+  WHERE sys.ctx_portal() = 'admin' AND d.tenant_id = sys.ctx_tenant() AND d.active AND b.active
+  ORDER BY b.name, d.name $$;
+REVOKE ALL ON FUNCTION ops.fn_transfer_depots() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION ops.fn_transfer_depots() TO logiflow_runtime;
+
+GRANT SELECT, INSERT, UPDATE ON ops.reconciliation, ops.reconciliation_item, ops.dispatch, ops.transfer, ops.transfer_volume
+  TO logiflow_runtime;

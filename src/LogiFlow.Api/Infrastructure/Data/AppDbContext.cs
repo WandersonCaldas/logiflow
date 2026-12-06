@@ -79,6 +79,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     // ---- PK-06 · M08 (importação, validação e lotes)
     public DbSet<Modules.Importacoes.ImportBatch> ImportBatches => Set<Modules.Importacoes.ImportBatch>();
     public DbSet<Modules.Importacoes.ImportRow> ImportRows => Set<Modules.Importacoes.ImportRow>();
+    // ---- PK-07 · M12 (conciliação física) e M13 (expedição e transferências)
+    public DbSet<Modules.Custodia.Reconciliation> Reconciliations => Set<Modules.Custodia.Reconciliation>();
+    public DbSet<Modules.Custodia.ReconciliationItem> ReconciliationItems => Set<Modules.Custodia.ReconciliationItem>();
+    public DbSet<Modules.Custodia.Dispatch> Dispatches => Set<Modules.Custodia.Dispatch>();
+    public DbSet<Modules.Custodia.Transfer> Transfers => Set<Modules.Custodia.Transfer>();
+    public DbSet<Modules.Custodia.TransferVolume> TransferVolumes => Set<Modules.Custodia.TransferVolume>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -93,6 +99,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
         Modules.Tarifas.TarifasModel.Configure(b); // PK-05
         Modules.Operacao.OperacaoModel.Configure(b); // PK-04
         Modules.Importacoes.ImportacoesModel.Configure(b); // PK-06
+        Modules.Custodia.CustodiaModel.Configure(b); // PK-07
 
         // Metadados comuns: versão como token de concorrência.
         foreach (var et in b.Model.GetEntityTypes().Where(t => typeof(Entity).IsAssignableFrom(t.ClrType) && !t.IsOwned()))

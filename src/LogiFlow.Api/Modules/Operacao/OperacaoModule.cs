@@ -15,7 +15,8 @@ public static class OperacaoModule
     {
         services.AddScoped<OpsKit>();
         services.AddScoped<OpsCommands>();
-        services.AddScoped<ICustodyLedger, CustodyLedger>();
+        services.AddScoped<CustodyLedger>();
+        services.AddScoped<ICustodyLedger>(sp => sp.GetRequiredService<CustodyLedger>());
         services.AddScoped<IFleetReservations, FleetReservations>();
         services.AddScoped<ISlaClockService, SlaClockService>();
         services.AddScoped<ShipmentService>();
