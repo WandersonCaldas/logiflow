@@ -282,6 +282,17 @@ function pk12Handlers() {
     subjectHint: 't***@exemplo.test',
     timeline: [{ action: 'receive', occurredAt: T, reason: 'Pedido recebido pelo canal do encarregado', actorId: users[0]!.id }],
   };
+  const legalHolds: Array<ReturnType<typeof V> & { scope: string; clientId?: string; category?: string; reason: string; placedBy: string; placedAt: string; active: boolean }> = [
+    {
+      ...V('lh000000-0000-4000-8000-000000000001', 1),
+      scope: 'company',
+      category: 'arquivos.resultado-job',
+      reason: 'Perícia fictícia em andamento',
+      placedBy: users[0]!.id,
+      placedAt: T,
+      active: true,
+    },
+  ];
   const view = () => {
     const { timeline: _t, subjectHint: _s, approverId: _a, ...v } = privacyCase;
     return v;
@@ -344,6 +355,43 @@ function pk12Handlers() {
       privacyCase.version += 1;
       privacyCase.timeline.push({ action: body.action, occurredAt: T, reason: body.reason, actorId: users[0]!.id });
       await json(route, 200, view());
+      return true;
+    }
+    // PK-12 (fechamento) · retenções legais da empresa, de cliente e por categoria.
+    if (path === '/admin/privacidade/retencoes-legais' && method === 'GET') {
+      await json(route, 200, page(legalHolds.filter((h) => h.active)));
+      return true;
+    }
+    if (path === '/admin/privacidade/retencoes-legais' && method === 'POST') {
+      const body = route.request().postDataJSON() as { clientId?: string; category?: string; reason: string };
+      const h = {
+        ...V(`lh000000-0000-4000-8000-00000000000${legalHolds.length + 1}`, 1),
+        scope: body.clientId ? 'client' : 'company',
+        clientId: body.clientId,
+        category: body.category,
+        reason: body.reason,
+        placedBy: users[0]!.id,
+        placedAt: T,
+        active: true,
+      };
+      legalHolds.push(h);
+      await json(route, 201, h);
+      return true;
+    }
+    const release = /^\/admin\/privacidade\/retencoes-legais\/([^/]+)\/liberar$/.exec(path);
+    if (release && method === 'POST') {
+      const h = legalHolds.find((x) => x.id === release[1]);
+      if (!h) {
+        await json(route, 404, problem(404, 'NAO_ENCONTRADO', 'Registro não encontrado.'));
+        return true;
+      }
+      if (route.request().headers()['if-match'] !== `"v${h.version}"`) {
+        await json(route, 412, { ...problem(412, 'VERSAO_DESATUALIZADA', 'Alguém alterou o registro.'), currentVersion: h.version });
+        return true;
+      }
+      h.active = false;
+      h.version += 1;
+      await json(route, 200, h);
       return true;
     }
     return false;

@@ -8,8 +8,8 @@ import { authStore } from '../auth/runtime';
 import { queryClient } from '../lib/queryClient';
 import { ToastProvider } from '../components/toast';
 import { AuditTrailPage, actorLabel, exportRange } from '../pages/admin/AuditPages';
-import { PrivacyCasePage, PrivacyCasesPage, allowedActions } from '../pages/admin/PrivacyPages';
-import type { AuditView, Context, PrivacyDetail, SessionView } from '../api/types';
+import { PRESERVED_NOTICE, PrivacyCasePage, PrivacyCasesPage, allowedActions } from '../pages/admin/PrivacyPages';
+import type { AuditView, Context, LegalHoldView, PrivacyDetail, SessionView } from '../api/types';
 
 // PK-12 · M24 · trilha (TL-24-01), solicitações (TL-24-02) e tratativa (TL-24-03).
 
@@ -177,6 +177,7 @@ describe('TL-24-02 · Solicitações de titulares', () => {
     const fetch = stubApi({
       'GET /api/v1/admin/privacidade/solicitacoes': () => ({ items: [], page: 1, pageSize: 25, total: 0 }),
       'GET /api/v1/admin/privacidade/inventario': () => ({ sources: [], retention: [], activeLegalHolds: 0 }),
+      'GET /api/v1/admin/privacidade/retencoes-legais': () => ({ items: [], page: 1, pageSize: 100, total: 0 }),
     });
     renderAt('/admin/administracao/privacidade', '/admin/administracao/privacidade', <PrivacyCasesPage />);
     await userEvent.click((await screen.findAllByRole('button', { name: /Registrar solicitação/ }))[0]!);
@@ -196,6 +197,7 @@ describe('TL-24-02 · Solicitações de titulares', () => {
     stubApi({
       'GET /api/v1/admin/privacidade/solicitacoes': () => ({ items: [], page: 1, pageSize: 25, total: 0 }),
       'GET /api/v1/admin/privacidade/inventario': () => ({ sources: [], retention: [], activeLegalHolds: 0 }),
+      'GET /api/v1/admin/privacidade/retencoes-legais': () => ({ items: [], page: 1, pageSize: 100, total: 0 }),
       'GET /api/v1/admin/clientes': () => ({
         items: [{ id: '0190a000-0000-7000-8000-000000000001', version: 1, code: 'LOJA-01', name: 'Loja Fictícia', active: true, portalEnabled: true, branchIds: [] }],
         page: 1, pageSize: 100, total: 1,
@@ -209,5 +211,90 @@ describe('TL-24-02 · Solicitações de titulares', () => {
     await within(dialog).findByRole('option', { name: 'LOJA-01 · Loja Fictícia' });
     await userEvent.selectOptions(select, 'LOJA-01 · Loja Fictícia');
     expect(select).toHaveValue('0190a000-0000-7000-8000-000000000001');
+  });
+});
+
+// PK-12 (fechamento) · retenção legal da empresa toda, de cliente ou por categoria, e aviso de PDFs preservados.
+const companyHold: LegalHoldView = {
+  id: 'hold-1',
+  version: 1,
+  createdAt: '2026-12-01T12:00:00.000Z',
+  updatedAt: '2026-12-01T12:00:00.000Z',
+  scope: 'company',
+  category: 'arquivos.resultado-job',
+  reason: 'Litígio fictício',
+  placedBy: '0195a000-0000-7000-8000-0000000000aa',
+  placedAt: '2026-12-01T12:00:00.000Z',
+  active: true,
+};
+const caseHold: LegalHoldView = { ...companyHold, id: 'hold-2', scope: 'case', caseId: 'case-1', category: undefined, reason: 'Processo do titular' };
+const inventory = {
+  sources: [],
+  retention: [
+    { category: 'arquivos.resultado-job', label: 'Resultados de processamentos', module: 'M23', retentionDays: 7, effect: 'Remove.', active: true },
+    { category: 'auditoria.trilha', label: 'Trilha de auditoria', module: 'M24', retentionDays: 0, effect: 'Sem expurgo.', active: false },
+  ],
+  activeLegalHolds: 2,
+};
+
+describe('PK-12 · Retenções legais', () => {
+  it('lista as ativas, aplica retenção da empresa por categoria e libera com If-Match', async () => {
+    signIn(['auditoria.read-privacy', 'auditoria.act-privacy']);
+    const fetch = stubApi({
+      'GET /api/v1/admin/privacidade/solicitacoes': () => ({ items: [], page: 1, pageSize: 25, total: 0 }),
+      'GET /api/v1/admin/privacidade/inventario': () => inventory,
+      'GET /api/v1/admin/privacidade/retencoes-legais': () => ({ items: [companyHold, caseHold], page: 1, pageSize: 100, total: 2 }),
+      'POST /api/v1/admin/privacidade/retencoes-legais': () => new Response(JSON.stringify({ ...companyHold, id: 'hold-3' }), { status: 201 }),
+      'POST /api/v1/admin/privacidade/retencoes-legais/hold-1/liberar': () => ({ ...companyHold, active: false, version: 2 }),
+    });
+    renderAt('/admin/administracao/privacidade', '/admin/administracao/privacidade', <PrivacyCasesPage />);
+    const table = await screen.findByRole('region', { name: 'Retenções legais ativas' });
+    expect(await within(table).findByText('Empresa toda')).toBeInTheDocument();
+    expect(within(table).getByText('Liberar na solicitação')).toBeInTheDocument();
+    expect(within(table).getAllByRole('button', { name: 'Liberar' })).toHaveLength(1);
+
+    await userEvent.click(screen.getByRole('button', { name: /Aplicar retenção legal/ }));
+    let dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Aplicar retenção' }));
+    expect(await within(dialog).findByText('Informe o motivo.', { selector: '.lf-field-error' })).toBeInTheDocument();
+    await within(dialog).findByRole('option', { name: 'Resultados de processamentos (M23)' });
+    await userEvent.selectOptions(within(dialog).getByLabelText(/Categoria de retenção/), 'Resultados de processamentos (M23)');
+    await userEvent.type(within(dialog).getByLabelText(/Motivo/), 'Perícia fictícia');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Aplicar retenção' }));
+    await vi.waitFor(() => expect(fetch.mock.calls.some(([u, i]) => i?.method === 'POST' && String(u).endsWith('/retencoes-legais'))).toBe(true));
+    const create = fetch.mock.calls.find(([u, i]) => i?.method === 'POST' && String(u).endsWith('/retencoes-legais'))!;
+    expect(JSON.parse(create[1]!.body as string)).toEqual({ reason: 'Perícia fictícia', category: 'arquivos.resultado-job' });
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await userEvent.click(within(table).getByRole('button', { name: 'Liberar' }));
+    dialog = await screen.findByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText(/Motivo/), 'Perícia concluída');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Liberar retenção' }));
+    await vi.waitFor(() => expect(fetch.mock.calls.some(([u]) => String(u).includes('/hold-1/liberar'))).toBe(true));
+    const release = fetch.mock.calls.find(([u]) => String(u).includes('/hold-1/liberar'))!;
+    expect(new Headers(release[1]!.headers).get('If-Match')).toBe('"v1"');
+    expect(JSON.parse(release[1]!.body as string)).toEqual({ reason: 'Perícia concluída' });
+  });
+
+  it('sem capacidade de ação mostra só a lista', async () => {
+    signIn(['auditoria.read-privacy']);
+    stubApi({
+      'GET /api/v1/admin/privacidade/solicitacoes': () => ({ items: [], page: 1, pageSize: 25, total: 0 }),
+      'GET /api/v1/admin/privacidade/inventario': () => inventory,
+      'GET /api/v1/admin/privacidade/retencoes-legais': () => ({ items: [companyHold], page: 1, pageSize: 100, total: 1 }),
+    });
+    renderAt('/admin/administracao/privacidade', '/admin/administracao/privacidade', <PrivacyCasesPage />);
+    expect(await screen.findByText('Litígio fictício')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Aplicar retenção legal/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Liberar' })).not.toBeInTheDocument();
+  });
+
+  it('a resposta de eliminação informa que os PDFs emitidos são preservados', async () => {
+    signIn(['auditoria.read-privacy', 'auditoria.act-privacy']);
+    stubApi({ 'GET /api/v1/admin/privacidade/solicitacoes/case-1': () => ({ ...detail, status: 'executed' }) });
+    renderAt('/admin/administracao/privacidade/case-1', '/admin/administracao/privacidade/:id', <PrivacyCasePage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar resposta' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(PRESERVED_NOTICE)).toBeInTheDocument();
   });
 });

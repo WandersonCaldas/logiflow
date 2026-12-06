@@ -323,3 +323,20 @@ export interface PrivacyInventoryView {
   retention: RetentionPolicyView[];
   activeLegalHolds: number;
 }
+
+/** Retenção legal (PK-12): empresa toda, cliente ou originada em caso de titular; categoria opcional (vazia = todas). */
+export type LegalHoldScope = 'company' | 'client' | 'case';
+
+export interface LegalHoldView extends Versioned {
+  scope: LegalHoldScope;
+  clientId?: Id;
+  caseId?: Id;
+  category?: string;
+  reason: string;
+  placedBy: Id;
+  placedAt: Timestamp;
+  active: boolean;
+  releasedBy?: Id;
+  releasedAt?: Timestamp;
+  releaseReason?: string;
+}
