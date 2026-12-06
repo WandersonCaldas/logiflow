@@ -76,6 +76,16 @@ public sealed class Volume : TenantEntity
     public Guid? HolderId { get; set; }
     public Guid? HolderBranchId { get; set; }
     public DateTimeOffset? LastMovementAt { get; set; }
+
+    // ---- PK-07 · custódia completa (M12): posição interna, bloqueio de disputa e projeção da posição.
+    /// <summary>Posição interna no depósito (triagem); limpa quando o volume deixa o depósito.</summary>
+    public string? SortingLabel { get; set; }
+    /// <summary>Volume em disputa (avaria, excedente, ausência ou divergência): não se move até tratar (RN-12-02).</summary>
+    public bool Blocked { get; set; }
+    /// <summary>damaged, unexpected, missing, duplicate ou transfer (motivo estável do bloqueio).</summary>
+    public string? BlockReason { get; set; }
+    /// <summary>Operação que bloqueou (movimento de recebimento, conciliação ou transferência).</summary>
+    public Guid? BlockSourceId { get; set; }
 }
 
 /// <summary>ops.shipment_event — escopo T/B/C, append-only. Ordem por occurredAt e desempate pela sequência do pedido.</summary>
@@ -144,6 +154,9 @@ public sealed class Movement
     public Guid? ReversesId { get; set; }
     public string? Reason { get; set; }
     public Guid? EvidenceId { get; set; }
+    // ---- PK-07 · Holder.locationLabel de origem e destino (posição interna de triagem; sem PII).
+    public string? FromLabel { get; set; }
+    public string? ToLabel { get; set; }
 }
 
 /// <summary>ops.pickup — escopo T/B/C. Solicitação de coleta (M09).</summary>

@@ -150,9 +150,14 @@ public static partial class FileInspector
 
     private static void CheckCsv(Stream s)
     {
+        // BOM UTF-8 é pulado manualmente: com detectEncodingFromByteOrderMarks o StreamReader troca o decodificador
+        // estrito por um tolerante (substitui bytes inválidos em vez de falhar). BOM UTF-16/32 falha como UTF-8 inválido.
         s.Position = 0;
+        Span<byte> bom = stackalloc byte[3];
+        var read = s.ReadAtLeast(bom, 3, throwOnEndOfStream: false);
+        s.Position = read == 3 && bom.SequenceEqual(Utf8Bom) ? 3 : 0;
         var strict = new UTF8Encoding(false, throwOnInvalidBytes: true);
-        using var r = new StreamReader(s, strict, true, 81920, leaveOpen: true);
+        using var r = new StreamReader(s, strict, false, 81920, leaveOpen: true);
         var buf = new char[81920];
         try
         {
@@ -202,13 +207,42 @@ public static partial class FileInspector
                 if (!isSheet) continue;
                 var window = carry.Concat(buf.Take(n)).ToArray();
                 if (HasFormula(window)) throw Unsupported("Planilhas com fórmulas não são aceitas.");
-                carry = window[Math.Max(0, window.Length - 3)..];
+                carry = window[Math.Max(0, window.Length - FormulaCarry)..];
             }
         }
     }
 
-    private static bool HasFormula(ReadOnlySpan<byte> data) =>
-        data.IndexOf("<f>"u8) >= 0 || data.IndexOf("<f "u8) >= 0 || data.IndexOf("<f/>"u8) >= 0;
+    private static ReadOnlySpan<byte> Utf8Bom => [0xEF, 0xBB, 0xBF];
+
+    /// <summary>Bytes mantidos entre janelas de leitura: cobre um nome de elemento com prefixo partido na fronteira.</summary>
+    private const int FormulaCarry = 64;
+
+    /// <summary>
+    /// Elemento de fórmula da SpreadsheetML com ou sem prefixo de namespace (<c>&lt;f&gt;</c>, <c>&lt;f r="..."&gt;</c>,
+    /// <c>&lt;f/&gt;</c>, <c>&lt;x:f&gt;</c>, <c>&lt;x:f t="shared"/&gt;</c>): nome local exatamente <c>f</c>. Nome sem
+    /// delimitador no fim da janela é ignorado aqui e reavaliado na próxima janela (carry).
+    /// </summary>
+    private static bool HasFormula(ReadOnlySpan<byte> data)
+    {
+        for (var i = data.IndexOf((byte)'<'); i >= 0;)
+        {
+            var start = i + 1;
+            var end = start;
+            while (end < data.Length && !IsNameEnd(data[end])) end++;
+            if (end < data.Length)
+            {
+                var name = data[start..end];
+                var colon = name.LastIndexOf((byte)':');
+                var local = colon >= 0 ? name[(colon + 1)..] : name;
+                if (local.Length == 1 && local[0] == (byte)'f') return true;
+            }
+            var next = data[start..].IndexOf((byte)'<');
+            i = next < 0 ? -1 : start + next;
+        }
+        return false;
+    }
+
+    private static bool IsNameEnd(byte b) => b is (byte)'>' or (byte)'/' or (byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n' or (byte)'<';
 
     /// <summary>Nome higienizado (sem caminho do usuário), com extensão canônica do tipo detectado.</summary>
     public static string SafeName(string original, Spec spec)

@@ -1,6 +1,7 @@
 using LogiFlow.Api.Infrastructure.Audit;
 using LogiFlow.Api.Infrastructure.Http;
 using LogiFlow.Api.Modules.Cadastros;
+using LogiFlow.Api.Modules.Notificacoes.Outbox;
 using Microsoft.EntityFrameworkCore;
 
 namespace LogiFlow.Api.Modules.Operacao;
@@ -22,19 +23,40 @@ public static class ShipmentProjection
 }
 
 /// <summary>
-/// Núcleo mínimo de custódia (M12, contrato <see cref="ICustodyLedger"/>): lock por volume em ordem estável, transição
-/// validada, movimento append-only com sequência por volume, projeção no volume, manejo por filial (RN-10-04), evento
-/// no livro da encomenda e recomputação do estado — tudo no mesmo commit do comando dono.
+/// Opções internas da custódia completa (PK-07), fora do contrato estável: triagem no mesmo depósito, compensação
+/// (restaura o holder de origem do movimento estornado, sem tabela de transições nem regra de retroatividade) e
+/// movimento de volume bloqueado por tratativa de divergência.
 /// </summary>
-public sealed class CustodyLedger(OpsKit kit) : ICustodyLedger
+public sealed record CustodyMoveOptions(bool SameDepot = false, Guid? ReversesId = null, bool AllowBlocked = false)
+{
+    public static readonly CustodyMoveOptions Default = new();
+}
+
+/// <summary>
+/// Custódia (M12, contrato <see cref="ICustodyLedger"/>): lock por volume em ordem estável, transição validada, volume
+/// em disputa bloqueado, ocorrido não anterior ao último evento físico, movimento append-only com sequência por volume,
+/// projeção no volume (holder, posição interna), manejo por filial (RN-10-04), evento no livro da encomenda,
+/// recomputação do estado e outbox — tudo no mesmo commit do comando dono. Núcleo do PK-04 completado no PK-07.
+/// </summary>
+public sealed class CustodyLedger(OpsKit kit, OutboxPublisher outbox) : ICustodyLedger
 {
     /// <summary>Rótulos de ação: resumo interno e rótulo publicado ao cliente (null = evento interno).</summary>
     private static readonly Dictionary<string, (string Summary, string? Public)> Actions = new(StringComparer.Ordinal)
     {
         ["pickup-collect"] = ("Volumes recolhidos na coleta e sob posse do entregador", "Coletado"),
+        // PK-07 · custódia completa, transferências e expedição.
+        ["depot-receive"] = ("Volumes recebidos no depósito", "Recebido na unidade"),
+        ["depot-sort"] = ("Volumes triados no depósito", null),
+        ["reconciliation-accept"] = ("Volumes aceitos no depósito por conciliação física", null),
+        ["transfer-ship"] = ("Volumes embarcados em transferência entre unidades", "Em transferência entre unidades"),
+        ["transfer-receive"] = ("Volumes recebidos da transferência no depósito de destino", "Recebido na unidade de destino"),
+        ["dispatch-release"] = ("Volumes liberados na expedição e sob posse do entregador", "Saiu para entrega"),
+        ["compensation"] = ("Lançamento compensatório de custódia", null),
     };
 
-    public async Task<IReadOnlyList<MovementRecord>> MoveAsync(CustodyMove move, CancellationToken ct)
+    public Task<IReadOnlyList<MovementRecord>> MoveAsync(CustodyMove move, CancellationToken ct) => MoveAsync(move, CustodyMoveOptions.Default, ct);
+
+    public async Task<IReadOnlyList<MovementRecord>> MoveAsync(CustodyMove move, CustodyMoveOptions options, CancellationToken ct)
     {
         var ids = move.VolumeIds.Distinct().OrderBy(x => x).ToList();
         if (ids.Count == 0) throw Errors.Field("/volumeIds", "obrigatorio", "Informe ao menos um volume.");
@@ -51,27 +73,43 @@ public sealed class CustodyLedger(OpsKit kit) : ICustodyLedger
         var records = new List<MovementRecord>();
         foreach (var v in volumes)
         {
-            if (!HolderKinds.CanMove(v.HolderKind, move.To.Kind))
-                throw Errors.State($"O volume {v.Code} não pode passar de {v.HolderKind} para {move.To.Kind}.");
-            var last = await db.Set<Movement>().Where(m => m.TenantId == tenant && m.VolumeId == v.Id).MaxAsync(m => (long?)m.Sequence, ct) ?? 0;
-            var from = new HolderRef(v.HolderKind, v.HolderId, v.HolderBranchId);
+            // Cabeça do livro fora do RLS do leitor (a filial de destino não vê os movimentos da origem).
+            var head = await db.Database.SqlQuery<LedgerHead>(
+                $"SELECT last_sequence, last_physical FROM ops.fn_volume_ledger_head({v.Id})").SingleAsync(ct);
+            if (v.Blocked && !options.AllowBlocked)
+                throw Errors.State($"O volume {v.Code} está bloqueado em disputa. Trate a divergência antes de movê-lo.");
+            if (options.ReversesId is null)
+            {
+                var allowed = options.SameDepot
+                    ? v.HolderKind == HolderKinds.Depot && move.To.Kind == HolderKinds.Depot && v.HolderId == move.To.Id
+                    : HolderKinds.CanMove(v.HolderKind, move.To.Kind);
+                if (!allowed) throw Errors.State($"O volume {v.Code} não pode passar de {v.HolderKind} para {move.To.Kind}.");
+                // Ocorrido não anterior ao último evento físico (compensações e movimentos estornados não contam).
+                if (head.LastPhysical is { } lp && move.OccurredAt < lp)
+                    throw Errors.Field("/occurredAt", "retroativo",
+                        $"O horário informado é anterior ao último evento físico do volume {v.Code} (último evento em {OpsKit.Local(lp)}).");
+            }
+            var last = head.LastSequence;
+            var from = new HolderRef(v.HolderKind, v.HolderId, v.HolderBranchId, v.SortingLabel);
+            var toLabel = move.To.Kind == HolderKinds.Depot ? move.To.Label : null;
             var m = new Movement
             {
                 Id = Guid.CreateVersion7(), TenantId = tenant, BranchId = move.To.BranchId ?? v.HolderBranchId ?? v.BranchId, ClientId = v.ClientId,
                 VolumeId = v.Id, ShipmentId = v.ShipmentId, Sequence = last + 1, FromKind = from.Kind, FromId = from.Id, FromBranchId = from.BranchId,
                 ToKind = move.To.Kind, ToId = move.To.Id, ToBranchId = move.To.BranchId, Action = move.Action, OccurredAt = move.OccurredAt,
                 RecordedAt = now, ActorId = kit.Rc.MembershipId, SourceType = move.SourceType, SourceId = move.SourceId, Reason = move.Reason,
-                EvidenceId = move.EvidenceId,
+                EvidenceId = move.EvidenceId, ReversesId = options.ReversesId, FromLabel = from.Label, ToLabel = toLabel,
             };
             db.Add(m);
             v.HolderKind = move.To.Kind;
             v.HolderId = move.To.Id;
             v.HolderBranchId = move.To.BranchId;
+            v.SortingLabel = toLabel;
             v.State = HolderKinds.VolumeState(move.To.Kind);
             v.CurrentMovementId = m.Id;
             v.LastMovementAt = move.OccurredAt;
             await GrantHandlingAsync(v, move.To.BranchId, move.OccurredAt, ct);
-            records.Add(new MovementRecord(m.Id, v.Id, v.ShipmentId, m.Sequence, from, move.To));
+            records.Add(new MovementRecord(m.Id, v.Id, v.ShipmentId, m.Sequence, from, move.To with { Label = toLabel }));
         }
 
         var (summary, published) = Actions.TryGetValue(move.Action, out var a) ? a : ("Movimento de posse registrado", null);
@@ -86,8 +124,14 @@ public sealed class CustodyLedger(OpsKit kit) : ICustodyLedger
                 published is null ? null : new OpsKit.PublicData(published, $"{moved.Count} volume(s)", s.OriginAddress.Municipality),
                 move.SourceId);
             await ShipmentProjection.RecomputeAsync(kit, s, ct);
+            outbox.Publish(new DomainEvent("custodia.movimentada", "shipment", s.Id, move.To.BranchId ?? s.BranchId, s.ClientId,
+                new Dictionary<string, string>
+                {
+                    ["acao"] = move.Action, ["destino"] = move.To.Kind,
+                    ["volumes"] = moved.Count.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                }));
         }
-        kit.Audit.Record("custodia.move", "volume", null,
+        kit.Audit.Record(options.ReversesId is null ? "custodia.move" : "custodia.reverse", "volume", ids.Count == 1 ? ids[0] : null,
         [
             new FieldChange("action", null, move.Action), new FieldChange("to", null, move.To.Kind + (move.To.Id is { } tid ? ":" + tid : "")),
             new FieldChange("volumes", null, string.Join(",", ids)),
@@ -231,3 +275,6 @@ public sealed class SlaClockService(OpsKit kit, ISlaPolicyCatalog policies) : IS
         c.CanceledAt = at;
     }
 }
+
+/// <summary>Linha de ops.fn_volume_ledger_head (PK-07).</summary>
+public sealed record LedgerHead(long LastSequence, DateTimeOffset? LastPhysical);

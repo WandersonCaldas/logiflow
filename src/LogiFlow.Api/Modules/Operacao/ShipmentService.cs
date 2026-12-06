@@ -289,7 +289,7 @@ public sealed class ShipmentService(
     public static VolumeView ToVolumeView(Volume v, string? locationLabel = null, Shipment? s = null, int? total = null) => new(
         v.Id, v.Version, v.CreatedAt, v.UpdatedAt, v.BranchId, v.ClientId, v.ShipmentId, v.Ordinal, v.Code, OpsKit.Dec(v.WeightKg),
         OpsKit.Dec(v.LengthCm), OpsKit.Dec(v.WidthCm), OpsKit.Dec(v.HeightCm), v.State,
-        new HolderView(v.HolderKind, v.HolderId, v.HolderBranchId, locationLabel), s?.TrackingState, s?.TrackingCode, total);
+        new HolderView(v.HolderKind, v.HolderId, v.HolderBranchId, locationLabel ?? v.SortingLabel), s?.TrackingState, s?.TrackingCode, total);
 
     /// <summary>EP-10-02. Filial que recebeu volume transferido vê somente os volumes sob seu manejo (RN-10-04).</summary>
     public async Task<ShipmentDetail> DetailAsync(Guid id, CancellationToken ct)

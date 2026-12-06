@@ -1,0 +1,175 @@
+/* PK-07 · M12/M13 (custódia, conciliação, expedição e transferências). Paleta índigo dos tokens. */
+
+.lf-scan-reads {
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius-control);
+  list-style: none;
+}
+
+.lf-scan-reads li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lf-space-2);
+  padding: var(--lf-space-1) var(--lf-space-3);
+  border-bottom: 1px solid var(--lf-border);
+}
+
+.lf-scan-reads li:last-child {
+  border-bottom: 0;
+}
+
+.lf-scan-reads .lf-code {
+  overflow-wrap: anywhere;
+}
+
+.lf-scan-tags {
+  display: inline-flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: var(--lf-space-1);
+}
+
+.lf-tag {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: var(--lf-radius-small);
+  background: var(--lf-neutral-bg);
+  color: var(--lf-text);
+  font-size: var(--lf-text-compact);
+  line-height: 1.6;
+}
+
+.lf-tag--danger {
+  background: var(--lf-danger-bg);
+  color: var(--lf-danger);
+}
+
+.lf-tag--warning {
+  background: var(--lf-warning-bg);
+  color: var(--lf-warning);
+}
+
+.lf-tag--success {
+  background: var(--lf-success-bg);
+  color: var(--lf-success);
+}
+
+.lf-scan-missing summary {
+  cursor: pointer;
+  color: var(--lf-text);
+  font-weight: 600;
+}
+
+.lf-scan-missing ul,
+.lf-discrepancies {
+  margin: var(--lf-space-2) 0 0;
+  padding-left: var(--lf-space-5);
+}
+
+.lf-discrepancies li {
+  overflow-wrap: anywhere;
+}
+
+/* Contadores da posição de custódia. */
+.lf-counters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--lf-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lf-counters li {
+  padding: var(--lf-space-3);
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius-panel);
+  background: var(--lf-surface);
+  box-shadow: var(--lf-shadow-card);
+}
+
+.lf-counters strong {
+  display: block;
+  color: var(--lf-text);
+  font-size: var(--lf-text-subtitle);
+  font-variant-numeric: tabular-nums;
+}
+
+.lf-counters span {
+  color: var(--lf-muted);
+  font-size: var(--lf-text-compact);
+}
+
+/* Linha do tempo do extrato de movimentações. */
+.lf-ledger {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lf-ledger > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--lf-space-2) var(--lf-space-4);
+  padding: var(--lf-space-3) 0;
+  border-bottom: 1px solid var(--lf-border);
+}
+
+.lf-ledger > li:last-child {
+  border-bottom: 0;
+}
+
+.lf-ledger-move {
+  overflow-wrap: anywhere;
+}
+
+.lf-ledger-meta {
+  color: var(--lf-muted);
+  font-size: var(--lf-text-compact);
+}
+
+.lf-ledger-reversed .lf-ledger-move {
+  text-decoration: line-through;
+  text-decoration-color: var(--lf-border-active);
+}
+
+/* Resultado das leituras da estação. */
+.lf-station-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lf-station-results li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--lf-space-2);
+  padding: var(--lf-space-2) 0;
+  border-bottom: 1px solid var(--lf-border);
+  overflow-wrap: anywhere;
+}
+
+.lf-station-results li:last-child {
+  border-bottom: 0;
+}
+
+.lf-resolve-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--lf-space-2);
+  padding: var(--lf-space-3);
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius-control);
+}
+
+@media (max-width: 479px) {
+  .lf-ledger > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
