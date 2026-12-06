@@ -764,8 +764,8 @@ export function InvoiceDetailPage() {
               <h2 id="fatura-itens">Itens</h2>
               <span className="lf-panel-count">{inv.items.length}</span>
             </div>
-            <div className="lf-table-wrap lf-table-wrap--flush">
-              <table className="lf-table">
+            <div className="lf-table-wrap lf-table-wrap--flush" role="region" aria-label="Itens da fatura" tabIndex={0}>
+              <table className="lf-table lf-table--stack">
                 <caption className="lf-visually-hidden">Itens da fatura</caption>
                 <thead>
                   <tr>
@@ -797,7 +797,7 @@ export function InvoiceDetailPage() {
                     <th scope="row" colSpan={3}>
                       Total
                     </th>
-                    <td className="lf-num">
+                    <td data-label="Total" className="lf-num">
                       <strong>{formatMoney(draft ? sumMoney(inv.items.map((i) => i.amount)) : inv.billedTotal)}</strong>
                     </td>
                   </tr>

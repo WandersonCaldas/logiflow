@@ -802,8 +802,8 @@ export function SettlementDetailPage() {
               <h2 id="acerto-itens">Itens</h2>
               <span className="lf-panel-count">{s.items.length}</span>
             </div>
-            <div className="lf-table-wrap lf-table-wrap--flush">
-              <table className="lf-table">
+            <div className="lf-table-wrap lf-table-wrap--flush" role="region" aria-label="Itens do acerto" tabIndex={0}>
+              <table className="lf-table lf-table--stack">
                 <caption className="lf-visually-hidden">Itens do acerto</caption>
                 <thead>
                   <tr>
@@ -832,7 +832,7 @@ export function SettlementDetailPage() {
                     <th scope="row" colSpan={3}>
                       Total
                     </th>
-                    <td className="lf-num">
+                    <td data-label="Total" className="lf-num">
                       <strong>{formatMoney(s.total)}</strong>
                     </td>
                   </tr>
