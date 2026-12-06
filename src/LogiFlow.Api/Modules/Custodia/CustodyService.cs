@@ -21,6 +21,16 @@ public interface ICustodyIncidentSink
     Task DamagedOnReceiptAsync(Guid volumeId, Guid shipmentId, Guid movementId, Guid depotId, DateTimeOffset occurredAt, CancellationToken ct);
 }
 
+/// <summary>
+/// PK-09 · ponto de extensão do M19 (perdas): a tratativa resolve-loss da conciliação abre a proposta de baixa por perda
+/// na mesma transação, com a evidência do item; o volume continua bloqueado até a aprovação por outro supervisor no M19,
+/// que move a posse para Lost e libera o bloqueio. Não confirma a transação. Devolve o id da tratativa reversa.
+/// </summary>
+public interface ICustodyLossSink
+{
+    Task<Guid> ProposeLossAsync(Guid volumeId, Guid reconciliationId, Guid evidenceId, string reason, CancellationToken ct);
+}
+
 /// <summary>Apoio comum do PK-07: depósito no alcance, ocorrido pela política, evidência e projeções.</summary>
 public sealed class CustodyKit(OpsKit kit, IOperationalSettings settings)
 {

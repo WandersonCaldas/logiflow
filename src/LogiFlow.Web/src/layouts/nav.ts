@@ -144,6 +144,25 @@ clientNav
   );
 }
 // ---- fim PK-07 ----
+// ---- PK-09 · Entregas, ocorrências, comprovantes e reversa (M16–M19) ----
+{
+  adminNav
+    .find((g) => g.id === 'operacao')
+    ?.items.push(
+      { label: 'Entregas', to: '/admin/operacao/entregas', icon: 'check', any: ['entregas.read'], searchable: true },
+      { label: 'Ocorrências', to: '/admin/operacao/ocorrencias', icon: 'alert', any: ['ocorrencias.read'], searchable: true },
+      { label: 'Comprovantes', to: '/admin/operacao/comprovantes', icon: 'file', any: ['comprovantes.read'] },
+      { label: 'Reversa', to: '/admin/operacao/reversa', icon: 'swap', any: ['reversa.read'] },
+    );
+  clientNav
+    .find((g) => g.id === 'operacao')
+    ?.items.push(
+      { label: 'Ocorrências', to: '/cliente/ocorrencias', icon: 'alert', any: ['ocorrencias.read-client'] },
+      { label: 'Comprovantes', to: '/cliente/comprovantes', icon: 'file', any: ['comprovantes.read-client'] },
+      { label: 'Reentregas', to: '/cliente/reversa', icon: 'swap', any: ['reversa.read-client'] },
+    );
+}
+// ---- fim PK-09 ----
 
 export interface HeaderLinks {
   notifications: { to: string; cap: string };

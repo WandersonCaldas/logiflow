@@ -121,14 +121,29 @@ public sealed class RomaneiosTests(TestEnvironment env)
             .JsonAsync(HttpStatusCode.Conflict);
         Assert.Contains("posse do entregador", (string?)problem["detail"]);
 
-        // Entrega da primeira encomenda e retorno da segunda ao depósito.
+        // PK-09: entrega da primeira encomenda e insucesso da segunda pelos resultados de entrega (desfecho da parada
+        // registrado pelo M16); depois os volumes da segunda voltam ao depósito (M12).
         var later = env.Clock.GetUtcNow().AddMinutes(-5);
+        await Entregas.EntregasTestKit.ReasonsAsync(r.Os);
+        var file = await Entregas.EntregasTestKit.FileAsync(env, r.T, r.S.Os.Membership);
+        var draft = await (await r.Os.PostAsync("/api/v1/admin/comprovantes", Entregas.EntregasTestKit.ProofBody(r.Shipments[0], file, later)))
+            .JsonAsync(HttpStatusCode.Created);
+        var proof = await PostVersionedAsync(r.Os, $"/api/v1/admin/comprovantes/{Id(draft)}/validar", new { }, draft);
+        var first = await r.Os.GetJsonAsync($"/api/v1/admin/entregas/{r.Shipments[0]}");
+        Assert.Equal(id.ToString(), (string?)first["manifestId"]);
+        await PostVersionedAsync(r.Os, $"/api/v1/admin/entregas/{r.Shipments[0]}/concluir", new
+        {
+            volumeIds = byShipment[r.Shipments[0].ToString()], courierId = r.Courier, occurredAt = later, proofId = Id(proof),
+        }, first);
+        var second = await r.Os.GetJsonAsync($"/api/v1/admin/entregas/{r.Shipments[1]}");
+        await PostVersionedAsync(r.Os, $"/api/v1/admin/entregas/{r.Shipments[1]}/tentativas", new
+        {
+            volumeIds = byShipment[r.Shipments[1].ToString()], courierId = r.Courier, stopId = (string?)second["stopId"], occurredAt = later, reasonCode = "AUSENTE",
+        }, second, HttpStatusCode.Created);
         await AsSystemAsync(env, r.T, async (sp, _) =>
         {
-            var ledger = sp.GetRequiredService<ICustodyLedger>();
-            await ledger.MoveAsync(new CustodyMove(byShipment[r.Shipments[0].ToString()], new HolderRef(HolderKinds.Recipient), "delivery", later, "manifest", id), default);
-            await ledger.MoveAsync(new CustodyMove(byShipment[r.Shipments[1].ToString()], new HolderRef(HolderKinds.Depot, r.T.DepotA, r.T.BranchA),
-                "return-receive", later, "manifest", id), default);
+            await sp.GetRequiredService<ICustodyLedger>().MoveAsync(new CustodyMove(byShipment[r.Shipments[1].ToString()],
+                new HolderRef(HolderKinds.Depot, r.T.DepotA, r.T.BranchA), "return-receive", later, "manifest", id), default);
             return true;
         });
         executing = await r.Os.GetJsonAsync($"/api/v1/admin/romaneios/{id}");

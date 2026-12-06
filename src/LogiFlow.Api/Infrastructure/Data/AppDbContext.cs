@@ -92,6 +92,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     public DbSet<Modules.Custodia.Dispatch> Dispatches => Set<Modules.Custodia.Dispatch>();
     public DbSet<Modules.Custodia.Transfer> Transfers => Set<Modules.Custodia.Transfer>();
     public DbSet<Modules.Custodia.TransferVolume> TransferVolumes => Set<Modules.Custodia.TransferVolume>();
+    // ---- PK-09 · M16/M17/M18/M19 (entregas, ocorrências, comprovantes e reversa)
+    public DbSet<Modules.Entregas.DeliveryAttempt> DeliveryAttempts => Set<Modules.Entregas.DeliveryAttempt>();
+    public DbSet<Modules.Entregas.AttemptVolume> AttemptVolumes => Set<Modules.Entregas.AttemptVolume>();
+    public DbSet<Modules.Entregas.Incident> Incidents => Set<Modules.Entregas.Incident>();
+    public DbSet<Modules.Entregas.AddressCorrection> AddressCorrections => Set<Modules.Entregas.AddressCorrection>();
+    public DbSet<Modules.Entregas.Proof> Proofs => Set<Modules.Entregas.Proof>();
+    public DbSet<Modules.Entregas.ProofFile> ProofFiles => Set<Modules.Entregas.ProofFile>();
+    public DbSet<Modules.Entregas.ReverseCase> ReverseCases => Set<Modules.Entregas.ReverseCase>();
+    public DbSet<Modules.Entregas.ReverseVolume> ReverseVolumes => Set<Modules.Entregas.ReverseVolume>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -108,6 +117,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
         Modules.Importacoes.ImportacoesModel.Configure(b); // PK-06
         Modules.Roteirizacao.RoutingModel.Configure(b); // PK-08
         Modules.Custodia.CustodiaModel.Configure(b); // PK-07
+        Modules.Entregas.EntregasModel.Configure(b); // PK-09
 
         // Metadados comuns: versão como token de concorrência.
         foreach (var et in b.Model.GetEntityTypes().Where(t => typeof(Entity).IsAssignableFrom(t.ClrType) && !t.IsOwned()))
