@@ -263,14 +263,14 @@ public sealed class EntregasKit(OpsKit ops, IOperationalSettings settings, IClie
 }
 
 /// <summary>
-/// Compensação de custódia (M12) usada pelas correções do PK-09 enquanto o PK-07 não entra na main: grava o lançamento
-/// compensatório (reversesId) que restaura o holder de origem do movimento estornado, com sequência por volume, projeção
-/// no volume, manejo por filial, evento no livro e recomputação do estado. Quando o PK-07 entrar, este corpo passa a
-/// chamar <c>CustodyLedger.MoveAsync(move, new CustodyMoveOptions(ReversesId: ...))</c> sem mudar os chamadores.
+/// Compensação de custódia (M12) das correções do PK-09 sobre o modelo completo do PK-07: o lançamento compensatório
+/// (reversesId) restaura o holder de origem do movimento estornado pelo próprio <see cref="CustodyLedger"/>, que cuida da
+/// sequência por volume, projeção, manejo por filial, evento no livro, recomputação e outbox. Exige que o desfecho seja
+/// o último movimento do volume e que ainda não tenha sido compensado.
 /// </summary>
-public sealed class CustodyCompensation(OpsKit kit)
+public sealed class CustodyCompensation(OpsKit kit, CustodyLedger ledger)
 {
-    public async Task<Movement> CompensateAsync(Guid movementId, DateTimeOffset at, string sourceType, Guid sourceId, string reason, Guid? evidenceId,
+    public async Task<Guid> CompensateAsync(Guid movementId, DateTimeOffset at, string sourceType, Guid sourceId, string reason, Guid? evidenceId,
         CancellationToken ct)
     {
         var tenant = kit.Tenant;
@@ -283,43 +283,11 @@ public sealed class CustodyCompensation(OpsKit kit)
             throw Errors.State($"O volume {v.Code} teve movimento posterior; a compensação exige que o desfecho seja o último movimento.");
         if (await db.Set<Movement>().AnyAsync(m => m.TenantId == tenant && m.ReversesId == original.Id, ct))
             throw Errors.State($"O movimento do volume {v.Code} já foi compensado.");
-        var last = await db.Set<Movement>().Where(m => m.TenantId == tenant && m.VolumeId == v.Id).MaxAsync(m => (long?)m.Sequence, ct) ?? 0;
-        var m = new Movement
-        {
-            Id = Guid.CreateVersion7(), TenantId = tenant, BranchId = original.FromBranchId ?? original.BranchId, ClientId = v.ClientId, VolumeId = v.Id,
-            ShipmentId = v.ShipmentId, Sequence = last + 1, FromKind = v.HolderKind, FromId = v.HolderId, FromBranchId = v.HolderBranchId,
-            ToKind = original.FromKind, ToId = original.FromId, ToBranchId = original.FromBranchId, Action = "compensation", OccurredAt = at,
-            RecordedAt = kit.Now, ActorId = kit.Rc.MembershipId, SourceType = sourceType, SourceId = sourceId, ReversesId = original.Id,
-            Reason = reason, EvidenceId = evidenceId,
-        };
-        db.Add(m);
-        v.HolderKind = original.FromKind;
-        v.HolderId = original.FromId;
-        v.HolderBranchId = original.FromBranchId;
-        v.State = HolderKinds.VolumeState(original.FromKind);
-        v.CurrentMovementId = m.Id;
-        v.LastMovementAt = at;
-        if (original.FromBranchId is { } b)
-        {
-            var rows = await db.Set<VolumeBranchAccess>().Where(x => x.TenantId == tenant && x.VolumeId == v.Id).ToListAsync(ct);
-            foreach (var r in rows) r.ActiveHandling = r.BranchId == b;
-            var row = rows.SingleOrDefault(r => r.BranchId == b);
-            if (row is null)
-                db.Add(new VolumeBranchAccess
-                {
-                    Id = Guid.CreateVersion7(), TenantId = tenant, BranchId = b, ClientId = v.ClientId, VolumeId = v.Id, ShipmentId = v.ShipmentId,
-                    ActiveHandling = true, FirstAt = at, LastAt = at,
-                });
-            else row.LastAt = at;
-        }
-        var s = await db.Set<Shipment>().SingleAsync(x => x.TenantId == tenant && x.Id == v.ShipmentId, ct);
-        kit.AppendShipmentEvent(s, "custody.compensation", at, $"Lançamento compensatório de custódia: volume {v.Ordinal} ({v.Code}) volta para {original.FromKind}.",
-            [new FieldChangeView("holder", original.ToKind, original.FromKind)], sourceId: sourceId);
-        await ShipmentProjection.RecomputeAsync(kit, s, ct);
+        var moved = await ledger.MoveAsync(new CustodyMove([v.Id], new HolderRef(original.FromKind, original.FromId, original.FromBranchId), "compensation", at,
+            sourceType, sourceId, reason, evidenceId), new CustodyMoveOptions(ReversesId: original.Id, AllowBlocked: true), ct);
         kit.Audit.Record("custodia.reverse", "volume", v.Id,
             [new FieldChange("reverses", null, original.Id.ToString()), new FieldChange("to", original.ToKind, original.FromKind)], reason,
-            branchId: m.BranchId, clientId: v.ClientId);
-        await kit.SaveAsync(ct);
-        return m;
+            branchId: original.FromBranchId ?? original.BranchId, clientId: v.ClientId);
+        return moved.Single().MovementId;
     }
 }

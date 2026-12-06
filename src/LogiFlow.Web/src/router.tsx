@@ -66,6 +66,11 @@ import { ClientImportDetailPage, ClientImportsPage } from './pages/client/Import
 import { OptimizationPage, RouteEditorPage, RoutesPage } from './pages/admin/operacao/RoutesPages';
 import { ManifestDetailPage, ManifestsPage } from './pages/admin/operacao/ManifestsPages';
 // ---- fim PK-08 ----
+// ---- PK-07 · imports ----
+import { CustodyPositionPage, CustodyStationPage, CustodyVolumePage, ReconciliationDetailPage, ReconciliationsPage } from './pages/admin/operacao/CustodyPages';
+import { DispatchDetailPage, DispatchQueuePage } from './pages/admin/operacao/DispatchPages';
+import { TransferDetailPage, TransferNewPage, TransfersPage } from './pages/admin/operacao/TransferPages';
+// ---- fim PK-07 ----
 // ---- PK-09 · imports ----
 import { DeliveriesPage, DeliveryDetailPage, ProofDetailPage, ProofsPage } from './pages/admin/operacao/EntregasPages';
 import { IncidentDetailPage, IncidentsPage, ReverseDetailPage, ReversePage } from './pages/admin/operacao/PosEntregaPages';
@@ -161,6 +166,18 @@ export const routes: RouteObject[] = [
           { path: 'operacao/romaneios', element: guard(['romaneios.read'], <ManifestsPage />) },
           { path: 'operacao/romaneios/:id', element: guard(['romaneios.read'], <ManifestDetailPage />) },
           // ---- fim PK-08 ----
+          // ---- PK-07 · Custódia, conferência, transferências e expedição (M12/M13) ----
+          { path: 'operacao/custodia', element: guard(['custodia.read'], <CustodyPositionPage />) },
+          { path: 'operacao/custodia/estacao', element: guard(['custodia.receive', 'custodia.reconcile'], <CustodyStationPage />) },
+          { path: 'operacao/custodia/volumes/:id', element: guard(['custodia.read'], <CustodyVolumePage />) },
+          { path: 'operacao/custodia/conciliacoes', element: guard(['custodia.read'], <ReconciliationsPage />) },
+          { path: 'operacao/custodia/conciliacoes/:id', element: guard(['custodia.read'], <ReconciliationDetailPage />) },
+          { path: 'operacao/expedicao', element: guard(['expedicao.read'], <DispatchQueuePage />) },
+          { path: 'operacao/expedicao/:id', element: guard(['expedicao.read'], <DispatchDetailPage />) },
+          { path: 'operacao/transferencias', element: guard(['expedicao.read-transfer'], <TransfersPage />) },
+          { path: 'operacao/transferencias/novo', element: guard(['expedicao.create-transfer'], <TransferNewPage />) },
+          { path: 'operacao/transferencias/:id', element: guard(['expedicao.read-transfer'], <TransferDetailPage />) },
+          // ---- fim PK-07 ----
           // ---- PK-09 · Entregas, ocorrências, comprovantes e reversa (M16–M19) ----
           { path: 'operacao/entregas', element: guard(['entregas.read'], <DeliveriesPage />) },
           { path: 'operacao/entregas/:id', element: guard(['entregas.read'], <DeliveryDetailPage />) },

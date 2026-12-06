@@ -526,3 +526,23 @@ public sealed class IncidentBatchJob : IJobHandler
         return (await svc.ActionAsync(item.Id, item.Version, input, ct)).Id;
     }, ct);
 }
+
+/// <summary>
+/// PK-07 → PK-09 (<see cref="Custodia.ICustodyIncidentSink"/>): avaria no recebimento abre (ou atualiza) a ocorrência de
+/// custódia do volume na mesma transação do bloqueio. Motivo padrão provisório: código AVARIA do M25; sem cadastro ativo,
+/// usa um retrato fixo de categoria custody (severidade 3), para que a avaria nunca fique sem tratativa.
+/// </summary>
+public sealed class CustodyIncidentSink(EntregasKit k, IReasonCatalog reasons, IncidentService incidents) : Custodia.ICustodyIncidentSink
+{
+    public const string DamageReason = "AVARIA";
+
+    public async Task DamagedOnReceiptAsync(Guid volumeId, Guid shipmentId, Guid movementId, Guid depotId, DateTimeOffset occurredAt, CancellationToken ct)
+    {
+        var reason = await reasons.ResolveAsync(DamageReason, ct);
+        if (reason is not { Active: true })
+            reason = new ReasonSnapshot(Guid.Empty, DamageReason, 0, "custody", 3, "Avaria no recebimento", "Volume avariado", false, false, true);
+        var s = await k.ShipmentAsync(shipmentId, true, ct);
+        var v = (await k.VolumesAsync(s.Id, ct)).Single(x => x.Id == volumeId);
+        await incidents.RecordAsync(s, [v], reason, occurredAt, $"Avaria registrada no recebimento (movimento {movementId}, depósito {depotId}).", [], null, ct);
+    }
+}

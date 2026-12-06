@@ -86,6 +86,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     public DbSet<Modules.Roteirizacao.Optimization> Optimizations => Set<Modules.Roteirizacao.Optimization>();
     public DbSet<Modules.Roteirizacao.Manifest> Manifests => Set<Modules.Roteirizacao.Manifest>();
     public DbSet<Modules.Roteirizacao.ManifestRevision> ManifestRevisions => Set<Modules.Roteirizacao.ManifestRevision>();
+    // ---- PK-07 · M12 (conciliação física) e M13 (expedição e transferências)
+    public DbSet<Modules.Custodia.Reconciliation> Reconciliations => Set<Modules.Custodia.Reconciliation>();
+    public DbSet<Modules.Custodia.ReconciliationItem> ReconciliationItems => Set<Modules.Custodia.ReconciliationItem>();
+    public DbSet<Modules.Custodia.Dispatch> Dispatches => Set<Modules.Custodia.Dispatch>();
+    public DbSet<Modules.Custodia.Transfer> Transfers => Set<Modules.Custodia.Transfer>();
+    public DbSet<Modules.Custodia.TransferVolume> TransferVolumes => Set<Modules.Custodia.TransferVolume>();
     // ---- PK-09 · M16/M17/M18/M19 (entregas, ocorrências, comprovantes e reversa)
     public DbSet<Modules.Entregas.DeliveryAttempt> DeliveryAttempts => Set<Modules.Entregas.DeliveryAttempt>();
     public DbSet<Modules.Entregas.AttemptVolume> AttemptVolumes => Set<Modules.Entregas.AttemptVolume>();
@@ -110,6 +116,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
         Modules.Operacao.OperacaoModel.Configure(b); // PK-04
         Modules.Importacoes.ImportacoesModel.Configure(b); // PK-06
         Modules.Roteirizacao.RoutingModel.Configure(b); // PK-08
+        Modules.Custodia.CustodiaModel.Configure(b); // PK-07
         Modules.Entregas.EntregasModel.Configure(b); // PK-09
 
         // Metadados comuns: versão como token de concorrência.

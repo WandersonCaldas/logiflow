@@ -31,8 +31,11 @@ public interface IShipmentCommands
     Task<ShipmentCreated> CreateAsync(ShipmentDraft draft, CancellationToken ct);
 }
 
-/// <summary>Holder sem PII (tipos.md). Id obrigatório para depósito, entregador e transferência.</summary>
-public sealed record HolderRef(string Kind, Guid? Id = null, Guid? BranchId = null)
+/// <summary>
+/// Holder sem PII (tipos.md). Id obrigatório para depósito, entregador e transferência. <paramref name="Label"/> é o
+/// locationLabel (posição interna de triagem no depósito, PK-07).
+/// </summary>
+public sealed record HolderRef(string Kind, Guid? Id = null, Guid? BranchId = null, string? Label = null)
 {
     public static readonly HolderRef None = new(HolderKinds.None);
 }
@@ -49,7 +52,10 @@ public sealed record MovementRecord(Guid MovementId, Guid VolumeId, Guid Shipmen
 
 public interface ICustodyLedger
 {
-    /// <summary>Move todos os volumes ou nenhum (mesma transação). Transição inválida → 409 ESTADO_INVALIDO.</summary>
+    /// <summary>
+    /// Move todos os volumes ou nenhum (mesma transação). Transição inválida ou volume bloqueado em disputa (PK-07,
+    /// RN-12-02) → 409 ESTADO_INVALIDO; ocorrido antes do último evento físico do volume → 400 /occurredAt retroativo.
+    /// </summary>
     Task<IReadOnlyList<MovementRecord>> MoveAsync(CustodyMove move, CancellationToken ct);
 }
 

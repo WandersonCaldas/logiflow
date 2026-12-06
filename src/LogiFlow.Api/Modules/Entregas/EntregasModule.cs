@@ -22,6 +22,8 @@ public static class EntregasModule
         services.AddScoped<ReverseService>();
         services.AddScoped<IExecutionReader, ExecutionReader>();
         services.AddScoped<IExecutionFinancialGuard, NoFinancialGuard>();
+        services.AddScoped<Custodia.ICustodyIncidentSink, CustodyIncidentSink>(); // ganchos do PK-07
+        services.AddScoped<Custodia.ICustodyLossSink, CustodyLossSink>();
         services.AddSingleton<IJobHandler, DeliveryBatchJob>();
         services.AddSingleton<IJobHandler, IncidentBatchJob>();
     }

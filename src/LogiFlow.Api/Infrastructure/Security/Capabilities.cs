@@ -36,7 +36,7 @@ public static partial class CapabilityCatalog
 public static class BaseRoleTemplates
 {
     /// <summary>Incrementar ao mudar a matriz; o migrate sincroniza perfis builtIn existentes.</summary>
-    public const int Version = 1;
+    public const int Version = 2;
 
     public static readonly IReadOnlyDictionary<string, string> Names = new Dictionary<string, string>
     {

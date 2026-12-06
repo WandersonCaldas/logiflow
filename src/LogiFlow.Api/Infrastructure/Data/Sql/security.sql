@@ -652,6 +652,66 @@ CREATE POLICY p_scope ON ops.manifest_revision
 GRANT SELECT, INSERT, UPDATE ON ops.route, ops.stop, ops.stop_volume, ops.optimization, ops.manifest, ops.manifest_revision
   TO logiflow_runtime;
 GRANT DELETE ON ops.stop, ops.stop_volume TO logiflow_runtime;
+-- ================================================================ PK-07 · M12 custódia completa/conciliação e M13 expedição/transferências
+-- Tabelas novas do schema ops (as políticas de ops são recriadas pelo laço do bloco PK-04, que roda antes deste).
+-- Conciliação e expedição: somente administrativo, pela filial do depósito. Transferência: bilateral (origem ou
+-- destino no alcance); o serviço autoriza origem para criar/embarcar/cancelar e destino para receber.
+ALTER TABLE ops.reconciliation ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.reconciliation FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.reconciliation_item ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.reconciliation_item FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.dispatch ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.dispatch FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.transfer ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.transfer FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.transfer_volume ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.transfer_volume FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY p_scope ON ops.reconciliation
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON ops.reconciliation_item
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON ops.dispatch
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON ops.transfer
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND (sys.branch_ok(from_branch_id) OR sys.branch_ok(to_branch_id)))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND (sys.branch_ok(from_branch_id) OR sys.branch_ok(to_branch_id)));
+CREATE POLICY p_scope ON ops.transfer_volume
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND (sys.branch_ok(from_branch_id) OR sys.branch_ok(to_branch_id)))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND (sys.branch_ok(from_branch_id) OR sys.branch_ok(to_branch_id)));
+
+-- Destino da transferência (TL-13-04): depósitos ativos de filiais ativas da empresa, somente código e nome, sem abrir
+-- org.depot/org.branch fora do alcance. Responde apenas no contexto administrativo.
+CREATE OR REPLACE FUNCTION ops.fn_transfer_depots()
+RETURNS TABLE (depot_id uuid, depot_code text, depot_name text, branch_id uuid, branch_code text, branch_name text)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  SELECT d.id, d.code::text, d.name::text, b.id, b.code::text, b.name::text
+  FROM org.depot d
+  JOIN org.branch b ON b.tenant_id = d.tenant_id AND b.id = d.branch_id
+  WHERE sys.ctx_portal() = 'admin' AND d.tenant_id = sys.ctx_tenant() AND d.active AND b.active
+  ORDER BY b.name, d.name $$;
+REVOKE ALL ON FUNCTION ops.fn_transfer_depots() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION ops.fn_transfer_depots() TO logiflow_runtime;
+
+-- Cabeça do livro de custódia de um volume (última sequência e último evento físico, sem compensações nem movimentos
+-- estornados), independente da filial do leitor: a filial de destino de uma transferência continua o mesmo livro sem
+-- enxergar os movimentos da origem. Devolve só números; o volume já foi lido e travado sob RLS pelo chamador.
+CREATE OR REPLACE FUNCTION ops.fn_volume_ledger_head(p_volume uuid)
+RETURNS TABLE (last_sequence bigint, last_physical timestamptz)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  SELECT COALESCE(max(m.sequence), 0)::bigint,
+         max(m.occurred_at) FILTER (WHERE m.reverses_id IS NULL AND NOT EXISTS (
+           SELECT 1 FROM ops.movement r WHERE r.tenant_id = m.tenant_id AND r.reverses_id = m.id))
+  FROM ops.movement m
+  WHERE m.tenant_id = sys.ctx_tenant() AND m.volume_id = p_volume $$;
+REVOKE ALL ON FUNCTION ops.fn_volume_ledger_head(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION ops.fn_volume_ledger_head(uuid) TO logiflow_runtime;
+
+GRANT SELECT, INSERT, UPDATE ON ops.reconciliation, ops.reconciliation_item, ops.dispatch, ops.transfer, ops.transfer_volume
+  TO logiflow_runtime;
 -- ================================================================ PK-09 · M16/M17/M18/M19 (entregas, ocorrências, comprovantes e reversa)
 -- Depois do bloco PK-04 (que derruba as políticas e revoga os grants do schema ops). Escopo T/B/C da encomenda: filial
 -- comercial no alcance ou manejo ativo de algum volume da encomenda pela filial (RN-10-04, só administrativo); o portal

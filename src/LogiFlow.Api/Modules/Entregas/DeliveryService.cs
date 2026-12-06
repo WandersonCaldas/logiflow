@@ -482,7 +482,7 @@ public sealed class DeliveryService(
             if (original.Outcome == AttemptOutcomes.Success)
             {
                 if (row.MovementId is not { } mid) throw Errors.State("O resultado não tem movimento de custódia a compensar.");
-                movementId = (await compensation.CompensateAsync(mid, at, "delivery_attempt", reversal.Id, reason, evidence.Id, ct)).Id;
+                movementId = await compensation.CompensateAsync(mid, at, "delivery_attempt", reversal.Id, reason, evidence.Id, ct);
             }
             row.Active = false;
             Db.Add(new AttemptVolume

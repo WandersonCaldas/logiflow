@@ -17,7 +17,8 @@ namespace LogiFlow.Api.Modules.Entregas;
 /// lançamento compensatório do M12.
 /// </summary>
 public sealed class ReverseService(
-    EntregasKit k, ICustodyLedger ledger, IRouteExecution routes, ProofService proofs, CustodyCompensation compensation, IExecutionFinancialGuard financial)
+    EntregasKit k, CustodyLedger ledger, IRouteExecution routes, ProofService proofs, CustodyCompensation compensation, IExecutionFinancialGuard financial,
+    Custodia.CustodyKit custody)
 {
     private AppDbContext Db => k.Db;
     private OpsKit Ops => k.Ops;
@@ -517,6 +518,34 @@ public sealed class ReverseService(
         return c;
     }
 
+    /// <summary>
+    /// PK-07 → PK-09 (<see cref="Custodia.ICustodyLossSink"/>): tratativa resolve-loss da conciliação abre a proposta de perda
+    /// com a evidência do item, sem confirmar a transação. O volume segue bloqueado até a aprovação por outro supervisor.
+    /// </summary>
+    public async Task<Guid> ProposeFromCustodyAsync(Guid volumeId, Guid reconciliationId, Guid evidenceId, string reason, CancellationToken ct)
+    {
+        var tenant = k.Tenant;
+        var shipmentId = await Db.Set<Volume>().Where(v => v.TenantId == tenant && v.Id == volumeId).Select(v => v.ShipmentId).SingleAsync(ct);
+        await Ops.LockAsync("shipment-exec:" + shipmentId, ct);
+        var s = await k.ShipmentAsync(shipmentId, true, ct);
+        var v = (await k.VolumesAsync(s.Id, ct)).Single(x => x.Id == volumeId);
+        if (VolumeStates.Terminal(v.State)) throw Errors.State($"O volume {v.Code} já está em estado terminal.");
+        if (await Db.Set<ReverseVolume>().AnyAsync(r => r.TenantId == tenant && r.Active && r.VolumeId == volumeId, ct))
+            throw Errors.Duplicate($"O volume {v.Code} já está em tratativa reversa ativa; registre a perda nela pela Reversa.");
+        var c = NewCase(s, ReverseKinds.Loss, reason, null);
+        Propose(c, [volumeId], reason, evidenceId);
+        Db.Add(c);
+        AddVolumes(c, s, [v]);
+        Ops.AppendShipmentEvent(s, "reverse.loss-proposed", k.Now, $"Baixa por perda proposta na conciliação física para o volume {v.Code}: {reason}",
+            [new FieldChangeView("case", null, c.Id.ToString()), new FieldChangeView("reconciliation", null, reconciliationId.ToString())], sourceId: c.Id);
+        k.Audit.Record("reversa.record-loss", "reverse_case", c.Id,
+            [new FieldChange("stage", null, "propose"), new FieldChange("volumes", null, volumeId.ToString()), new FieldChange("reconciliation", null, reconciliationId.ToString())],
+            reason, branchId: s.BranchId, clientId: s.ClientId);
+        PublishLoss(s, c, "proposed", [volumeId], k.Now);
+        k.Touch(s);
+        return c.Id;
+    }
+
     private void Propose(ReverseCase c, IReadOnlyCollection<Guid> ids, string reason, Guid evidenceId)
     {
         c.LossProposedBy = Ops.Rc.RequireMembership();
@@ -575,7 +604,10 @@ public sealed class ReverseService(
             throw Errors.Rule("A perda exige aprovação por outro supervisor, diferente de quem a propôs.");
         if (await routes.ActiveStopForShipmentAsync(s.Id, ct) is { Status: StopStates.Planned } stop && stop.VolumeIds.Any(ids.Contains))
             throw Errors.State("O volume está designado em parada de romaneio em execução; remova-o do percurso antes de aprovar a perda.");
-        var moved = await ledger.MoveAsync(new CustodyMove(ids, new HolderRef(HolderKinds.Lost), "loss", now, "reverse_case", c.Id, reason, c.EvidenceId), ct);
+        // Volume bloqueado em divergência (PK-07) pode ser baixado: a perda aprovada é a tratativa final e libera o bloqueio.
+        var moved = await ledger.MoveAsync(new CustodyMove(ids, new HolderRef(HolderKinds.Lost), "loss", now, "reverse_case", c.Id, reason, c.EvidenceId),
+            new CustodyMoveOptions(AllowBlocked: true), ct);
+        foreach (var v in picked.Where(v => v.Blocked)) await custody.UnblockAsync(v, c.Id, now, "baixa por perda aprovada", reason, ct);
         var byVolume = moved.ToDictionary(m => m.VolumeId, m => m.MovementId);
         foreach (var r in rows)
         {
@@ -683,4 +715,11 @@ public sealed class ReverseService(
         await Ops.SaveAsync(ct);
         return c;
     }
+}
+
+/// <summary>PK-07 → PK-09 (<see cref="Custodia.ICustodyLossSink"/>): resolve-loss da conciliação vira proposta de perda no M19.</summary>
+public sealed class CustodyLossSink(ReverseService reverses) : Custodia.ICustodyLossSink
+{
+    public Task<Guid> ProposeLossAsync(Guid volumeId, Guid reconciliationId, Guid evidenceId, string reason, CancellationToken ct) =>
+        reverses.ProposeFromCustodyAsync(volumeId, reconciliationId, evidenceId, reason, ct);
 }
