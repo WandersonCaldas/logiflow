@@ -246,3 +246,17 @@ Novidades:
 - Retenção agendada: comando `retention-schedule` e serviço Compose `retention`. Roda diariamente às 03:00 de America/Sao_Paulo, com credencial de runtime e container somente leitura. É idempotente por marca diária e lock por empresa, e aceita simulação por `LOGIFLOW_RETENTION_DRY_RUN`. A rotina manual `migrate retention-run` continua disponível.
 
 A trilha de auditoria fica sem expurgo, porque o D04 não fixa prazo.
+
+## Execução autônoma PK-03 a PK-12 concluída (2026-12-06)
+
+Todos os pacotes de PK-03 a PK-12 estão integrados à `main` local e aguardam a revisão independente do Codex. A semente de demonstração (`seed-demo`) cobre todas as telas dos dois portais. O manual de uso foi reescrito para todas as funcionalidades.
+
+Validação final na `main`, em Docker:
+- Backend: 273/273 unitários e 196/196 de integração, com validação de DI.
+- Vitest: 157/157.
+- Build, lint e typecheck limpos; gitleaks limpo no histórico.
+- E2E contra a pilha real (Nginx, API e banco com a semente): 191 passaram, 44 ignorados por serem exclusivos do build e 1 falha intermitente corrigida. Depois da correção, `client.spec.ts` repetido 3 vezes passou 24/24.
+
+O nome do banco passou a ser configurável no Compose (`LOGIFLOW_DB_NAME`, padrão `logiflow`). A pilha de desenvolvimento usa `logiflow_demo`, com a semente nova. O banco anterior foi preservado.
+
+PK-13 e PK-14 seguem como fase de validação conjunta com o proprietário.

@@ -9,6 +9,8 @@ test.describe('Shell do cliente', () => {
     await signIn(page);
     await page.getByRole('button', { name: 'Entrar em Loja Fictícia Comércio S.A.' }).click();
     await expect(page).toHaveURL(/\/cliente$/);
+    // A seleção de contexto ainda pode estar desmontando quando a URL muda.
+    await expect(page.getByRole('button', { name: /^Entrar em / })).toHaveCount(0);
     await expect(page.locator('main').getByText(/Loja Fictícia Comércio S.A./)).toBeVisible();
     await expectAccessible(page, 'painel do cliente');
     await expectNoHorizontalScroll(page);

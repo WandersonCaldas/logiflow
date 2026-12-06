@@ -10,7 +10,7 @@ x-secrets: &secrets
 x-api-env: &apienv
   ASPNETCORE_ENVIRONMENT: ${LOGIFLOW_ENV:-Development}
   LogiFlow__Database__Host: postgres
-  LogiFlow__Database__Name: logiflow
+  LogiFlow__Database__Name: ${LOGIFLOW_DB_NAME:-logiflow}
   LogiFlow__Secrets__Dir: /run/secrets/logiflow
   LogiFlow__Storage__Endpoint: http://minio:9000
   LogiFlow__Scanner__Host: scan
