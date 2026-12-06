@@ -76,6 +76,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     public DbSet<Modules.Operacao.RouteReservation> RouteReservations => Set<Modules.Operacao.RouteReservation>();
     public DbSet<Modules.Operacao.SlaClock> SlaClocks => Set<Modules.Operacao.SlaClock>();
     public DbSet<Modules.Operacao.OperationalDocument> OperationalDocuments => Set<Modules.Operacao.OperationalDocument>();
+    // ---- PK-08 · M14/M15 (rotas, paradas, roteirizações e romaneios)
+    public DbSet<Modules.Roteirizacao.Route> Routes => Set<Modules.Roteirizacao.Route>();
+    public DbSet<Modules.Roteirizacao.Stop> Stops => Set<Modules.Roteirizacao.Stop>();
+    public DbSet<Modules.Roteirizacao.StopVolume> StopVolumes => Set<Modules.Roteirizacao.StopVolume>();
+    public DbSet<Modules.Roteirizacao.Optimization> Optimizations => Set<Modules.Roteirizacao.Optimization>();
+    public DbSet<Modules.Roteirizacao.Manifest> Manifests => Set<Modules.Roteirizacao.Manifest>();
+    public DbSet<Modules.Roteirizacao.ManifestRevision> ManifestRevisions => Set<Modules.Roteirizacao.ManifestRevision>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -89,6 +96,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
         ConfigureAuditoria(b); // PK-12
         Modules.Tarifas.TarifasModel.Configure(b); // PK-05
         Modules.Operacao.OperacaoModel.Configure(b); // PK-04
+        Modules.Roteirizacao.RoutingModel.Configure(b); // PK-08
 
         // Metadados comuns: versão como token de concorrência.
         foreach (var et in b.Model.GetEntityTypes().Where(t => typeof(Entity).IsAssignableFrom(t.ClrType) && !t.IsOwned()))
