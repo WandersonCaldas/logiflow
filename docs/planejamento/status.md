@@ -24,6 +24,7 @@ Ao entregar cada pacote, adicionar uma linha com ID, estado (`planejado`, `em an
 | PK-04 | em revisão | `4b7b39e` (integrado à `main`) | Backend 117/117 unitários + 120/120 integração na `main` integrada; Vitest 96/96; E2E sobre o build 176/176 (4 ignorados); gitleaks limpo; OpenAPI só acréscimos | Faturamento (PK-10); custódia e frota completas (PK-07/PK-08); redação de PDFs já emitidos na anonimização (PK-12) | pendente |
 | PK-06 | em revisão | `267d645` (integrado à `main`) | Backend 149/149 unitários + 128/128 integração na `main` integrada; Vitest 104/104; E2E sobre o build 184/184 (4 ignorados); sem pacotes vulneráveis; gitleaks limpo; OpenAPI só acréscimos | Correção do `FileInspector` do M23 (fórmula com prefixo `x:f` e CSV com BOM e UTF-8 inválido), já barrados pelo leitor do PK-06 | pendente |
 | PK-08 | em revisão | `5735baa` (integrado à `main`) | Backend 160/160 unitários + 139/139 integração na `main` integrada; Vitest 113/113; E2E sobre o build 192/192; gitleaks limpo; OpenAPI só acréscimos | Saída integrada ao romaneio (PK-07, contrato `IManifestRelease`); resultado de parada real (PK-09); semente de demonstração de rotas | pendente |
+| PK-07 | em revisão | `074b979` (integrado à `main`) | Backend 199/199 unitários + 149/149 integração na `main` integrada; Vitest 125/125; E2E sobre o build 200/200 (4 ignorados); gitleaks limpo; OpenAPI só acréscimos | Baixa por perda e ocorrência automática por avaria (PK-09, via `ICustodyIncidentSink`) | pendente |
 
 ### PK-01 — evidências
 
@@ -160,3 +161,21 @@ M15 (romaneios, EP-15-01..08):
 Contratos para os próximos pacotes: `IManifestRelease`, `IRouteExecution` e `IManifestDispatchHooks`.
 
 Telas: TL-14-01..03 e TL-15-01..02. O editor de rota é operável por teclado e anuncia as mudanças por região viva.
+
+### PK-07 — evidências
+
+Commit `074b979`, migration `20261206021541_PK07Custodia`.
+
+M12:
+- Posição de custódia com contadores, recebimento e triagem individual e em lote.
+- Conciliação com tratativa por supervisor e compensação do último movimento com evidência.
+- Extrato do volume e sonda `IClientDependencyProbe`.
+
+M13:
+- Expedição com conferência por leitura e liberação atômica pelo contrato `IManifestRelease` do PK-08.
+- `IManifestDispatchHooks`: reabrir ou cancelar o romaneio cancela a expedição aberta.
+- Transferências com reserva, embarque por leitura exata, chegada parcial e relação A4.
+
+Cobre RNF-02 (If-Match e Idempotency-Key) e RNF-06 (RLS FORCE), com NT-02/NT-06. Também corrige o `FileInspector` do M23: fórmula com prefixo `x:f` e CSV com BOM e UTF-8 inválido agora são rejeitados.
+
+Na integração, o orquestrador corrigiu o gerador `infra/scripts/gen-capabilities.sh`, que descartava perfis quando a mesma capacidade aparecia em vários endpoints com listas diferentes. PL ganhou `coletas.execute` e `custodia.read`, e FI ganhou `encomendas.read`, como a matriz prevê. A versão dos perfis-base subiu para 2, para sincronizar as empresas existentes (ver D19).

@@ -106,8 +106,11 @@ public sealed class CustodiaTests(TestEnvironment env)
         await au.Api.GetAsync($"{Base}/volumes/{vols[0].Id}").AssertStatusAsync(HttpStatusCode.OK);
         await au.Api.PostAsync($"{Base}/volumes/{loose[0].Id}/receber", new { depotId = t.DepotA, occurredAt = at, condition = "ok" }, ifMatch: "\"v1\"")
             .AssertStatusAsync(HttpStatusCode.Forbidden);
+        // PL lê a custódia (EP-12-01); FI não tem custodia.read.
         var pl = await SignedAsync(env, t, "PL", [t.BranchA]);
-        await pl.Api.GetAsync($"{Base}/volumes").AssertStatusAsync(HttpStatusCode.Forbidden);
+        await pl.Api.GetAsync($"{Base}/volumes").AssertStatusAsync(HttpStatusCode.OK);
+        var fi = await SignedAsync(env, t, "FI", [t.BranchA]);
+        await fi.Api.GetAsync($"{Base}/volumes").AssertStatusAsync(HttpStatusCode.Forbidden);
         var opB = await SignedAsync(env, t, "OP", [t.BranchB]);
         await opB.Api.GetAsync($"{Base}/volumes/{vols[0].Id}").AssertStatusAsync(HttpStatusCode.NotFound);
         Assert.DoesNotContain(vols[0].Id.ToString(),
@@ -263,7 +266,7 @@ public sealed class CustodiaTests(TestEnvironment env)
         Assert.True((bool)(await VolumeAsync(op.Api, stray[0].Id))["blocked"]!);
         Assert.False((bool)(await VolumeAsync(op.Api, vols[0].Id))["blocked"]!);
 
-        // Listagem e detalhe; OP não trata (supervisor); PL não lê.
+        // Listagem e detalhe; OP não trata (supervisor); FI não lê (custodia.read é por capacidade, ver D19).
         var list = await op.Api.GetJsonAsync($"{Base}/conciliacoes?depotId={t.DepotA}&status=open");
         Assert.Contains(id.ToString(), list["items"]!.AsArray().Select(i => (string?)i!["id"]));
         var detail = await op.Api.GetJsonAsync($"{Base}/conciliacoes/{id}");
@@ -272,8 +275,8 @@ public sealed class CustodiaTests(TestEnvironment env)
         await op.Api.PostAsync($"{Base}/conciliacoes/{id}/resolver",
                 new { items = new[] { new { itemId = Item("missing"), decision = "release", note = "Achado" } }, reason = "Conferência" }, ifMatch: Tag(detail))
             .AssertStatusAsync(HttpStatusCode.Forbidden);
-        var pl = await SignedAsync(env, t, "PL", [t.BranchA]);
-        await pl.Api.GetAsync($"{Base}/conciliacoes/{id}").AssertStatusAsync(HttpStatusCode.Forbidden);
+        var fi = await SignedAsync(env, t, "FI", [t.BranchA]);
+        await fi.Api.GetAsync($"{Base}/conciliacoes/{id}").AssertStatusAsync(HttpStatusCode.Forbidden);
 
         // Perda depende do M19 → 422; contagem aceita em ausente → 400.
         await s.Os.Api.PostAsync($"{Base}/conciliacoes/{id}/resolver",
