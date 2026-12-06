@@ -101,6 +101,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     public DbSet<Modules.Entregas.ProofFile> ProofFiles => Set<Modules.Entregas.ProofFile>();
     public DbSet<Modules.Entregas.ReverseCase> ReverseCases => Set<Modules.Entregas.ReverseCase>();
     public DbSet<Modules.Entregas.ReverseVolume> ReverseVolumes => Set<Modules.Entregas.ReverseVolume>();
+    // ---- PK-11 · M20 (pausas de SLA)
+    public DbSet<Modules.Indicadores.SlaPause> SlaPauses => Set<Modules.Indicadores.SlaPause>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -118,6 +120,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
         Modules.Roteirizacao.RoutingModel.Configure(b); // PK-08
         Modules.Custodia.CustodiaModel.Configure(b); // PK-07
         Modules.Entregas.EntregasModel.Configure(b); // PK-09
+        Modules.Indicadores.IndicadoresModel.Configure(b); // PK-11
 
         // Metadados comuns: versão como token de concorrência.
         foreach (var et in b.Model.GetEntityTypes().Where(t => typeof(Entity).IsAssignableFrom(t.ClrType) && !t.IsOwned()))

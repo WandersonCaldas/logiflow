@@ -131,6 +131,7 @@ public sealed class JobService(AppDbContext db, RequestContext rc, IEnumerable<I
         var handler = handlers.FirstOrDefault(h => h.Kind == job.Kind);
         var cap = handler is null ? null : rc.Portal == "client" ? handler.ClientCapability : handler.AdminCapability;
         if (cap is null || !rc.Has(cap)) throw Errors.Forbidden();
+        if (!handler!.CanDownload(job.PayloadJson, rc)) throw Errors.Forbidden(); // PK-11
         var now = clock.GetUtcNow();
         if (job.Status == "expired" || (job.ExpiresAt is { } exp && exp <= now && job.ResultFileId is not null))
             throw Errors.Expired("O resultado expirou. Solicite novo processamento.");

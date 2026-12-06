@@ -2802,6 +2802,9 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                         .HasDatabaseName("ux_dispatch_manifest_open")
                         .HasFilter("status <> 'canceled'");
 
+                    b.HasIndex("TenantId", "Status")
+                        .HasDatabaseName("ix_dispatch_tenant_status");
+
                     b.HasIndex("TenantId", "VehicleId")
                         .HasDatabaseName("ix_dispatch_tenant_id_vehicle_id");
 
@@ -3572,6 +3575,9 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                     b.HasIndex("TenantId", "DirectDepotId")
                         .HasDatabaseName("ix_delivery_attempt_tenant_id_direct_depot_id");
 
+                    b.HasIndex("TenantId", "OccurredAt")
+                        .HasDatabaseName("ix_delivery_attempt_tenant_occurred");
+
                     b.HasIndex("TenantId", "StopId")
                         .HasDatabaseName("ix_delivery_attempt_tenant_id_stop_id");
 
@@ -3587,6 +3593,9 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                     b.HasIndex("TenantId", "ShipmentId", "AttemptNo")
                         .IsUnique()
                         .HasDatabaseName("ux_delivery_attempt_no");
+
+                    b.HasIndex("TenantId", "ShipmentId", "OccurredAt")
+                        .HasDatabaseName("ix_delivery_attempt_shipment_occurred");
 
                     b.HasIndex("TenantId", "ShipmentId", "ProofId")
                         .HasDatabaseName("ix_delivery_attempt_tenant_id_shipment_id_proof_id");
@@ -3753,8 +3762,14 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                     b.HasIndex("TenantId", "AssigneeId")
                         .HasDatabaseName("ix_incident_tenant_id_assignee_id");
 
+                    b.HasIndex("TenantId", "OccurredAt")
+                        .HasDatabaseName("ix_incident_tenant_occurred");
+
                     b.HasIndex("TenantId", "BranchId", "Status")
                         .HasDatabaseName("ix_incident_tenant_id_branch_id_status");
+
+                    b.HasIndex("TenantId", "ClientId", "OccurredAt")
+                        .HasDatabaseName("ix_incident_tenant_client_occurred");
 
                     b.HasIndex("TenantId", "ClientId", "PublishedAt")
                         .HasDatabaseName("ix_incident_tenant_id_client_id_published_at");
@@ -4620,6 +4635,112 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("LogiFlow.Api.Modules.Indicadores.SlaPause", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<Guid>("ClockId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("clock_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<int?>("FrozenMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("frozen_minutes");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("ReasonCode")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("reason_code");
+
+                    b.Property<string>("ReasonLabel")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("reason_label");
+
+                    b.Property<string>("ResumeReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("resume_reason");
+
+                    b.Property<Guid?>("ResumedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resumed_by");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pause");
+
+                    b.HasIndex("TenantId", "ClockId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_pause_open")
+                        .HasFilter("ends_at IS NULL");
+
+                    b.HasIndex("TenantId", "ClockId", "StartsAt")
+                        .HasDatabaseName("ix_pause_tenant_id_clock_id_starts_at");
+
+                    b.ToTable("pause", "sla", t =>
+                        {
+                            t.HasCheckConstraint("ck_pause_frozen", "frozen_minutes IS NULL OR frozen_minutes >= 0");
+
+                            t.HasCheckConstraint("ck_pause_interval", "ends_at IS NULL OR ends_at >= starts_at");
+                        });
+                });
+
             modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.Movement", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5120,6 +5241,12 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_pickup_tenant_id_client_id_ref_norm");
 
+                    b.HasIndex("TenantId", "ClientId", "WindowStart")
+                        .HasDatabaseName("ix_pickup_tenant_client_window");
+
+                    b.HasIndex("TenantId", "WindowStart", "Id")
+                        .HasDatabaseName("ix_pickup_tenant_window");
+
                     b.HasIndex("TenantId", "BranchId", "Status", "WindowStart")
                         .HasDatabaseName("ix_pickup_tenant_id_branch_id_status_window_start");
 
@@ -5561,6 +5688,9 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                     b.HasIndex("TenantId", "AreaId")
                         .HasDatabaseName("ix_shipment_tenant_id_area_id");
 
+                    b.HasIndex("TenantId", "CreatedAt")
+                        .HasDatabaseName("ix_shipment_tenant_created");
+
                     b.HasIndex("TenantId", "PriceSnapshotId")
                         .IsUnique()
                         .HasDatabaseName("ix_shipment_tenant_id_price_snapshot_id");
@@ -5665,6 +5795,9 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                     b.HasIndex("TenantId", "ActorId")
                         .HasDatabaseName("ix_shipment_event_tenant_id_actor_id");
 
+                    b.HasIndex("TenantId", "RecordedAt")
+                        .HasDatabaseName("ix_shipment_event_tenant_recorded");
+
                     b.HasIndex("TenantId", "ClientId", "ShipmentId")
                         .HasDatabaseName("ix_shipment_event_tenant_id_client_id_shipment_id");
 
@@ -5687,6 +5820,10 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AlertedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("alerted_at");
 
                     b.Property<Guid>("BranchId")
                         .HasColumnType("uuid")
@@ -5730,6 +5867,10 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("original_due_at");
 
+                    b.Property<int>("PausedMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("paused_minutes");
+
                     b.Property<Guid?>("PickupId")
                         .HasColumnType("uuid")
                         .HasColumnName("pickup_id");
@@ -5741,6 +5882,10 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                     b.Property<int>("PolicyRevision")
                         .HasColumnType("integer")
                         .HasColumnName("policy_revision");
+
+                    b.Property<DateTimeOffset?>("RiskAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("risk_at");
 
                     b.Property<Guid?>("ShipmentId")
                         .HasColumnType("uuid")
@@ -5782,6 +5927,13 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_clock");
 
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_clock_tenant_id_id");
+
+                    b.HasIndex("TenantId", "CompletedAt")
+                        .HasDatabaseName("ix_clock_tenant_completed")
+                        .HasFilter("completed_at IS NOT NULL");
+
                     b.HasIndex("TenantId", "PickupId")
                         .IsUnique()
                         .HasDatabaseName("ix_clock_tenant_id_pickup_id")
@@ -5795,20 +5947,31 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                         .HasDatabaseName("ix_clock_tenant_id_shipment_id")
                         .HasFilter("shipment_id IS NOT NULL");
 
+                    b.HasIndex("TenantId", "StartsAt")
+                        .HasDatabaseName("ix_clock_tenant_starts");
+
                     b.HasIndex("TenantId", "ClientId", "PickupId")
                         .HasDatabaseName("ix_clock_tenant_id_client_id_pickup_id");
 
                     b.HasIndex("TenantId", "ClientId", "ShipmentId")
                         .HasDatabaseName("ix_clock_tenant_id_client_id_shipment_id");
 
+                    b.HasIndex("TenantId", "ClientId", "StartsAt")
+                        .HasDatabaseName("ix_clock_tenant_client_starts");
+
                     b.HasIndex("TenantId", "Status", "EffectiveDueAt")
                         .HasDatabaseName("ix_clock_tenant_id_status_effective_due_at");
+
+                    b.HasIndex("TenantId", "Status", "RiskAt")
+                        .HasDatabaseName("ix_clock_tenant_status_risk");
 
                     b.ToTable("clock", "sla", t =>
                         {
                             t.HasCheckConstraint("ck_clock_due", "original_due_at >= starts_at AND effective_due_at >= starts_at");
 
                             t.HasCheckConstraint("ck_clock_due_source", "due_source IN ('policy','window','exception')");
+
+                            t.HasCheckConstraint("ck_clock_paused_minutes", "paused_minutes >= 0");
 
                             t.HasCheckConstraint("ck_clock_status", "status IN ('active','paused','completed','canceled')");
 
@@ -5954,6 +6117,9 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                     b.HasIndex("TenantId", "ClientId", "ShipmentId")
                         .HasDatabaseName("ix_volume_tenant_id_client_id_shipment_id");
 
+                    b.HasIndex("TenantId", "ClientId", "State")
+                        .HasDatabaseName("ix_volume_tenant_client_state");
+
                     b.HasIndex("TenantId", "HolderBranchId", "State")
                         .HasDatabaseName("ix_volume_holder_branch_state");
 
@@ -5966,6 +6132,9 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                     b.HasIndex("TenantId", "ShipmentId", "Ordinal")
                         .IsUnique()
                         .HasDatabaseName("ix_volume_tenant_id_shipment_id_ordinal");
+
+                    b.HasIndex("TenantId", "State", "HolderBranchId")
+                        .HasDatabaseName("ix_volume_tenant_state_holder_branch");
 
                     b.ToTable("volume", "ops", t =>
                         {
@@ -8752,6 +8921,17 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_import_row_import_batch_tenant_id_branch_id_client_id_batch");
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Indicadores.SlaPause", b =>
+                {
+                    b.HasOne("LogiFlow.Api.Modules.Operacao.SlaClock", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ClockId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pause_clock_tenant_id_clock_id");
                 });
 
             modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.Movement", b =>

@@ -802,3 +802,25 @@ CREATE POLICY p_scope ON ops.reverse_volume
 GRANT SELECT, INSERT, UPDATE ON ops.delivery_attempt, ops.attempt_volume, ops.incident, ops.address_correction, ops.proof,
   ops.reverse_case, ops.reverse_volume TO logiflow_runtime;
 GRANT SELECT, INSERT ON ops.proof_file TO logiflow_runtime;
+-- ================================================================ PK-11 · M20 (pausas de SLA, alertas e indicadores)
+-- Depois dos blocos PK-03/PK-04 (grants de sla e política de sla.clock). sla.pause herda o escopo T/B/C do relógio
+-- (o encerramento do relógio por comando do cliente completa a pausa aberta); a API só expõe pausas no administrativo
+-- (indicadores.pause). Pausas não são apagadas: a retomada só fecha o intervalo. A varredura de alertas recebe apenas identificadores mínimos.
+ALTER TABLE sla.pause ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sla.pause FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS p_scope ON sla.pause;
+CREATE POLICY p_scope ON sla.pause
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id));
+REVOKE ALL ON sla.pause FROM logiflow_runtime;
+GRANT SELECT, INSERT, UPDATE ON sla.pause TO logiflow_runtime;
+
+-- Relógios ativos que atingiram o limiar de risco (ou o prazo) sem alerta publicado para o prazo efetivo corrente.
+CREATE OR REPLACE FUNCTION sla.fn_due_alerts(p_limit int, p_now timestamptz)
+RETURNS TABLE (id uuid, tenant_id uuid)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  SELECT c.id, c.tenant_id FROM sla.clock c
+  WHERE c.status = 'active' AND c.alerted_at IS NULL AND coalesce(c.risk_at, c.effective_due_at) <= p_now
+  ORDER BY coalesce(c.risk_at, c.effective_due_at) LIMIT p_limit $$;
+REVOKE ALL ON FUNCTION sla.fn_due_alerts(int, timestamptz) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sla.fn_due_alerts(int, timestamptz) TO logiflow_runtime;
