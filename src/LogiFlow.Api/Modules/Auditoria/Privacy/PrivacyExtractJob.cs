@@ -24,7 +24,8 @@ public sealed class PrivacyExtractJob : IJobHandler
     public TimeSpan ResultTtl => TimeSpan.FromDays(7);
 
     private sealed record Section(string Category, string Label, IReadOnlyList<PersonalDataItem> Items);
-    private sealed record Extract(string Protocol, string CaseType, DateTimeOffset GeneratedAt, IReadOnlyList<Section> Categories);
+    private sealed record Extract(string Protocol, string CaseType, DateTimeOffset GeneratedAt, IReadOnlyList<Section> Categories,
+        IReadOnlyList<string> Notices);
 
     public async Task ExecuteAsync(JobContext ctx, CancellationToken ct)
     {
@@ -39,7 +40,8 @@ public sealed class PrivacyExtractJob : IJobHandler
             var sections = new List<Section>();
             foreach (var s in sp.GetServices<IPersonalDataSource>().Where(s => s.Supports.HasFlag(PersonalDataSupport.Extract)))
                 sections.Add(new Section(s.Category, s.Label, await s.ExtractAsync(db, subject, ct)));
-            return new Extract(c.Protocol, c.CaseType, sp.GetRequiredService<TimeProvider>().GetUtcNow(), sections);
+            return new Extract(c.Protocol, c.CaseType, sp.GetRequiredService<TimeProvider>().GetUtcNow(), sections,
+                [PrivacyNotices.IssuedDocuments]);
         }, ct);
         if (extract is null)
         {

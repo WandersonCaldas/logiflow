@@ -13,7 +13,10 @@ public sealed record InvoiceSnapshotItem(string Description, DateOnly Competence
 public sealed record InvoiceSnapshot(
     string Number, int DocumentVersion, string IssuedAtLocal, string IssuerName, string? IssuerTaxId, string BranchCode, string BranchName,
     string BranchAddress, string ClientCode, string ClientName, string? ClientTaxId, string? ClientAddress, DateOnly PeriodFrom, DateOnly PeriodTo,
-    DateOnly DueDate, IReadOnlyList<InvoiceSnapshotItem> Items, string Total, string TemplateVersion);
+    DateOnly DueDate, IReadOnlyList<InvoiceSnapshotItem> Items, string Total, string TemplateVersion,
+    // PK-12 · M24: chaves derivadas (hash) do e-mail e do documento de cobrança, só para localizar o titular depois que o
+    // cadastro do cliente for anonimizado. Não aparecem no PDF; ausentes em faturas emitidas antes do PK-12.
+    IReadOnlyList<string>? ContactKeys = null);
 
 /// <summary>
 /// PDF A4 da fatura operacional (RNF-19): emitente, cliente, número com Code 128 conferível, competência, vencimento,

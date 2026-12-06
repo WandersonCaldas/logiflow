@@ -888,3 +888,19 @@ GRANT SELECT, INSERT, UPDATE ON billing.charge, billing.invoice, billing.ledger,
 -- Itens de rascunho são retirados (edição/descarte); pendência de comissão sem política é refeita quando a política existe.
 GRANT SELECT, INSERT, DELETE ON billing.invoice_item, billing.settlement_item TO logiflow_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON billing.commission TO logiflow_runtime;
+
+-- ================================================================ PK-12 (fechamento) · agendamento da retenção (RNF-16, D04)
+-- A rotina diária roda com o papel de runtime (sem DDL, sem alterar a trilha) no escopo de sistema de cada tenant. Esta
+-- rotina estreita devolve só os IDs das empresas ativas ainda sem execução agendada no modo pedido desde p_since (marca
+-- privacidade.retencao.execucao na trilha): é a idempotência diária, sem dar leitura da trilha ao runtime.
+CREATE OR REPLACE FUNCTION audit.fn_retention_pending(p_since timestamptz, p_dry_run boolean)
+RETURNS TABLE (tenant_id uuid)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  SELECT t.id FROM org.tenant t
+  WHERE t.active AND NOT EXISTS (
+    SELECT 1 FROM audit.entry e
+    WHERE e.tenant_id = t.id AND e.action = 'privacidade.retencao.execucao' AND e.occurred_at >= p_since
+      AND e.changes @> jsonb_build_array(jsonb_build_object('field', 'dryRun', 'after', CASE WHEN p_dry_run THEN 'true' ELSE 'false' END)))
+  ORDER BY t.id $$;
+REVOKE ALL ON FUNCTION audit.fn_retention_pending(timestamptz, boolean) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION audit.fn_retention_pending(timestamptz, boolean) TO logiflow_runtime;

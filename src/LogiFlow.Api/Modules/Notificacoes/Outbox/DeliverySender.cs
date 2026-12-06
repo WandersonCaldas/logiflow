@@ -118,7 +118,10 @@ public sealed class DeliverySender(
                 .AnyAsync(p => p.TenantId == leased.TenantId && p.MemberId == grant.MembershipId && p.EmailEvents.Contains(n.Category), ct);
             var to = grant is null ? null : await db.Accounts.AsNoTracking()
                 .Where(a => a.Id == grant.AccountId).Select(a => a.EmailNorm).SingleOrDefaultAsync(ct);
-            if (!stillOpted || to is null)
+            // M24 · cliente restrito depois do fan-out: nenhum e-mail ao portal do cliente.
+            var restricted = grant is { Portal: "client" } &&
+                             await NotificationFanout.ContactRestrictedAsync(db, leased.TenantId, grant.ClientId, ct);
+            if (!stillOpted || to is null || restricted)
             {
                 d.State = "failed";
                 d.RetryAt = null;

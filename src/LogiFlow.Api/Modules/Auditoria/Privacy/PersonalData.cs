@@ -16,6 +16,25 @@ public sealed record PrivacySubject(Guid TenantId, Guid? ClientId, Guid CaseId, 
     public override string ToString() => $"PrivacySubject(case={CaseId})"; // nunca imprimir a referência
 }
 
+/// <summary>
+/// Avisos padronizados da resposta ao titular (PK-12). Documentos operacionais já emitidos em PDF (minutas e etiquetas,
+/// romaneios, comprovantes e faturas) são preservados como emitidos por decisão provisória (D18/D21): a anonimização
+/// alcança cadastros, snapshots e índices, mas não reescreve o arquivo original, cuja retenção segue a política de
+/// arquivos. Fontes de pedido já emitido não têm bloqueio próprio: a restrição de comunicação usa a do cliente e do
+/// destinatário da agenda.
+/// </summary>
+public static class PrivacyNotices
+{
+    public const string IssuedDocuments =
+        "Documentos já emitidos em PDF (minutas e etiquetas, romaneios, comprovantes e faturas) são preservados como emitidos, " +
+        "por decisão provisória do controlador (D18/D21). A anonimização alcança cadastros, registros e snapshots, mas não reescreve " +
+        "esses arquivos, que seguem a política de retenção de arquivos.";
+
+    public const string RestrictionScope =
+        "O bloqueio alcança a conta de acesso, o contato de cobrança do cliente e o destinatário da agenda. Pedidos já emitidos " +
+        "seguem a execução; comunicações e avisos respeitam a restrição de contato.";
+}
+
 /// <summary>Item de extrato (acesso/portabilidade): categoria, campo e valor do próprio titular.</summary>
 public sealed record PersonalDataItem(string Field, string? Value);
 

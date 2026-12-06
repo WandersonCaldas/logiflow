@@ -444,7 +444,7 @@ public sealed class InvoiceService(FinanceKit kit, BillingSync sync, JobService 
                 return new InvoiceSnapshotItem(i.Description, c.Competence, c.Kind, FinanceRules.Text(i.Amount),
                     c.ShipmentId is { } sid ? refs.GetValueOrDefault(sid) : null);
             }).OrderBy(i => i.Competence).ThenBy(i => i.Description, StringComparer.Ordinal).ToList(),
-            FinanceRules.Text(total), InvoiceRenderer.TemplateVersion);
+            FinanceRules.Text(total), InvoiceRenderer.TemplateVersion, InvoiceBillingContactSource.KeysFor(tenant, client.BillingEmail, client.TaxId));
 
         inv.Number = number;
         inv.IssuedAt = now;

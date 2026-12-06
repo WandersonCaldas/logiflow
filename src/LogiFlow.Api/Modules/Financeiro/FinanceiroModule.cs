@@ -42,9 +42,10 @@ public static class FinanceiroModule
 
 /// <summary>
 /// M24 · dados do cliente pessoa física congelados na emissão (nome, documento e endereço de cobrança no snapshot da
-/// fatura). Titular localizado pelo documento (somente dígitos) no tenant/cliente do caso. Anonimização retira os
-/// campos do snapshot; o PDF original emitido é preservado como documento operacional (mesmo critério dos romaneios,
-/// D18) e os valores/livro não mudam.
+/// fatura). Titular localizado no tenant/cliente do caso pelo documento (somente dígitos) ou pelas chaves derivadas
+/// (hash do e-mail e do documento de cobrança, gravadas a partir do PK-12), de modo que a fatura é encontrada mesmo
+/// depois que o cadastro do cliente (PK-03) já tiver sido anonimizado. Anonimização retira os campos e as chaves do
+/// snapshot; o PDF original emitido é preservado como documento operacional (D18/D21) e os valores/livro não mudam.
 /// </summary>
 public sealed class InvoiceBillingContactSource : IPersonalDataSource
 {
@@ -57,11 +58,22 @@ public sealed class InvoiceBillingContactSource : IPersonalDataSource
 
     private static string Digits(string? v) => v is null ? "" : new string(v.Where(char.IsDigit).ToArray());
 
+    /// <summary>Chaves derivadas do contato de cobrança (mesmo hash do PK-08/PK-09): e-mail minúsculo e documento só com dígitos.</summary>
+    public static IReadOnlyList<string>? KeysFor(Guid tenantId, string? billingEmail, string? taxId)
+    {
+        var keys = new List<string>();
+        if (!string.IsNullOrWhiteSpace(billingEmail)) keys.Add(Roteirizacao.RoutingPrivacy.Hash(tenantId, billingEmail.Trim().ToLowerInvariant()));
+        var doc = Digits(taxId);
+        if (doc.Length > 0) keys.Add(Roteirizacao.RoutingPrivacy.Hash(tenantId, doc));
+        return keys.Count == 0 ? null : keys;
+    }
+
     private static async Task<List<(Invoice Invoice, JsonObject Snapshot)>> FindAsync(AppDbContext db, PrivacySubject s, CancellationToken ct)
     {
-        if (s.Reference.Contains('@')) return [];
-        var doc = Digits(s.Reference);
-        if (doc.Length is not (11 or 14)) return [];
+        var email = s.Reference.Contains('@') ? s.Normalized : null;
+        var doc = email is null ? Digits(s.Reference) : "";
+        if (email is null && doc.Length is not (11 or 14)) return [];
+        var key = Roteirizacao.RoutingPrivacy.Hash(s.TenantId, email ?? doc);
         var q = db.Invoices.Where(i => i.TenantId == s.TenantId && i.SnapshotJson != null);
         if (s.ClientId is { } c) q = q.Where(i => i.ClientId == c);
         var rows = await q.OrderBy(i => i.CreatedAt).Take(5000).ToListAsync(ct);
@@ -69,10 +81,14 @@ public sealed class InvoiceBillingContactSource : IPersonalDataSource
         foreach (var i in rows)
         {
             if (JsonNode.Parse(i.SnapshotJson!) is not JsonObject o) continue;
-            if (Digits(o["clientTaxId"]?.GetValue<string>()) == doc) found.Add((i, o));
+            var keys = o["contactKeys"] is JsonArray a ? a.Select(x => x?.GetValue<string>()).ToList() : [];
+            if (keys.Contains(key) || (doc.Length > 0 && Digits(o["clientTaxId"]?.GetValue<string>()) == doc)) found.Add((i, o));
         }
         return found;
     }
+
+    /// <summary>Cliente pessoa jurídica (CNPJ): razão social e documento não são dados do titular (contato de cobrança).</summary>
+    private static bool Company(JsonObject o) => Digits(o["clientTaxId"]?.GetValue<string>()).Length == 14;
 
     public async Task<IReadOnlyList<PersonalDataItem>> ExtractAsync(AppDbContext db, PrivacySubject subject, CancellationToken ct)
     {
@@ -80,6 +96,7 @@ public sealed class InvoiceBillingContactSource : IPersonalDataSource
         foreach (var (inv, o) in await FindAsync(db, subject, ct))
         {
             items.Add(new("fatura", inv.Number));
+            if (Company(o)) continue;
             items.Add(new("cliente", o["clientName"]?.GetValue<string>()));
             items.Add(new("documento", o["clientTaxId"]?.GetValue<string>()));
             items.Add(new("enderecoCobranca", o["clientAddress"]?.GetValue<string>()));
@@ -94,9 +111,13 @@ public sealed class InvoiceBillingContactSource : IPersonalDataSource
         var found = await FindAsync(db, subject, ct);
         foreach (var (inv, o) in found)
         {
-            o["clientName"] = Masked;
-            o["clientTaxId"] = null;
-            o["clientAddress"] = null;
+            if (!Company(o))
+            {
+                o["clientName"] = Masked;
+                o["clientTaxId"] = null;
+                o["clientAddress"] = null;
+            }
+            o.Remove("contactKeys");
             inv.SnapshotJson = o.ToJsonString(new JsonSerializerOptions(JsonSerializerDefaults.Web));
         }
         await db.SaveChangesAsync(ct);
