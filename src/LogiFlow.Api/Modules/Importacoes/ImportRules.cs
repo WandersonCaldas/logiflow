@@ -218,7 +218,8 @@ public static partial class ImportRules
 
     private static WindowInput? Window(ParsedRow r) =>
         r.Get("janela_inicio") is { } s && r.Get("janela_fim") is { } e
-            ? new WindowInput(DateTimeOffset.Parse(s, CultureInfo.InvariantCulture), DateTimeOffset.Parse(e, CultureInfo.InvariantCulture))
+            ? new WindowInput(DateTimeOffset.Parse(s, CultureInfo.InvariantCulture).ToUniversalTime(),
+                DateTimeOffset.Parse(e, CultureInfo.InvariantCulture).ToUniversalTime())
             : null;
 
     /// <summary>ShipmentInput (tipos.md) do grupo: dados comuns da primeira linha e um volume por linha, em ordem de índice.</summary>

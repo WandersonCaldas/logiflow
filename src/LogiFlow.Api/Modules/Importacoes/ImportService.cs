@@ -48,6 +48,9 @@ public sealed class ImportService(
 
     public async Task<ImportJobRef> StartAsync(HttpRequest req, CancellationToken ct)
     {
+        // Chave de idempotência verificada antes de processar o upload (evita trabalho perdido).
+        if (string.IsNullOrWhiteSpace(req.Headers[Idempotency.Header].ToString()))
+            throw Errors.PreconditionRequired("Informe o cabeçalho Idempotency-Key.");
         if (!req.HasFormContentType) throw FileInspector.Unsupported("Envie o arquivo como multipart/form-data.");
         IFormCollection form;
         try
@@ -156,7 +159,7 @@ public sealed class ImportService(
         }
         catch (SheetFormatException e)
         {
-            throw new ProblemException(400, e.Code, e.Message, [new FieldError(e.Field, e.FieldCode, e.Message, e.Line)]);
+            throw new ProblemException(e.Status, e.Code, e.Message, [new FieldError(e.Field, e.FieldCode, e.Message, e.Line)]);
         }
         finally
         {

@@ -301,6 +301,7 @@ public sealed class ImportApplyJob(IImportFaultInjector faults, TimeProvider clo
         var processed = 0;
         try
         {
+            await faults.AfterGroupAsync(p.BatchId, processed, ct);
             foreach (var key in keys)
             {
                 if (await ctx.IsCanceledAsync(ct)) break;

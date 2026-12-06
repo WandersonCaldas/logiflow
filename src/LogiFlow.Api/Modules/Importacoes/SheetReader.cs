@@ -10,8 +10,10 @@ namespace LogiFlow.Api.Modules.Importacoes;
 public sealed record SheetRow(int Line, IReadOnlyList<string> Cells);
 
 /// <summary>Violação de formato/modelo (RN-08-01). <see cref="Code"/>: MODELO_INVALIDO ou ENTRADA_INVALIDA.</summary>
-public sealed class SheetFormatException(string code, string field, string fieldCode, string message, int? line = null) : Exception(message)
+public sealed class SheetFormatException(string code, string field, string fieldCode, string message, int? line = null, int status = 400)
+    : Exception(message)
 {
+    public int Status { get; } = status;
     public string Code { get; } = code;
     public string Field { get; } = field;
     public string FieldCode { get; } = fieldCode;
@@ -69,10 +71,30 @@ public sealed class CsvSheetReader : SheetReader
     /// <summary>Máquina de estados RFC 4180 sobre o texto decodificado.</summary>
     private sealed class Parser(Stream s)
     {
-        private readonly StreamReader _r = new(s, new UTF8Encoding(false, true), true, 81920, leaveOpen: true);
+        // Sem detecção de BOM pelo StreamReader: ao detectar o BOM ele troca o decodificador estrito por um
+        // tolerante (que substitui bytes inválidos). O BOM é descartado manualmente.
+        private readonly StreamReader _r = new(s, new UTF8Encoding(false, true), false, 81920, leaveOpen: true);
+        private bool _started;
         public int LineNumber { get; private set; } = 1;
 
         public SheetRow? Next()
+        {
+            try
+            {
+                if (!_started)
+                {
+                    _started = true;
+                    if (_r.Peek() == '\uFEFF') _r.Read();
+                }
+                return NextCore();
+            }
+            catch (DecoderFallbackException)
+            {
+                throw new SheetFormatException("TIPO_NAO_SUPORTADO", "/file", "codificacao", "O CSV deve estar em UTF-8.", LineNumber, 415);
+            }
+        }
+
+        private SheetRow? NextCore()
         {
             if (_r.Peek() < 0) return null;
             var start = LineNumber;
@@ -199,6 +221,9 @@ public sealed class XlsxSheetReader : SheetReader
             var next = 0;
             foreach (var c in row.Elements<Cell>())
             {
+                // Defesa em profundidade além do FileInspector (que procura "<f" sem prefixo de namespace).
+                if (c.CellFormula is not null)
+                    throw new SheetFormatException("TIPO_NAO_SUPORTADO", "/file", "formula", "Planilhas com fórmulas não são aceitas.", line, 415);
                 var col = c.CellReference?.Value is { } refText ? ColumnIndex(refText) : next;
                 while (cells.Count < col) cells.Add("");
                 cells.Add(Value(c));
