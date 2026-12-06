@@ -76,6 +76,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     public DbSet<Modules.Operacao.RouteReservation> RouteReservations => Set<Modules.Operacao.RouteReservation>();
     public DbSet<Modules.Operacao.SlaClock> SlaClocks => Set<Modules.Operacao.SlaClock>();
     public DbSet<Modules.Operacao.OperationalDocument> OperationalDocuments => Set<Modules.Operacao.OperationalDocument>();
+    // ---- PK-06 · M08 (importação, validação e lotes)
+    public DbSet<Modules.Importacoes.ImportBatch> ImportBatches => Set<Modules.Importacoes.ImportBatch>();
+    public DbSet<Modules.Importacoes.ImportRow> ImportRows => Set<Modules.Importacoes.ImportRow>();
     // ---- PK-08 · M14/M15 (rotas, paradas, roteirizações e romaneios)
     public DbSet<Modules.Roteirizacao.Route> Routes => Set<Modules.Roteirizacao.Route>();
     public DbSet<Modules.Roteirizacao.Stop> Stops => Set<Modules.Roteirizacao.Stop>();
@@ -96,6 +99,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
         ConfigureAuditoria(b); // PK-12
         Modules.Tarifas.TarifasModel.Configure(b); // PK-05
         Modules.Operacao.OperacaoModel.Configure(b); // PK-04
+        Modules.Importacoes.ImportacoesModel.Configure(b); // PK-06
         Modules.Roteirizacao.RoutingModel.Configure(b); // PK-08
 
         // Metadados comuns: versão como token de concorrência.

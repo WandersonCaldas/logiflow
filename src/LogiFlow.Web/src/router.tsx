@@ -58,6 +58,10 @@ import {
   ClientShipmentsPage,
 } from './pages/client/OperacaoPages';
 // ---- fim PK-04 ----
+// ---- PK-06 · imports ----
+import { ImportDetailPage, ImportsPage } from './pages/admin/operacao/ImportsPages';
+import { ClientImportDetailPage, ClientImportsPage } from './pages/client/ImportsPages';
+// ---- fim PK-06 ----
 // ---- PK-08 · imports ----
 import { OptimizationPage, RouteEditorPage, RoutesPage } from './pages/admin/operacao/RoutesPages';
 import { ManifestDetailPage, ManifestsPage } from './pages/admin/operacao/ManifestsPages';
@@ -133,6 +137,10 @@ export const routes: RouteObject[] = [
           { path: 'operacao/encomendas/:id', element: guard(['encomendas.read'], <ShipmentDetailPage />) },
           { path: 'operacao/leitura', element: guard(['minutas-etiquetas.scan'], <ScanPage />) },
           // ---- fim PK-04 ----
+          // ---- PK-06 · Importações (M08) ----
+          { path: 'operacao/importacoes', element: guard(['importacoes.read'], <ImportsPage />) },
+          { path: 'operacao/importacoes/:id', element: guard(['importacoes.read'], <ImportDetailPage />) },
+          // ---- fim PK-06 ----
           // ---- PK-08 · Planejamento, roteirização e romaneios (M14/M15) ----
           { path: 'operacao/rotas', element: guard(['roteirizacao.read'], <RoutesPage />) },
           { path: 'operacao/rotas/nova', element: guard(['roteirizacao.edit'], <RouteEditorPage />) },
@@ -173,6 +181,10 @@ export const routes: RouteObject[] = [
           { path: 'encomendas/nova', element: guard(['encomendas.create-client'], <ClientShipmentNewPage />) },
           { path: 'encomendas/:id', element: guard(['encomendas.read-client'], <ClientShipmentDetailPage />) },
           // ---- fim PK-04 ----
+          // ---- PK-06 · Importações do cliente (M08) ----
+          { path: 'importacoes', element: guard(['importacoes.read-client'], <ClientImportsPage />) },
+          { path: 'importacoes/:id', element: guard(['importacoes.read-client'], <ClientImportDetailPage />) },
+          // ---- fim PK-06 ----
           { path: '*', element: <NotFoundPage backTo="/cliente" backLabel="Voltar ao painel" /> },
         ],
       },

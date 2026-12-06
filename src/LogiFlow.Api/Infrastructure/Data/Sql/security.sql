@@ -598,6 +598,16 @@ GRANT SELECT, INSERT, UPDATE ON ops.shipment, ops.volume, ops.volume_branch_acce
 GRANT DELETE ON ops.volume TO logiflow_runtime;
 -- Livros de eventos e movimentos de posse são append-only.
 GRANT SELECT, INSERT ON ops.shipment_event, ops.pickup_event, ops.movement TO logiflow_runtime;
+-- ================================================================ PK-06 · M08 importação, validação e lotes
+-- io.import_batch / io.import_row recebem ENABLE/FORCE e SELECT/INSERT/UPDATE dos laços gerais do schema io. Escopo
+-- T/B/C (linha materializa filial e cliente do lote). DELETE somente nas linhas: a validação retentada refaz a prévia.
+CREATE POLICY p_scope ON io.import_batch
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON io.import_row
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id));
+GRANT DELETE ON io.import_row TO logiflow_runtime;
 -- ================================================================ PK-08 · M14/M15 (rotas, paradas, roteirizações e romaneios)
 -- Depois do bloco PK-04 (que derruba as políticas e revoga os grants do schema ops). Somente administrativo, pela filial
 -- da rota; paradas e volumes da parada são reescritos inteiros na edição do rascunho (DELETE + INSERT).

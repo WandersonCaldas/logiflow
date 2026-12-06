@@ -22,6 +22,7 @@ Ao entregar cada pacote, adicionar uma linha com ID, estado (`planejado`, `em an
 | PK-12 (base) | em revisão | `96438f5` (integrado à `main`) | Backend 42/42 unitários + 86/86 integração; Vitest 58/58; E2E sobre o build 156/156 (4 ignorados); gitleaks limpo; OpenAPI só acréscimos | Fontes de dados pessoais e retenção de cadastros (PK-03), retenção de importações (PK-06), trilhas de fatura e comprovante (PK-09/PK-10), expurgo em backup (PK-14), agendamento do expurgo (D04) | pendente |
 | PK-05 | em revisão | `e1ee426` (integrado à `main`) | Backend 81/81 unitários + 108/108 integração na `main` integrada; Vitest 86/86; E2E sobre o build 168/168 (4 ignorados); gitleaks limpo; OpenAPI só acréscimos | Captura de preço no aceite e FK de snapshot (PK-04); ajustes faturados e consumo de ajustes pendentes (PK-10); simulador no portal do cliente sem contrato no M07 | pendente |
 | PK-04 | em revisão | `4b7b39e` (integrado à `main`) | Backend 117/117 unitários + 120/120 integração na `main` integrada; Vitest 96/96; E2E sobre o build 176/176 (4 ignorados); gitleaks limpo; OpenAPI só acréscimos | Faturamento (PK-10); custódia e frota completas (PK-07/PK-08); redação de PDFs já emitidos na anonimização (PK-12) | pendente |
+| PK-06 | em revisão | `267d645` (integrado à `main`) | Backend 149/149 unitários + 128/128 integração na `main` integrada; Vitest 104/104; E2E sobre o build 184/184 (4 ignorados); sem pacotes vulneráveis; gitleaks limpo; OpenAPI só acréscimos | Correção do `FileInspector` do M23 (fórmula com prefixo `x:f` e CSV com BOM e UTF-8 inválido), já barrados pelo leitor do PK-06 | pendente |
 
 ### PK-01 — evidências
 
@@ -127,3 +128,15 @@ Commit `4b7b39e`, migration `20261206002415_PK04Operacao`. Entrega:
 - RNF-19: dimensões dos PDFs com tolerância de 0,5 mm e códigos validados com zbarimg.
 
 Registra a fonte LGPD de remetentes e destinatários e respeita a restrição de contato no outbox.
+
+### PK-06 — evidências
+
+Commit `267d645`, migration `20261206011417_PK06Importacoes`. Entrega:
+- Modelos CSV/XLSX, envio, prévia e erros por linha nos dois portais (RF-08-01).
+- Confirmação, aplicação e retentativa sem duplicar (RF-08-02).
+- Regras de formato e limites (RN-08-01) e agrupamento por referência, com prévia em savepoint desfeito (RN-08-02).
+- Execução exatamente uma vez por grupo, com retomada (RN-08-03, NT-05).
+- Varredura no ClamAV antes da validação (RNF-09).
+- Retenção `importacoes.lote` de 30 dias e fonte LGPD `importacoes.linha-contato`.
+
+Os pedidos são criados só pelos comandos do PK-04. Biblioteca XLSX: DocumentFormat.OpenXml 3.5.1 (MIT).
