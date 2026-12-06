@@ -49,8 +49,8 @@ public sealed class PickupService(
         if (await services.ResolveAsync(service.Code, now, ct) is not { Active: true })
             throw new ProblemException(422, "REGRA_VIOLADA", "O serviço não está disponível.",
                 [new FieldError("/serviceId", "servico-indisponivel", "Serviço sem versão vigente ativa.")]);
-        if (await clients.FindAsync(clientId, ct) is null) throw Errors.Field("/clientId", "inexistente", "Cliente inexistente.");
-        if (!await clients.CanOrderAsync(clientId, branchId, ct))
+        var client = await clients.FindAsync(clientId, ct) ?? throw Errors.Field("/clientId", "inexistente", "Cliente inexistente.");
+        if (!await shipments.CanOrderAsync(client, branchId, ct))
             throw new ProblemException(422, "REGRA_VIOLADA", "O cliente não pode contratar nesta filial.",
                 [new FieldError("/branchId", "sem-vinculo", "Cliente inativo, filial inativa ou cliente sem associação com a filial.")]);
 

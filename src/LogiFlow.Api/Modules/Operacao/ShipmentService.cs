@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore.Storage;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -78,7 +79,7 @@ public sealed class ShipmentService(
     private async Task<ClientSnapshot> OrderingClientAsync(Guid clientId, Guid branchId, CancellationToken ct)
     {
         var client = await clients.FindAsync(clientId, ct) ?? throw Errors.Field("/clientId", "inexistente", "Cliente inexistente.");
-        if (!await clients.CanOrderAsync(clientId, branchId, ct))
+        if (!await CanOrderAsync(client, branchId, ct))
             throw new ProblemException(422, "REGRA_VIOLADA", "O cliente não pode contratar nesta filial.",
                 [new FieldError("/branchId", "sem-vinculo", "Cliente inativo, filial inativa ou cliente sem associação com a filial.")]);
         return client;
@@ -89,9 +90,28 @@ public sealed class ShipmentService(
     {
         var clientId = kit.Rc.RequireClient();
         var client = await clients.FindAsync(clientId, ct) ?? throw Errors.NotFound();
-        if (client.DefaultBranchId is not { } b || !await clients.CanOrderAsync(clientId, b, ct))
+        if (client.DefaultBranchId is not { } b || !await CanOrderAsync(client, b, ct))
             throw Errors.Rule("Sua empresa não tem filial padrão ativa para novos pedidos. Fale com a transportadora.");
         return b;
+    }
+
+    /// <summary>
+    /// Cliente ativo, associado à filial ativa. O portal cliente não lê org.branch: usa a função estreita do PK-03
+    /// (org.fn_client_branches), que responde apenas pelo cliente do vínculo.
+    /// </summary>
+    public async Task<bool> CanOrderAsync(ClientSnapshot client, Guid branchId, CancellationToken ct)
+    {
+        if (!kit.ClientPortal) return await clients.CanOrderAsync(client.Id, branchId, ct);
+        if (!client.Active || client.Id != kit.Rc.ClientId) return false;
+        var conn = Db.Database.GetDbConnection();
+        await using var cmd = conn.CreateCommand();
+        cmd.Transaction = Db.Database.CurrentTransaction?.GetDbTransaction();
+        cmd.CommandText = "SELECT count(*) FROM org.fn_client_branches() WHERE active AND branch_id = @b";
+        var p = cmd.CreateParameter();
+        p.ParameterName = "b";
+        p.Value = branchId;
+        cmd.Parameters.Add(p);
+        return Convert.ToInt64(await cmd.ExecuteScalarAsync(ct)) > 0;
     }
 
     // ================================================================== criação (IShipmentCommands)

@@ -160,7 +160,7 @@ public static class IfMatch
     {
         var h = req.Headers.IfMatch.ToString().Trim();
         if (string.IsNullOrEmpty(h)) throw Errors.PreconditionRequired();
-        if (h.Length > 4 && h.StartsWith("\"v", StringComparison.Ordinal) && h.EndsWith('"') &&
+        if (h.Length >= 4 && h.StartsWith("\"v", StringComparison.Ordinal) && h.EndsWith('"') &&
             long.TryParse(h[2..^1], NumberStyles.None, CultureInfo.InvariantCulture, out var v)) return v;
         return -1;
     }
