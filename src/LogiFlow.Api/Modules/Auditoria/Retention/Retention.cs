@@ -228,5 +228,5 @@ public sealed class AuditTrailRetention : IRetentionPolicy
         CancellationToken ct) => Task.FromResult<IReadOnlyList<RetentionCandidate>>([]);
 
     public Task PurgeAsync(AppDbContext db, Guid tenantId, RetentionCandidate candidate, CancellationToken ct) =>
-        throw new NotSupportedException("A trilha de auditoria não é expurgada.");
+        Task.FromException(new NotSupportedException("A trilha de auditoria não é expurgada."));
 }
