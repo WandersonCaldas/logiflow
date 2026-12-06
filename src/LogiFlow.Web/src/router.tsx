@@ -58,6 +58,10 @@ import {
   ClientShipmentsPage,
 } from './pages/client/OperacaoPages';
 // ---- fim PK-04 ----
+// ---- PK-08 · imports ----
+import { OptimizationPage, RouteEditorPage, RoutesPage } from './pages/admin/operacao/RoutesPages';
+import { ManifestDetailPage, ManifestsPage } from './pages/admin/operacao/ManifestsPages';
+// ---- fim PK-08 ----
 
 function Root() {
   useSessionLifecycle();
@@ -129,6 +133,14 @@ export const routes: RouteObject[] = [
           { path: 'operacao/encomendas/:id', element: guard(['encomendas.read'], <ShipmentDetailPage />) },
           { path: 'operacao/leitura', element: guard(['minutas-etiquetas.scan'], <ScanPage />) },
           // ---- fim PK-04 ----
+          // ---- PK-08 · Planejamento, roteirização e romaneios (M14/M15) ----
+          { path: 'operacao/rotas', element: guard(['roteirizacao.read'], <RoutesPage />) },
+          { path: 'operacao/rotas/nova', element: guard(['roteirizacao.edit'], <RouteEditorPage />) },
+          { path: 'operacao/rotas/:id', element: guard(['roteirizacao.read'], <RouteEditorPage />) },
+          { path: 'operacao/roteirizacao/:id', element: guard(['roteirizacao.read-proposals'], <OptimizationPage />) },
+          { path: 'operacao/romaneios', element: guard(['romaneios.read'], <ManifestsPage />) },
+          { path: 'operacao/romaneios/:id', element: guard(['romaneios.read'], <ManifestDetailPage />) },
+          // ---- fim PK-08 ----
           // PK-12 · M24 · Auditoria e privacidade
           { path: 'administracao/auditoria', element: guard(['auditoria.read'], <AuditTrailPage />) },
           { path: 'administracao/privacidade', element: guard(['auditoria.read-privacy'], <PrivacyCasesPage />) },

@@ -117,6 +117,15 @@ clientNav.splice(1, 0, {
   ],
 });
 // ---- fim PK-04 ----
+// ---- PK-08 · Planejamento, roteirização e romaneios (M14/M15) ----
+{
+  const operacao = adminNav.find((g) => g.id === 'operacao');
+  operacao?.items.push(
+    { label: 'Rotas', to: '/admin/operacao/rotas', icon: 'branch', any: ['roteirizacao.read'] },
+    { label: 'Romaneios', to: '/admin/operacao/romaneios', icon: 'file', any: ['romaneios.read'] },
+  );
+}
+// ---- fim PK-08 ----
 
 export interface HeaderLinks {
   notifications: { to: string; cap: string };

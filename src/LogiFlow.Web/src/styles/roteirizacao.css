@@ -1,0 +1,239 @@
+/* PK-08 · M14/M15 (planejamento de rotas, roteirização e romaneios). Paleta índigo dos tokens. */
+
+.lf-fdate {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  max-width: 100%;
+  border: 1px solid var(--lf-border-active);
+  border-radius: var(--lf-radius-control);
+  background: var(--lf-surface);
+  font-size: var(--lf-text-compact);
+}
+
+.lf-fdate label {
+  padding: 0 0 0 var(--lf-space-3);
+  color: var(--lf-muted);
+  white-space: nowrap;
+}
+
+.lf-fdate label::after {
+  content: ':';
+}
+
+.lf-fdate input {
+  min-height: 30px;
+  padding: 0 var(--lf-space-2) 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--lf-text);
+  font: inherit;
+  font-weight: 500;
+}
+
+.lf-fdate:focus-within {
+  border-color: var(--lf-primary);
+  box-shadow: var(--lf-focus-ring);
+}
+
+/* Planejamento: rotas do dia à esquerda, demanda sem rota à direita. */
+.lf-plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  gap: var(--lf-space-5);
+  align-items: start;
+}
+
+.lf-plan-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-space-4);
+  min-width: 0;
+}
+
+.lf-demand-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lf-demand-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--lf-space-2) 0;
+  border-bottom: 1px solid var(--lf-border);
+  overflow-wrap: anywhere;
+}
+
+.lf-demand-list li:last-child {
+  border-bottom: 0;
+}
+
+/* Paradas do editor: cartões ordenados com mover para cima/baixo por teclado. */
+.lf-stops {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: stop;
+}
+
+.lf-stop {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  gap: var(--lf-space-3);
+  padding: var(--lf-space-3);
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius-panel);
+  background: var(--lf-surface);
+}
+
+.lf-stop[data-moved] {
+  border-color: var(--lf-primary);
+  box-shadow: var(--lf-focus-ring);
+}
+
+.lf-stop-ordinal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  background: var(--lf-accent-bg);
+  color: var(--lf-primary-hover);
+  font-weight: 600;
+}
+
+.lf-stop-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-space-2);
+  min-width: 0;
+}
+
+.lf-stop-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--lf-space-2);
+  overflow-wrap: anywhere;
+}
+
+.lf-stop-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--lf-space-3);
+}
+
+.lf-stop-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-space-1);
+}
+
+.lf-stop-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lf-space-3);
+  color: var(--lf-muted);
+  font-size: var(--lf-text-compact);
+}
+
+.lf-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--lf-space-3);
+  margin: 0;
+}
+
+.lf-metrics div {
+  padding: var(--lf-space-2) var(--lf-space-3);
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius-control);
+}
+
+.lf-metrics dt {
+  color: var(--lf-muted);
+  font-size: var(--lf-text-compact);
+}
+
+.lf-metrics dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.lf-issues {
+  margin: 0;
+  padding-left: var(--lf-space-5);
+}
+
+.lf-proposal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-space-2);
+}
+
+.lf-proposal ol {
+  margin: 0;
+  padding-left: var(--lf-space-5);
+}
+
+.lf-proposal li {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1100px) {
+  .lf-plan {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lf-stop-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .lf-stop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lf-stop-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .lf-stop-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.lf-fieldset--plain {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.lf-details summary {
+  cursor: pointer;
+  color: var(--lf-muted);
+  font-size: var(--lf-text-compact);
+  padding: var(--lf-space-1) 0;
+}
+
+.lf-details[open] summary {
+  margin-bottom: var(--lf-space-2);
+}
+
+.lf-align-end {
+  align-self: end;
+}
