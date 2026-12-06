@@ -73,6 +73,8 @@ public sealed class ApiFactory(TestEnvironment env) : WebApplicationFactory<Prog
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        // Mesma validação de DI do ambiente Development: escopo consumido por singleton derruba a suíte, não só a pilha.
+        builder.UseDefaultServiceProvider(o => { o.ValidateScopes = true; o.ValidateOnBuild = true; });
         builder.UseSetting("LogiFlow:Database:Name", env.DatabaseName);
         builder.UseSetting("LogiFlow:Storage:KeyPrefix", env.KeyPrefix);
         builder.UseSetting("LogiFlow:Auth:DisableRateLimits", "true");

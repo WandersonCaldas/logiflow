@@ -24,7 +24,7 @@ public static class FinanceiroModule
         services.AddScoped<InvoiceService>();
         services.AddScoped<CommissionService>();
         services.AddScoped<SettlementService>();
-        services.AddScoped<IEventConsumer, BillingSyncConsumer>();
+        services.AddSingleton<IEventConsumer, BillingSyncConsumer>();
         services.AddScoped<IDeliveryOutcomeFeed, ExecutionOutcomeFeed>();
         // Substitui o NoFinancialGuard do PK-09 (registrado antes; o último registro vence).
         services.AddScoped<Entregas.IExecutionFinancialGuard, ExecutionFinancialGuard>();

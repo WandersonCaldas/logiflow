@@ -560,7 +560,8 @@ public sealed class BillingSync(IEnumerable<IDeliveryOutcomeFeed> feeds, Tarifas
 /// aqui não derruba os demais consumidores do evento (savepoint + descarte das mudanças do faturamento); a
 /// sincronização manual e a criação de rascunho reavaliam o recorte.
 /// </summary>
-public sealed class BillingSyncConsumer(BillingSync sync, ILogger<BillingSyncConsumer> log) : IEventConsumer
+/// Singleton (o despacho do outbox é singleton): resolve o BillingSync em um escopo próprio a cada evento.
+public sealed class BillingSyncConsumer(IServiceScopeFactory scopes, ILogger<BillingSyncConsumer> log) : IEventConsumer
 {
     public const string ConsumerName = "faturamento.sincronizacao";
     private static readonly HashSet<string> Types =
@@ -578,6 +579,8 @@ public sealed class BillingSyncConsumer(BillingSync sync, ILogger<BillingSyncCon
         var tx = db.Database.CurrentTransaction;
         const string savepoint = "faturamento_sync";
         if (tx is not null) await tx.CreateSavepointAsync(savepoint, ct);
+        await using var scope = scopes.CreateAsyncScope();
+        var sync = scope.ServiceProvider.GetRequiredService<BillingSync>();
         try
         {
             if (message.AggregateType == "shipment") await sync.ShipmentAsync(db, message.TenantId, message.AggregateId, ct);
