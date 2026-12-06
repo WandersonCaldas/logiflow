@@ -401,7 +401,6 @@ public sealed class ManifestService(
         var totals = new ManifestOutcomeView(states.Count(v => v.State == VolumeStates.Delivered), states.Count(v => v.State == VolumeStates.Returned),
             states.Count(v => v.State == VolumeStates.Lost), states.Count(v => v.HolderKind == HolderKinds.Depot),
             d.Stops.Count(s => s.Status == StopStates.Executed), d.Stops.Count(s => s.Status == StopStates.Failed));
-        var now = kit.Now;
         m.Status = ManifestStates.Finished;
         m.FinishedAt = occurredAt;
         m.FinishNotes = notes;
@@ -422,7 +421,6 @@ public sealed class ManifestService(
             new FieldChange("status", ManifestStates.Executing, ManifestStates.Finished), new FieldChange("reservations", null, released.ToString(CultureInfo.InvariantCulture)),
             new FieldChange("delivered", null, totals.Delivered.ToString(CultureInfo.InvariantCulture)), new FieldChange("atDepot", null, totals.AtDepot.ToString(CultureInfo.InvariantCulture)),
         ], notes, branchId: m.BranchId);
-        _ = now;
         await kit.SaveAsync(ct);
         return m;
     }

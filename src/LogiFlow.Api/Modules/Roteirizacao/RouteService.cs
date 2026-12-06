@@ -378,6 +378,10 @@ public sealed class RouteService(OpsKit kit, CadastroKit cadastro, RoutePlanner 
         var d = await planner.LoadAsync(r, true, ct);
         var sim = RoutePlanner.Simulate(d);
         var errors = await planner.ValidateAsync(d, sim, ct);
+        // Recurso ou item já reservado por outro originador no intervalo: conflito (409), como a exclusion constraint.
+        var reserved = errors.Where(e => e.Code == "reservado").ToList();
+        if (reserved.Count > 0)
+            throw new ProblemException(409, "RECURSO_RESERVADO", "Recurso ou item já reservado em intervalo sobreposto. Escolha outro recurso ou janela.", reserved);
         if (errors.Count > 0) throw new ProblemException(422, "REGRA_VIOLADA", "A rota não é viável. Corrija os itens apontados antes de publicar.", errors);
         RoutePlanner.Apply(d, sim);
 
