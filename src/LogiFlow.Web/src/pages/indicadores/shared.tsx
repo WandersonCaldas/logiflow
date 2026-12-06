@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { reportsApi, type ExportFormat, type Metric, type PendingItem, type ReportFilter, type ReportRow, type ReportTypeKey, type SlaStatus } from '../../api/indicadores';
 import { Button, ButtonLink } from '../../components/Button';
 import { Alert, StatusBadge } from '../../components/feedback';
@@ -357,6 +357,7 @@ export function formatCell(col: ReportColumnDef, row: ReportRow, t: ReportTypeDe
 /** Exportação assíncrona (M23): formato, 202 com processamento e link para acompanhar e baixar. */
 export function ExportActions({ portal, type, filters, disabled }: { portal: 'admin' | 'cliente'; type: ReportTypeKey; filters: ReportFilter; disabled?: boolean }) {
   const toast = useToast();
+  const qc = useQueryClient();
   const [format, setFormat] = useState<ExportFormat>('csv');
   const [key, renewKey] = useIdempotencyKey();
   const [done, setDone] = useState<string | null>(null);
@@ -367,6 +368,7 @@ export function ExportActions({ portal, type, filters, disabled }: { portal: 'ad
     onSuccess: (job) => {
       renewKey();
       setDone(job.id);
+      void qc.invalidateQueries({ queryKey: ['jobs', portal] });
       toast.success('Exportação solicitada. Acompanhe em Processamentos.');
     },
   });
