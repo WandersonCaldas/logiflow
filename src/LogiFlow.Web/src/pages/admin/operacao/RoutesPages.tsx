@@ -817,7 +817,7 @@ function RouteEditor({ id, detail }: { id: Id; detail?: RouteDetail }) {
                 <h2 id="rota-resumo">Resumo</h2>
               </div>
               <div className="lf-panel-body lf-stack-sm">
-                <dl className="lf-metrics">
+                <dl className="lf-route-metrics">
                   <div>
                     <dt>Tempo total</dt>
                     <dd>{formatMinutes(detail.totalMinutes)}</dd>
@@ -1153,7 +1153,7 @@ export function OptimizationPage() {
                   <p>
                     {vehicleLabel(vehicles.data, r.resource.vehicleId)} · saída {depotLabel(depots.data, r.resource.startDepotId)} · {formatWindow(r.resource.window)}
                   </p>
-                  <dl className="lf-metrics">
+                  <dl className="lf-route-metrics">
                     <div>
                       <dt>Paradas</dt>
                       <dd>{r.stops.length}</dd>
