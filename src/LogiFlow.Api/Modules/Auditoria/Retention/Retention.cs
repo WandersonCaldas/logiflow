@@ -210,3 +210,23 @@ public sealed class IdempotencyRetention : IRetentionPolicy
     public async Task PurgeAsync(AppDbContext db, Guid tenantId, RetentionCandidate candidate, CancellationToken ct) =>
         await db.Idempotency.Where(i => i.TenantId == tenantId && i.Id == candidate.Id).ExecuteDeleteAsync(ct);
 }
+
+/// <summary>
+/// M24 · a própria trilha de auditoria (audit.entry). D04 não define prazo para a trilha: ela é mantida sem expurgo
+/// (append-only; o runtime nem a migração de rotina apagam entradas). A política fica desativada e visível no inventário
+/// (RNF-16) até o controlador definir o prazo; não há candidatos mesmo que um prazo seja configurado por engano.
+/// </summary>
+public sealed class AuditTrailRetention : IRetentionPolicy
+{
+    public string Category => "auditoria.trilha";
+    public string Label => "Trilha de auditoria";
+    public string Module => "M24";
+    public int DefaultDays => -1;
+    public string Effect => "Sem expurgo: D04 não define prazo para a trilha, que é preservada integralmente (somente acréscimo).";
+
+    public Task<IReadOnlyList<RetentionCandidate>> DueAsync(AppDbContext db, Guid tenantId, DateTimeOffset now, DateTimeOffset cutoff, int limit,
+        CancellationToken ct) => Task.FromResult<IReadOnlyList<RetentionCandidate>>([]);
+
+    public Task PurgeAsync(AppDbContext db, Guid tenantId, RetentionCandidate candidate, CancellationToken ct) =>
+        Task.FromException(new NotSupportedException("A trilha de auditoria não é expurgada."));
+}

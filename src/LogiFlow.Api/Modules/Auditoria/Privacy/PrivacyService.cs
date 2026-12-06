@@ -290,10 +290,15 @@ public sealed class PrivacyService(
             case "block":
                 foreach (var s in sources.Where(s => s.Supports.HasFlag(PersonalDataSupport.Restrict)))
                     effects.Add(new FieldChange("restricted:" + s.Category, null, (await s.RestrictAsync(db, subject, ct)).ToString(CultureInfo.InvariantCulture)));
+                // Fontes sem bloqueio próprio (snapshots de pedidos já emitidos) ficam registradas como não aplicáveis.
+                var noRestrict = sources.Where(s => !s.Supports.HasFlag(PersonalDataSupport.Restrict)).Select(s => s.Category).Order(StringComparer.Ordinal).ToList();
+                if (noRestrict.Count > 0) effects.Add(new FieldChange("restrictNotApplicable", null, string.Join(",", noRestrict)));
                 break;
             case "elimination":
                 foreach (var s in sources.Where(s => s.Supports.HasFlag(PersonalDataSupport.Anonymize)))
                     effects.Add(new FieldChange("anonymized:" + s.Category, null, (await s.AnonymizeAsync(db, subject, ct)).ToString(CultureInfo.InvariantCulture)));
+                // PDFs já emitidos são preservados (D18/D21): registrado na decisão para a resposta ao titular.
+                effects.Add(new FieldChange("preserved", null, "documentos-emitidos-pdf"));
                 break;
             case "correction":
                 // Correção é aplicada no módulo dono do dado pelo fluxo próprio; aqui fica a decisão registrada.
@@ -303,10 +308,14 @@ public sealed class PrivacyService(
         return effects;
     }
 
-    /// <summary>Retenção legal ativa que alcança o caso (do próprio caso ou do cliente do titular).</summary>
+    /// <summary>
+    /// Retenção legal ativa que alcança o caso: do próprio caso, do cliente do titular ou da empresa toda sem categoria
+    /// (hold de empresa restrito a uma categoria de retenção só impede o expurgo daquela categoria).
+    /// </summary>
     private Task<bool> HeldAsync(PrivacyCase c, CancellationToken ct) =>
         db.LegalHolds.AnyAsync(h => h.TenantId == c.TenantId && h.Active &&
-                                    (h.CaseId == c.Id || (c.ClientId != null && h.ClientId == c.ClientId)), ct);
+                                    (h.CaseId == c.Id || (c.ClientId != null && h.ClientId == c.ClientId) ||
+                                     (h.ClientId == null && h.CaseId == null && h.Category == null)), ct);
 
     private PrivacyAction NewAction(PrivacyCase c, string action, string from, string to, string reason, string? evidenceProtected,
         string? resolution, string? evidencePlain = null) => new()

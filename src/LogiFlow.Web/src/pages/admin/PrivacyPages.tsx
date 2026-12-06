@@ -1,21 +1,21 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { privacyApi, type PrivacyCreateInput } from '../../api/endpoints';
+import { privacyApi, type LegalHoldCreateInput, type PrivacyCreateInput } from '../../api/endpoints';
 import { clientsApi } from '../../api/cadastros'; // PK-03 · seletor de clientes
 import { isStale } from '../../api/problem';
-import type { PrivacyActionKind, PrivacyCaseType, PrivacyDetail, PrivacyStatus, PrivacyView } from '../../api/types';
+import type { LegalHoldView, PrivacyActionKind, PrivacyCaseType, PrivacyDetail, PrivacyStatus, PrivacyView } from '../../api/types';
 import { usePermissions } from '../../auth/session';
 import { Button } from '../../components/Button';
-import type { Column } from '../../components/DataTable';
+import { DataTable, type Column } from '../../components/DataTable';
 import { Dialog } from '../../components/Dialog';
-import { Alert, ErrorState, LoadingState, StatusBadge } from '../../components/feedback';
+import { Alert, EmptyState, ErrorState, LoadingState, StatusBadge } from '../../components/feedback';
 import { ErrorSummary, SelectField, TextareaField, TextField } from '../../components/form';
 import { Icon } from '../../components/Icon';
 import { FilterSelect, ListBody, PageHeader } from '../../components/Page';
 import { useToast } from '../../components/toast';
 import { formatDate, formatDateTime } from '../../lib/format';
-import { privacyActionLabel, privacyStatus, privacyType } from '../../lib/labels';
+import { legalHoldScope, privacyActionLabel, privacyStatus, privacyType } from '../../lib/labels';
 import { useListParams } from '../../lib/listParams';
 import { useFormErrors } from '../../lib/useFormErrors';
 import { MutationError } from '../shared/common';
@@ -138,6 +138,211 @@ export function CreatePrivacyCase({ onClose }: { onClose: () => void }) {
         <button type="submit" hidden />
       </form>
     </Dialog>
+  );
+}
+
+// ---------- PK-12 · Retenção legal da empresa, de cliente ou por categoria ----------
+const HOLD_FIELDS = ['clientId', 'category', 'reason'] as const;
+
+export function CreateLegalHold({ onClose }: { onClose: () => void }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const errors = useFormErrors('retencao', HOLD_FIELDS);
+  const [form, setForm] = useState({ clientId: '', category: '', reason: '' });
+  const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
+  const { has } = usePermissions();
+  const canPickClient = has('clientes.read');
+  const clients = useQuery({
+    queryKey: ['admin', 'clientes', 'opcoes-privacidade'],
+    queryFn: ({ signal }) => clientsApi.list({ pageSize: 100, sort: 'name' }, signal),
+    enabled: canPickClient,
+    staleTime: 60_000,
+  });
+  const inventory = useQuery({ queryKey: ['admin', 'privacy', 'inventory'], queryFn: privacyApi.inventory, staleTime: 60_000 });
+  const save = useMutation({
+    mutationFn: () => {
+      const body: LegalHoldCreateInput = { reason: form.reason.trim() };
+      if (form.clientId.trim()) body.clientId = form.clientId.trim();
+      if (form.category) body.category = form.category;
+      return privacyApi.createHold(body);
+    },
+    onSuccess: () => {
+      toast.success('Retenção legal aplicada.');
+      void qc.invalidateQueries({ queryKey: ['admin', 'privacy'] });
+      onClose();
+    },
+    onError: (e) => errors.fromError(e),
+  });
+  const submit = () => {
+    const local: Record<string, string> = {};
+    if (form.clientId.trim() && !UUID.test(form.clientId.trim())) local.clientId = 'Use o identificador do cliente.';
+    if (!form.reason.trim()) local.reason = 'Informe o motivo.';
+    if (errors.setLocal(local)) save.mutate();
+  };
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title="Aplicar retenção legal"
+      description="Impede descarte e expurgo dos dados alcançados até ser liberada. A ação fica registrada na trilha."
+      busy={save.isPending}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={save.isPending}>
+            Cancelar
+          </Button>
+          <Button variant="primary" onClick={submit} loading={save.isPending}>
+            Aplicar retenção
+          </Button>
+        </>
+      }
+    >
+      <form className="lf-stack" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <ErrorSummary formId={errors.formId} fields={errors.fields} general={errors.general} labels={{ clientId: 'Cliente', category: 'Categoria', reason: 'Motivo' }} />
+        <Alert tone="info">Sem cliente, a retenção vale para a empresa toda. Sem categoria, alcança todas as categorias e bloqueia também a eliminação de titulares.</Alert>
+        <div className="lf-grid-2">
+          {canPickClient ? (
+            <SelectField
+              id={errors.id('clientId')}
+              label="Cliente (opcional)"
+              value={form.clientId}
+              onChange={set('clientId')}
+              placeholder={clients.isPending ? 'Carregando clientes…' : 'Empresa toda'}
+              disabled={clients.isPending}
+              options={(clients.data?.items ?? []).map((c) => ({ value: c.id, label: `${c.code} · ${c.name}` }))}
+              error={errors.error('clientId')}
+            />
+          ) : (
+            <TextField id={errors.id('clientId')} label="Cliente (opcional)" hint="Identificador do cliente. Vazio: empresa toda." className="lf-input--mono" maxLength={36} value={form.clientId} onChange={set('clientId')} error={errors.error('clientId')} />
+          )}
+          <SelectField
+            id={errors.id('category')}
+            label="Categoria de retenção (opcional)"
+            value={form.category}
+            onChange={set('category')}
+            placeholder={inventory.isPending ? 'Carregando categorias…' : 'Todas as categorias'}
+            disabled={inventory.isPending}
+            options={(inventory.data?.retention ?? []).map((p) => ({ value: p.category, label: `${p.label} (${p.module})` }))}
+            error={errors.error('category')}
+          />
+        </div>
+        <TextareaField id={errors.id('reason')} label="Motivo" required maxLength={1000} hint="Ex.: processo, auditoria ou requisição de autoridade. Não inclua dados pessoais." value={form.reason} onChange={set('reason')} error={errors.error('reason')} />
+        <button type="submit" hidden />
+      </form>
+    </Dialog>
+  );
+}
+
+function ReleaseLegalHold({ hold, onClose }: { hold: LegalHoldView; onClose: () => void }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const errors = useFormErrors('liberar-retencao', ['reason'] as const);
+  const [reason, setReason] = useState('');
+  const m = useMutation({
+    mutationFn: () => privacyApi.releaseHold(hold.id, hold.version, reason.trim()),
+    onSuccess: () => {
+      toast.success('Retenção legal liberada.');
+      void qc.invalidateQueries({ queryKey: ['admin', 'privacy'] });
+      onClose();
+    },
+    onError: (e) => (isStale(e) ? errors.clear() : errors.fromError(e)),
+  });
+  const submit = () => {
+    if (errors.setLocal(reason.trim() ? {} : { reason: 'Informe o motivo.' })) m.mutate();
+  };
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title="Liberar retenção legal"
+      description={`${legalHoldScope[hold.scope]} · ${hold.category ?? 'todas as categorias'}`}
+      busy={m.isPending}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={m.isPending}>
+            Cancelar
+          </Button>
+          <Button variant="primary" onClick={submit} loading={m.isPending}>
+            Liberar retenção
+          </Button>
+        </>
+      }
+    >
+      <form className="lf-stack" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <Alert tone="warning">Depois de liberada, a próxima execução da retenção pode expurgar os dados que estavam retidos.</Alert>
+        <ErrorSummary formId={errors.formId} fields={errors.fields} general={errors.general} labels={{ reason: 'Motivo' }} />
+        <MutationError error={isStale(m.error) ? m.error : null} onReload={() => { m.reset(); void qc.invalidateQueries({ queryKey: ['admin', 'privacy'] }); onClose(); }} />
+        <TextareaField id={errors.id('reason')} label="Motivo" required maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} error={errors.error('reason')} />
+        <button type="submit" hidden />
+      </form>
+    </Dialog>
+  );
+}
+
+export function LegalHoldsPanel() {
+  const perms = usePermissions();
+  const canAct = perms.has('auditoria.act-privacy');
+  const [creating, setCreating] = useState(false);
+  const [releasing, setReleasing] = useState<LegalHoldView>();
+  const q = useQuery({
+    queryKey: ['admin', 'privacy', 'holds'],
+    queryFn: ({ signal }) => privacyApi.holds({ active: true, pageSize: 100 }, signal),
+  });
+  const columns: Column<LegalHoldView>[] = [
+    { key: 'scope', header: 'Escopo', render: (h) => legalHoldScope[h.scope] ?? h.scope },
+    {
+      key: 'target',
+      header: 'Alcance',
+      render: (h) =>
+        h.scope === 'case' && h.caseId ? (
+          <Link to={`/admin/administracao/privacidade/${h.caseId}`}>Solicitação {shortId(h.caseId)}</Link>
+        ) : h.clientId ? (
+          <span>Cliente <code>{shortId(h.clientId)}</code></span>
+        ) : (
+          'Todos os clientes'
+        ),
+    },
+    { key: 'category', header: 'Categoria', render: (h) => (h.category ? <code>{h.category}</code> : 'Todas') },
+    { key: 'reason', header: 'Motivo', render: (h) => h.reason },
+    { key: 'placedAt', header: 'Aplicada em', muted: true, render: (h) => formatDateTime(h.placedAt) },
+    {
+      key: 'actions',
+      header: 'Ações',
+      render: (h) =>
+        canAct && h.scope !== 'case' ? (
+          <Button size="sm" variant="secondary" onClick={() => setReleasing(h)}>
+            Liberar
+          </Button>
+        ) : h.scope === 'case' ? (
+          <span className="lf-hint">Liberar na solicitação</span>
+        ) : null,
+    },
+  ];
+  return (
+    <section className="lf-panel" aria-labelledby="retencoes-titulo">
+      <div className="lf-panel-header lf-row" style={{ justifyContent: 'space-between', gap: 8 }}>
+        <h2 id="retencoes-titulo">Retenções legais ativas</h2>
+        {canAct ? (
+          <Button size="sm" variant="primary" onClick={() => setCreating(true)}>
+            <Icon name="plus" />
+            Aplicar retenção legal
+          </Button>
+        ) : null}
+      </div>
+      <div className="lf-panel-body lf-stack">
+        {q.isPending ? (
+          <LoadingState />
+        ) : q.isError ? (
+          <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+        ) : q.data.items.length === 0 ? (
+          <EmptyState title="Nenhuma retenção legal ativa.">Aplique uma retenção da empresa toda, de um cliente ou de uma categoria quando houver processo ou auditoria.</EmptyState>
+        ) : (
+          <DataTable caption="Retenções legais ativas" columns={columns} rows={q.data.items} rowKey={(h) => h.id} flush />
+        )}
+      </div>
+      {creating ? <CreateLegalHold onClose={() => setCreating(false)} /> : null}
+      {releasing ? <ReleaseLegalHold hold={releasing} onClose={() => setReleasing(undefined)} /> : null}
+    </section>
   );
 }
 
@@ -290,6 +495,7 @@ export function PrivacyCasesPage() {
         pageSize={list.pageSize}
         onPage={(c) => list.update(c, false)}
       />
+      <LegalHoldsPanel />
       <InventoryPanel />
       {creating ? <CreatePrivacyCase onClose={() => setCreating(false)} /> : null}
     </div>
@@ -309,6 +515,10 @@ const ACTION_TEXT: Record<PrivacyActionKind, { title: string; confirm: string; d
 };
 
 const ACTION_FIELDS = ['reason', 'evidenceRef', 'resolution'] as const;
+
+/** Aviso padronizado da resposta ao titular (decisão provisória D18/D21; mesmo texto do extrato gerado pelo servidor). */
+export const PRESERVED_NOTICE =
+  'Documentos já emitidos em PDF (minutas e etiquetas, romaneios, comprovantes e faturas) são preservados como emitidos, por decisão provisória do controlador. A anonimização alcança cadastros, registros e snapshots, mas não reescreve esses arquivos, que seguem a política de retenção de arquivos.';
 
 function ActionDialog({ detail, action, onClose }: { detail: PrivacyDetail; action: PrivacyActionKind; onClose: () => void }) {
   const qc = useQueryClient();
@@ -379,6 +589,11 @@ function ActionDialog({ detail, action, onClose }: { detail: PrivacyDetail; acti
           <Alert tone="info">O extrato será gerado em segundo plano e ficará disponível em Processamentos por 7 dias.</Alert>
         ) : null}
         {action === 'hold' ? <Alert tone="info">A retenção legal impede descarte e expurgo dos dados alcançados até ser liberada.</Alert> : null}
+        {action === 'respond' && !closing && (detail.caseType === 'elimination' || detail.caseType === 'block') ? (
+          <Alert tone="info" title="Informe ao titular.">
+            {PRESERVED_NOTICE}
+          </Alert>
+        ) : null}
         <ErrorSummary formId={errors.formId} fields={errors.fields} general={errors.general} labels={{ reason: 'Motivo', evidenceRef: 'Referência da verificação', resolution: 'Decisão ou resposta' }} />
         <MutationError error={isStale(m.error) ? m.error : null} onReload={() => { m.reset(); void qc.invalidateQueries({ queryKey: ['admin', 'privacy'] }); onClose(); }} />
         {needsEvidence ? (

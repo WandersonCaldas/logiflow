@@ -31,6 +31,13 @@ services:
     tmpfs: ["/tmp:size=64m"]
     cpus: 2
 
+  # PK-12 · retenção diária ativa por padrão em produção (prazos de D04; ajuste por LogiFlow__Retencao__Dias__<categoria>).
+  retention:
+    profiles: !reset []
+    image: ${LOGIFLOW_REGISTRY:-logiflow}/api:${LOGIFLOW_VERSION:?defina LOGIFLOW_VERSION}
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+
   web:
     build:
       context: .

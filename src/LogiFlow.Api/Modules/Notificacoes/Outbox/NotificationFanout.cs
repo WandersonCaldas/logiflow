@@ -17,9 +17,12 @@ public sealed class NotificationFanout(IEmailSender email, TimeProvider clock) :
     {
         var spec = NotificationCatalog.Events[msg.EventType];
         var members = await Members.ActiveAsync(db, msg.TenantId, payload.RecipientMemberId, ct);
+        // M24 · cliente com restrição de contato não recebe aviso no portal nem e-mail, qualquer que seja o produtor.
+        var clientRestricted = await ContactRestrictedAsync(db, msg.TenantId, msg.ClientId, ct);
         var eligible = members
             .Where(m => m.Has(m.Portal == "client" ? spec.ClientCapability : spec.AdminCapability))
             .Where(m => m.Reaches(msg.BranchId, msg.ClientId))
+            .Where(m => !(clientRestricted && m.Portal == "client"))
             .ToList();
         if (eligible.Count == 0) return;
 
@@ -47,6 +50,15 @@ public sealed class NotificationFanout(IEmailSender email, TimeProvider clock) :
                 db.NotificationDeliveries.Add(Delivery(msg, m.MembershipId, "smtp", "pending", now));
         }
     }
+
+    /// <summary>
+    /// M24 · restrição de contato do cliente (ContactRestricted, bloqueio ou anonimização do titular). Relida no consumo e
+    /// no envio externo, pois a restrição pode ser aplicada depois da publicação do evento.
+    /// </summary>
+    public static Task<bool> ContactRestrictedAsync(AppDbContext db, Guid tenantId, Guid? clientId, CancellationToken ct) =>
+        clientId is { } c
+            ? db.Clients.AsNoTracking().AnyAsync(x => x.TenantId == tenantId && x.Id == c && x.ContactRestricted, ct)
+            : Task.FromResult(false);
 
     /// <summary>Chave opaca do destinatário (vínculo), sem e-mail ou nome.</summary>
     public static string RecipientKey(Guid membershipId) => "m:" + membershipId.ToString("N");

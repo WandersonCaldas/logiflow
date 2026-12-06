@@ -41,7 +41,7 @@ public sealed class AuditoriaController(AuditTrailService trail) : ControllerBas
 [ApiController]
 [Route("api/v1/admin/privacidade")]
 [Produces("application/json")]
-public sealed class PrivacidadeController(PrivacyService privacy, PrivacyInventory inventory) : ControllerBase
+public sealed class PrivacidadeController(PrivacyService privacy, PrivacyInventory inventory, LegalHoldService holds) : ControllerBase
 {
     /// <summary>EP-24-04 · casos do tenant (filtro `legalHold` para impedimento).</summary>
     [HttpGet("solicitacoes")]
@@ -86,4 +86,34 @@ public sealed class PrivacidadeController(PrivacyService privacy, PrivacyInvento
     [HttpGet("inventario")]
     [Capability("auditoria.read-privacy")]
     public Task<PrivacyInventoryView> Inventory(CancellationToken ct) => inventory.GetAsync(ct);
+
+    // PK-12 (fechamento) · retenção legal da empresa toda, por cliente e/ou por categoria (acréscimo de contrato).
+
+    /// <summary>Retenções legais do tenant (inclui as originadas em casos, somente leitura aqui).</summary>
+    [HttpGet("retencoes-legais")]
+    [Capability("auditoria.read-privacy")]
+    [AllowedQuery("active", "clientId", "category")]
+    public Task<Page<LegalHoldView>> ListHolds([FromQuery] PageQuery page, [FromQuery] bool? active, [FromQuery] string? clientId,
+        [FromQuery] string? category, CancellationToken ct) => holds.ListAsync(page, active, clientId, category, ct);
+
+    /// <summary>Aplica retenção legal de empresa ou cliente, para todas as categorias ou uma (Idempotency-Key). Impede descarte.</summary>
+    [HttpPost("retencoes-legais")]
+    [Capability("auditoria.act-privacy")]
+    [ProducesResponseType<LegalHoldView>(StatusCodes.Status201Created)]
+    public async Task<IActionResult> CreateHold([FromBody] LegalHoldCreateRequest req, CancellationToken ct)
+    {
+        var v = await holds.CreateAsync(req, ct);
+        ETags.Set(Response, v.Version);
+        return Created($"/api/v1/admin/privacidade/retencoes-legais/{v.Id}", v);
+    }
+
+    /// <summary>Libera retenção legal de empresa ou cliente (If-Match + Idempotency-Key); a de caso é liberada na tratativa.</summary>
+    [HttpPost("retencoes-legais/{id:guid}/liberar")]
+    [Capability("auditoria.act-privacy")]
+    public async Task<LegalHoldView> ReleaseHold(Guid id, [FromBody] LegalHoldReleaseRequest req, CancellationToken ct)
+    {
+        var v = await holds.ReleaseAsync(id, req, Request, ct);
+        ETags.Set(Response, v.Version);
+        return v;
+    }
 }

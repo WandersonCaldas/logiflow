@@ -8,6 +8,7 @@ import type {
   PrivacyCaseType,
   PrivacyDetail,
   PrivacyInventoryView,
+  LegalHoldView,
   PrivacyView,
   AuthResult,
   BranchView,
@@ -329,4 +330,23 @@ export const privacyApi = {
     request<PrivacyView>(`/admin/privacidade/solicitacoes/${enc(id)}/acoes`, { method: 'POST', body, ifMatch: version }),
   /** Inventário de tratamento e retenção (somente leitura). */
   inventory: () => request<PrivacyInventoryView>('/admin/privacidade/inventario'),
+  /** PK-12 · retenções legais da empresa, de cliente e de casos. */
+  holds: (f: LegalHoldListFilter, signal?: AbortSignal) => request<Page<LegalHoldView>>('/admin/privacidade/retencoes-legais', { query: q(f), signal }),
+  /** PK-12 · aplica retenção legal (empresa toda ou cliente; todas as categorias ou uma). */
+  createHold: (body: LegalHoldCreateInput) => request<LegalHoldView>('/admin/privacidade/retencoes-legais', { method: 'POST', body }),
+  /** PK-12 · libera retenção legal de empresa ou cliente (If-Match). */
+  releaseHold: (id: Id, version: number, reason: string) =>
+    request<LegalHoldView>(`/admin/privacidade/retencoes-legais/${enc(id)}/liberar`, { method: 'POST', body: { reason }, ifMatch: version }),
 };
+
+export interface LegalHoldListFilter extends ListQuery {
+  active?: boolean;
+  clientId?: Id;
+  category?: string;
+}
+
+export interface LegalHoldCreateInput {
+  clientId?: Id;
+  category?: string;
+  reason: string;
+}

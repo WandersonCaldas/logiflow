@@ -152,6 +152,13 @@ export const privacyActionLabel: Record<string, string> = {
   respond: 'Resposta registrada',
 };
 
+/** PK-12 · escopo da retenção legal. */
+export const legalHoldScope: Record<string, string> = {
+  company: 'Empresa toda',
+  client: 'Cliente',
+  case: 'Solicitação de titular',
+};
+
 export const resourceTypes: Record<string, string> = {
   tenant: 'Empresa',
   branch: 'Filial',

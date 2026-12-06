@@ -132,6 +132,32 @@ services:
     cap_drop: ["ALL"]
     restart: unless-stopped
 
+  # PK-12 · retenção diária (RNF-16, prazos provisórios de D04). Credencial de runtime (sem DDL, sem alterar a trilha,
+  # RLS FORCE) no escopo de sistema de cada empresa; idempotente por dia, respeita retenção legal, grava trilha e aceita
+  # simulação (LOGIFLOW_RETENTION_DRY_RUN=true). Sem rede de borda. Em dev é opcional (--profile retention); em
+  # produção sobe por padrão (compose.prod.yaml).
+  retention:
+    image: logiflow/api:dev
+    command: ["retention-schedule"]
+    profiles: [retention]
+    environment:
+      <<: *apienv
+      LogiFlow__WorkersEnabled: "false"
+      LogiFlow__Retencao__Agendamento__Hora: ${LOGIFLOW_RETENTION_HOUR:-3}
+      LogiFlow__Retencao__Agendamento__FusoHorario: ${LOGIFLOW_RETENTION_TZ:-America/Sao_Paulo}
+      LogiFlow__Retencao__Agendamento__Simulacao: ${LOGIFLOW_RETENTION_DRY_RUN:-false}
+    volumes: [*secrets]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      init-storage: { condition: service_completed_successfully }
+    networks: [data]
+    read_only: true
+    tmpfs: ["/tmp:size=16m"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    mem_limit: 256m
+    restart: unless-stopped
+
 volumes:
   secrets:
   apikeys:

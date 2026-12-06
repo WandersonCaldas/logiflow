@@ -62,3 +62,20 @@ public sealed record PersonalDataSourceView(string Category, string Label, strin
 /// <summary>Inventário de privacidade: fontes de dados pessoais, políticas de retenção e retenções legais ativas.</summary>
 public sealed record PrivacyInventoryView(IReadOnlyList<PersonalDataSourceView> Sources, IReadOnlyList<RetentionPolicyView> Retention,
     int ActiveLegalHolds);
+
+/// <summary>
+/// Retenção legal (PK-12 · RN-24-03): escopo <c>company</c> (empresa toda), <c>client</c> ou <c>case</c> (originada em
+/// solicitação de titular); categoria de retenção opcional (null = todas). Motivos mascarados.
+/// </summary>
+public sealed record LegalHoldView(Guid Id, long Version, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, string Scope, Guid? ClientId,
+    Guid? CaseId, string? Category, string Reason, Guid PlacedBy, DateTimeOffset PlacedAt, bool Active, Guid? ReleasedBy,
+    DateTimeOffset? ReleasedAt, string? ReleaseReason);
+
+/// <summary>Aplicar retenção legal: sem cliente = empresa toda; sem categoria = todas as categorias de retenção.</summary>
+public sealed record LegalHoldCreateRequest(
+    Guid? ClientId,
+    [MaxLength(80)] string? Category,
+    [Required, MinLength(1), MaxLength(1000)] string Reason);
+
+/// <summary>Liberar retenção legal (If-Match).</summary>
+public sealed record LegalHoldReleaseRequest([Required, MinLength(1), MaxLength(1000)] string Reason);

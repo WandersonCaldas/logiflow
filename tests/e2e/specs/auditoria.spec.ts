@@ -98,4 +98,37 @@ test.describe('Auditoria e privacidade', () => {
     await expect(page.getByText('Retenção legal', { exact: true }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Liberar retenção' })).toBeVisible();
   });
+
+  // PK-12 (fechamento) · retenção legal da empresa toda, de cliente ou por categoria.
+  test('retenções legais: lista, aplicação por categoria e liberação com If-Match', async ({ page }) => {
+    const api = await enterAdmin(page);
+    await navigate(page, 'Privacidade');
+    const panel = page.getByRole('region', { name: 'Retenções legais ativas' }).first();
+    await expect(panel.getByText('Perícia fictícia em andamento')).toBeVisible();
+    await expect(panel.getByText('Empresa toda')).toBeVisible();
+    await expectAccessible(page, 'retenções legais');
+    await expectNoHorizontalScroll(page);
+
+    await page.getByRole('button', { name: 'Aplicar retenção legal' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Aplicar retenção legal' });
+    await dialog.getByRole('button', { name: 'Aplicar retenção' }).click();
+    await expect(dialog.getByRole('alert')).toContainText('Informe o motivo.');
+    await expectAccessible(page, 'aplicar retenção legal');
+    await dialog.getByLabel('Categoria de retenção (opcional)').selectOption('arquivos.resultado-job');
+    await dialog.getByLabel('Motivo').fill('Auditoria fiscal fictícia');
+    await dialog.getByRole('button', { name: 'Aplicar retenção' }).click();
+    await expect(dialog).toBeHidden();
+    const created = api.calls.find((c) => c.method === 'POST' && c.path === '/admin/privacidade/retencoes-legais');
+    expect(created?.headers['idempotency-key']).toBeTruthy();
+    await expect(panel.getByText('Auditoria fiscal fictícia')).toBeVisible();
+
+    await panel.getByRole('button', { name: 'Liberar' }).first().click();
+    const release = page.getByRole('dialog', { name: 'Liberar retenção legal' });
+    await release.getByLabel('Motivo').fill('Perícia concluída');
+    await release.getByRole('button', { name: 'Liberar retenção' }).click();
+    await expect(release).toBeHidden();
+    const call = api.calls.find((c) => c.path.endsWith('/liberar'));
+    expect(call?.headers['if-match']).toBe('"v1"');
+    await expect(panel.getByText('Perícia fictícia em andamento')).toBeHidden();
+  });
 });
