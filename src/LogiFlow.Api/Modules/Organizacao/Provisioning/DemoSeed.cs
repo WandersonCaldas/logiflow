@@ -69,17 +69,20 @@ public static class DemoSeed
         var passwords = new PasswordService();
         await using var ds = Database.BuildDataSource(o, migrator: true);
         var lines = new List<string>();
+        // DEMO · configuração inicial vigente desde 30 dias antes, para a operação narrada dos últimos dias.
+        var setup = new ShiftedClock(clock, TimeSpan.FromDays(-30));
+        var tenants = new List<(TenantSpec Spec, Guid TenantId, List<Guid> Branches, List<Guid> Clients)>();
 
         foreach (var spec in Tenants)
         {
             var b0 = spec.Branches[0];
             ProvisionResult p;
-            await using (var pdb = OrgCommands.MigratorDb(ds, clock))
+            await using (var pdb = OrgCommands.MigratorDb(ds, setup))
             {
                 p = await TenantProvisioner.ProvisionAsync(pdb, new ProvisionRequest(
                     spec.Slug, spec.LegalName, spec.DisplayName, Cnpj(spec.CnpjBase), "pt-BR", null,
                     b0.Code, b0.Name, "America/Sao_Paulo", Addr(b0), "PRINCIPAL", $"Depósito {b0.Name}", "Triagem A"),
-                    clock, issueInvite: false);
+                    setup, issueInvite: false);
             }
 
             await using var db = OrgCommands.MigratorDb(ds, clock);
@@ -190,11 +193,35 @@ public static class DemoSeed
                 all: tag == "alfa", client: tag == "alfa" ? null : clientIds[0]);
 
             // PK-03 · cadastros de demonstração (frota, cobertura, serviços, motivos, SLA e cobrança).
-            await Cadastros.CadastrosDemo.SeedAsync(db, tenantId, branchIds, clientIds, clock);
+            await Cadastros.CadastrosDemo.SeedAsync(db, tenantId, branchIds, clientIds, setup);
             // PK-05 · tarifa geral publicada por serviço (exemplo do M07, D03).
-            await Tarifas.TarifasDemo.SeedAsync(db, tenantId, clock);
+            await Tarifas.TarifasDemo.SeedAsync(db, tenantId, setup);
+
+            // DEMO · perfis internos e do cliente que faltavam para navegar em todas as telas.
+            await UserAsync($"fi.{tag}@exemplo.test", $"Financeiro {spec.DisplayName}", "FI", all: true);
+            await UserAsync($"pl.{tag}@exemplo.test", $"Planejamento {spec.DisplayName}", "PL", all: true);
+            await UserAsync($"au.{tag}@exemplo.test", $"Auditoria {spec.DisplayName}", "AU", all: true);
+            await UserAsync($"pp.{tag}@exemplo.test", $"Privacidade {spec.DisplayName}", "PP", all: true);
+            var firstClient = spec.Clients[0].Code.ToLowerInvariant();
+            await UserAsync($"cf.{firstClient}@exemplo.test", $"Financeiro {spec.Clients[0].Name}", "CF", client: clientIds[0]);
+            await UserAsync($"cl.{firstClient}@exemplo.test", $"Leitura {spec.Clients[0].Name}", "CL", client: clientIds[0]);
 
             await tx.CommitAsync();
+            tenants.Add((spec, tenantId, branchIds, clientIds));
+        }
+
+        // DEMO · operação fictícia dos últimos dias pelos serviços de domínio (todas as telas dos dois portais).
+        await stdout.WriteLineAsync("Operação de demonstração:");
+        var now = clock.GetUtcNow();
+        await using (var runtime = new DemoRuntime(o, now))
+        {
+            foreach (var (spec, tenantId, branchIds, clientIds) in tenants)
+            {
+                DemoTenant demo;
+                await using (var db = OrgCommands.MigratorDb(ds, clock))
+                    demo = await DemoContextAsync(db, spec, tenantId, branchIds, clientIds, now);
+                await new DemoOperacao(runtime, demo, now, stdout).RunAsync();
+            }
         }
 
         await stdout.WriteLineAsync("Semente de demonstração aplicada (dados fictícios). Contas:");
@@ -203,6 +230,47 @@ public static class DemoSeed
         await stdout.FlushAsync();
         log.LogInformation("Semente de demonstração aplicada");
         return 0;
+    }
+
+    /// <summary>Contexto da operação: vínculos reais (grants do perfil), frota por filial, serviço e vigência mais recente.</summary>
+    private static async Task<DemoTenant> DemoContextAsync(AppDbContext db, TenantSpec spec, Guid tenantId, List<Guid> branchIds, List<Guid> clientIds,
+        DateTimeOffset now)
+    {
+        async Task<DemoActor> ActorAsync(string email, Guid? clientId)
+        {
+            var m = await (from mm in db.Memberships.AsNoTracking()
+                           join a in db.Accounts.AsNoTracking() on mm.AccountId equals a.Id
+                           join r in db.Roles.AsNoTracking() on mm.RoleId equals r.Id
+                           where mm.TenantId == tenantId && a.EmailNorm == email && mm.ClientId == clientId
+                           select new { mm.Id, mm.AccountId, r.Permissions }).SingleAsync();
+            var portal = clientId is null ? "admin" : "client";
+            var permissions = m.Permissions.Where(p => portal == "client" ? CapabilityCatalog.IsClientCapability(p) : CapabilityCatalog.IsAdminCapability(p))
+                .ToHashSet(StringComparer.Ordinal);
+            return new DemoActor(m.AccountId, m.Id, tenantId, portal, clientId, permissions);
+        }
+
+        var tag = spec.Slug["demo-".Length..];
+        var branches = new List<DemoBranch>();
+        for (var i = 0; i < branchIds.Count; i++)
+        {
+            var b = await db.Branches.AsNoTracking().SingleAsync(x => x.Id == branchIds[i]);
+            var depot = await db.Depots.AsNoTracking().Where(d => d.TenantId == tenantId && d.BranchId == b.Id && d.Code == "PRINCIPAL").Select(d => d.Id).SingleAsync();
+            var courier = await db.Couriers.AsNoTracking().Where(c => c.TenantId == tenantId && c.Code == $"ENT-{b.Code}").Select(c => c.Id).SingleAsync();
+            var vehicle = await db.Vehicles.AsNoTracking().Where(v => v.TenantId == tenantId && v.Code == $"VAN-{b.Code}").Select(v => v.Id).SingleAsync();
+            branches.Add(new DemoBranch(b.Id, b.Code, depot, courier, vehicle, b.Address));
+        }
+        var clients = new List<DemoClient>();
+        for (var i = 0; i < spec.Clients.Length; i++)
+            clients.Add(new DemoClient(clientIds[i], spec.Clients[i].Code, spec.Clients[i].BranchIndex,
+                await ActorAsync($"ca.{spec.Clients[i].Code.ToLowerInvariant()}@exemplo.test", clientIds[i])));
+        var service = (await db.ServiceVersions.AsNoTracking().Where(s => s.TenantId == tenantId && s.Code == "EXPRESSO" && s.EffectiveAt <= now).ToListAsync())
+            .OrderByDescending(s => s.EffectiveAt).First();
+        var floors = new List<DateTimeOffset> { service.EffectiveAt };
+        floors.AddRange(await db.SlaPolicies.AsNoTracking().Where(p => p.TenantId == tenantId && p.EffectiveAt <= now).Select(p => p.EffectiveAt).ToListAsync());
+        floors.AddRange(await db.SettingsVersions.AsNoTracking().Where(p => p.TenantId == tenantId && p.EffectiveAt <= now).Select(p => p.EffectiveAt).ToListAsync());
+        floors.AddRange(await db.Tariffs.AsNoTracking().Where(p => p.TenantId == tenantId && p.ServiceCode == "EXPRESSO" && p.From <= now).Select(p => p.From).ToListAsync());
+        return new DemoTenant(tag, tenantId, branches, clients, await ActorAsync($"ta.{tag}@exemplo.test", null), await ActorAsync($"os.{tag}@exemplo.test", null),
+            await ActorAsync($"fi.{tag}@exemplo.test", null), service.Id, floors.Max());
     }
 
     private static Address Addr(BranchSpec b) => new()
