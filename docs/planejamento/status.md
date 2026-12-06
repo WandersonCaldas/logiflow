@@ -25,6 +25,7 @@ Ao entregar cada pacote, adicionar uma linha com ID, estado (`planejado`, `em an
 | PK-06 | em revisão | `267d645` (integrado à `main`) | Backend 149/149 unitários + 128/128 integração na `main` integrada; Vitest 104/104; E2E sobre o build 184/184 (4 ignorados); sem pacotes vulneráveis; gitleaks limpo; OpenAPI só acréscimos | Correção do `FileInspector` do M23 (fórmula com prefixo `x:f` e CSV com BOM e UTF-8 inválido), já barrados pelo leitor do PK-06 | pendente |
 | PK-08 | em revisão | `5735baa` (integrado à `main`) | Backend 160/160 unitários + 139/139 integração na `main` integrada; Vitest 113/113; E2E sobre o build 192/192; gitleaks limpo; OpenAPI só acréscimos | Saída integrada ao romaneio (PK-07, contrato `IManifestRelease`); resultado de parada real (PK-09); semente de demonstração de rotas | pendente |
 | PK-07 | em revisão | `074b979` (integrado à `main`) | Backend 199/199 unitários + 149/149 integração na `main` integrada; Vitest 125/125; E2E sobre o build 200/200 (4 ignorados); gitleaks limpo; OpenAPI só acréscimos | Baixa por perda e ocorrência automática por avaria (PK-09, via `ICustodyIncidentSink`) | pendente |
+| PK-09 | em revisão | `2f155c7` (integrado à `main`) | Backend 226/226 unitários + 163/163 integração na `main` integrada; Vitest 130/130; E2E sobre o build 208/208; gitleaks limpo; OpenAPI só acréscimos | Efeitos financeiros e ajuste após correção de endereço (PK-10); indicadores sobre `IExecutionReader` (PK-11); compensação de entrega não desfaz o desfecho da parada; perda em transferência via Reversa | pendente |
 
 ### PK-01 — evidências
 
@@ -179,3 +180,14 @@ M13:
 Cobre RNF-02 (If-Match e Idempotency-Key) e RNF-06 (RLS FORCE), com NT-02/NT-06. Também corrige o `FileInspector` do M23: fórmula com prefixo `x:f` e CSV com BOM e UTF-8 inválido agora são rejeitados.
 
 Na integração, o orquestrador corrigiu o gerador `infra/scripts/gen-capabilities.sh`, que descartava perfis quando a mesma capacidade aparecia em vários endpoints com listas diferentes. PL ganhou `coletas.execute` e `custodia.read`, e FI ganhou `encomendas.read`, como a matriz prevê. A versão dos perfis-base subiu para 2, para sincronizar as empresas existentes (ver D19).
+
+### PK-09 — evidências
+
+Commit `2f155c7`, migration `20261206031529_PK09Entregas`. Entrega:
+- M16: entregas pela execução do romaneio (`IRouteExecution`) ou direta com motivo, falha com limite de tentativas, compensação auditada e fechamento integrado do romaneio.
+- M17: ocorrências com relógio de SLA, correção de endereço e publicação ao cliente sem notas internas.
+- M18: comprovantes com ciclo de vida, PDF, imagens com quarentena no ClamAV e retenção de 90 dias.
+- M19: reentrega, devolução e perda em duas etapas (proposta e aprovação por outro supervisor).
+- Portal do cliente: ocorrências, comprovantes, pedidos de reentrega e painel de pós-entrega.
+
+Integração com o PK-07: avaria no recebimento abre ocorrência (`ICustodyIncidentSink`). A baixa por perda da conciliação passa pelo novo `ICustodyLossSink`, e a custódia usa o modelo completo do PK-07. Projeções congeladas para o PK-11 em `IExecutionReader`.
