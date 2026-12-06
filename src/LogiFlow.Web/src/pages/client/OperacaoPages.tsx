@@ -15,6 +15,7 @@ import { lookup } from '../../lib/labels';
 import { useDebouncedSearch, useListParams } from '../../lib/listParams';
 import { useFormErrors } from '../../lib/useFormErrors';
 import { MutationError } from '../shared/common';
+import { ClientShipmentAftercare } from './EntregasPages'; // PK-09
 import { formatAddress } from '../admin/cadastros/shared';
 import {
   checkContact,
@@ -280,6 +281,8 @@ export function ClientShipmentDetailPage() {
               ))}
             </ul>
           </section>
+          {/* PK-09 · pós-entrega */}
+          <ClientShipmentAftercare shipmentId={s.id} active={s.trackingState === 'accepted' || s.trackingState === 'in-operation'} />
         </div>
       </div>
       <ConfirmDialog

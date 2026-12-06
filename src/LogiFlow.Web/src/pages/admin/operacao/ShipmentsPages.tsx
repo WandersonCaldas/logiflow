@@ -7,7 +7,7 @@ import { pricingApi } from '../../../api/tarifas';
 import { isApiError, isStale } from '../../../api/problem';
 import type { Id, JobRef } from '../../../api/types';
 import { usePermissions } from '../../../auth/session';
-import { Button } from '../../../components/Button';
+import { Button, ButtonLink } from '../../../components/Button'; // ButtonLink: PK-09
 import { DataTable, type Column } from '../../../components/DataTable';
 import { ConfirmDialog, Dialog } from '../../../components/Dialog';
 import { Alert, ErrorState, LoadingState, StatusBadge } from '../../../components/feedback';
@@ -591,10 +591,18 @@ export function ShipmentDetailPage() {
           </span>
         }
         actions={
-          <Button variant="secondary" onClick={() => window.print()}>
-            <Icon name="printer" />
-            Imprimir ficha
-          </Button>
+          <>
+            {/* PK-09 · execução da entrega */}
+            {perms.has('entregas.read') && s.acceptedAt ? (
+              <ButtonLink variant="secondary" to={`/admin/operacao/entregas/${s.id}`}>
+                Execução da entrega
+              </ButtonLink>
+            ) : null}
+            <Button variant="secondary" onClick={() => window.print()}>
+              <Icon name="printer" />
+              Imprimir ficha
+            </Button>
+          </>
         }
       />
       <div className="lf-detail">

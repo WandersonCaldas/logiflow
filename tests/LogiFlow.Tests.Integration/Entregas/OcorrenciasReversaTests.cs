@@ -172,7 +172,9 @@ public sealed class OcorrenciasReversaTests(TestEnvironment env)
         await ToDepotAsync(env, d, d.Volumes);
         var trackingBefore = (string?)(await DeliveryAsync(d.Os, d.Shipment))["trackingCode"];
 
-        var created = await (await ca.Api.PostAsync("/api/v1/cliente/reentregas", body)).JsonAsync(HttpStatusCode.Created);
+        var created = await (await ca.Api.PostAsync("/api/v1/cliente/reentregas",
+            new { shipmentId = d.Shipment, volumeIds = Array.Empty<Guid>(), reason = "Estarei em casa amanhã", window = (object?)null })).JsonAsync(HttpStatusCode.Created);
+        Assert.Equal(1, (int)created["counts"]!["pending"]!);
         Assert.Equal("requested", (string?)created["status"]);
         Assert.Equal("redelivery", (string?)created["kind"]);
         await ca.Api.PostAsync("/api/v1/cliente/reentregas", body).AssertStatusAsync(HttpStatusCode.Conflict, "REFERENCIA_DUPLICADA");

@@ -84,10 +84,13 @@ public sealed class ReverseService(
         c.AttemptsGranted, Counts(x.Volumes[c.Id]), x.Ships.TryGetValue(c.ShipmentId, out var sh) ? sh.Code : "");
 
     /// <summary>EP-19-01.</summary>
-    public async Task<Page<ReverseView>> ListAsync(PageQuery page, Guid? branchId, Guid? clientId, string? status, string? kind, CancellationToken ct)
+    public async Task<Page<ReverseView>> ListAsync(PageQuery page, Guid? branchId, Guid? clientId, string? status, string? kind, CancellationToken ct,
+        Guid? shipmentId = null)
     {
         var q = page.Validate(Sort.Keys.ToList());
-        var result = await Query(branchId, clientId, status, kind, q).ToPageAsync(page, Sort, c => c.Id, c => c, ct: ct);
+        var query = Query(branchId, clientId, status, kind, q);
+        if (shipmentId is { } sid) query = query.Where(c => c.ShipmentId == sid);
+        var result = await query.ToPageAsync(page, Sort, c => c.Id, c => c, ct: ct);
         var x = await ContextAsync(result.Items, ct);
         return new Page<ReverseView>(result.Items.Select(c => ToView(c, x)).ToList(), result.PageNumber, result.PageSize, result.Total);
     }
@@ -242,6 +245,17 @@ public sealed class ReverseService(
 
     // ================================================================== EP-19-03 / EP-19-08 · reentrega
 
+    private async Task<List<Volume>> FailedPendingAsync(Shipment s, IReadOnlyList<Volume> all, CancellationToken ct)
+    {
+        var tenant = k.Tenant;
+        var failed = await Db.Set<AttemptVolume>().Where(av => av.TenantId == tenant && av.ShipmentId == s.Id && av.Active &&
+                                                                av.Outcome == AttemptOutcomes.Failure).Select(av => av.VolumeId).ToListAsync(ct);
+        var busy = await Db.Set<ReverseVolume>().Where(r => r.TenantId == tenant && r.ShipmentId == s.Id && r.Active).Select(r => r.VolumeId).ToListAsync(ct);
+        var picked = all.Where(v => !VolumeStates.Terminal(v.State) && failed.Contains(v.Id) && !busy.Contains(v.Id)).ToList();
+        if (picked.Count == 0) throw Errors.Rule("Não há volumes com tentativa sem sucesso aguardando reentrega neste pedido.");
+        return picked;
+    }
+
     public async Task<ReverseCase> RequestRedeliveryAsync(RedeliveryInput input, CancellationToken ct)
     {
         if (input.ShipmentId is not { } shipmentId) throw Errors.Field("/shipmentId", "obrigatorio", "Informe a encomenda.");
@@ -252,10 +266,13 @@ public sealed class ReverseService(
         if (Ops.ClientPortal && s.ClientId != Ops.Rc.ClientId) throw Errors.NotFound();
         if (!EntregasRules.ShipmentActive(s.TrackingState)) throw Errors.State("A encomenda não está ativa; estado terminal exige compensação prévia.");
         var all = await k.VolumesAsync(s.Id, ct);
-        var picked = EntregasKit.Pick(all, input.VolumeIds);
+        var tenant = k.Tenant;
+        // Portal do cliente: lista vazia = todos os volumes pendentes com insucesso vigente e sem tratativa ativa.
+        var picked = Ops.ClientPortal && input.VolumeIds is null or { Count: 0 }
+            ? await FailedPendingAsync(s, all, ct)
+            : EntregasKit.Pick(all, input.VolumeIds);
         if (picked.Any(v => VolumeStates.Terminal(v.State))) throw Errors.State("Reentrega usa apenas volumes pendentes.");
         var ids = picked.Select(v => v.Id).ToList();
-        var tenant = k.Tenant;
         // RN-19-01: vínculo ao evento anterior (insucesso vigente de cada volume).
         var failures = await (from av in Db.Set<AttemptVolume>()
                               join a in Db.Set<DeliveryAttempt>() on new { av.TenantId, Id = av.AttemptId } equals new { a.TenantId, a.Id }

@@ -249,9 +249,10 @@ public sealed class EntregasAdminController(
     /// <summary>EP-19-01.</summary>
     [HttpGet("reversa")]
     [Capability("reversa.read")]
-    [AllowedQuery("branchId", "clientId", "status", "kind")]
+    [AllowedQuery("branchId", "clientId", "status", "kind", "shipmentId")]
     public Task<Page<ReverseView>> ListReverse([FromQuery] PageQuery page, [FromQuery] Guid? branchId, [FromQuery] Guid? clientId,
-        [FromQuery] string? status, [FromQuery] string? kind, CancellationToken ct) => reverses.ListAsync(page, branchId, clientId, status, kind, ct);
+        [FromQuery] string? status, [FromQuery] string? kind, [FromQuery] Guid? shipmentId, CancellationToken ct) =>
+        reverses.ListAsync(page, branchId, clientId, status, kind, ct, shipmentId);
 
     /// <summary>EP-19-02.</summary>
     [HttpGet("reversa/{id:guid}")]
