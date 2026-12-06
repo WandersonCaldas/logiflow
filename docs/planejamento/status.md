@@ -27,6 +27,7 @@ Ao entregar cada pacote, adicionar uma linha com ID, estado (`planejado`, `em an
 | PK-07 | em revisão | `074b979` (integrado à `main`) | Backend 199/199 unitários + 149/149 integração na `main` integrada; Vitest 125/125; E2E sobre o build 200/200 (4 ignorados); gitleaks limpo; OpenAPI só acréscimos | Baixa por perda e ocorrência automática por avaria (PK-09, via `ICustodyIncidentSink`) | pendente |
 | PK-09 | em revisão | `2f155c7` (integrado à `main`) | Backend 226/226 unitários + 163/163 integração na `main` integrada; Vitest 130/130; E2E sobre o build 208/208; gitleaks limpo; OpenAPI só acréscimos | Efeitos financeiros e ajuste após correção de endereço (PK-10); indicadores sobre `IExecutionReader` (PK-11); compensação de entrega não desfaz o desfecho da parada; perda em transferência via Reversa | pendente |
 | PK-10 | em revisão | `e06126d` (integrado à `main`) | Backend 245/245 unitários + 175/175 integração na `main` integrada, agora com validação de DI; Vitest 141/141; E2E sobre o build 220/220 (4 ignorados); gitleaks limpo; OpenAPI só acréscimos | Exportação dos relatórios financeiros (PK-11 via `IFinancialReports`); evento próprio de correção de endereço aprovada (PK-09); PDF do documento de ajuste; semente de demonstração financeira | pendente |
+| PK-11 | em revisão | `a91b05a` (integrado à `main`) | Backend 267/267 unitários + 185/185 integração na `main` integrada; Vitest 154/154; E2E sobre o build 228/228 (4 ignorados); NT-09 com 100 mil linhas em CSV e XLSX; gitleaks limpo; OpenAPI só acréscimos | Semente de demonstração de indicadores | pendente |
 
 ### PK-01 — evidências
 
@@ -218,3 +219,14 @@ Na integração, a API não subia em Development: o consumidor de outbox do fatu
 - ativou `ValidateScopes`/`ValidateOnBuild` na fábrica de testes de integração.
 
 Sem a correção, a suíte agora falha com o mesmo erro.
+
+### PK-11 — evidências
+
+Commit `a91b05a`, migration `20261206043844_PK11Indicadores`. Entrega:
+- Relógio de SLA estendido por `ISlaClockExtension`, sem relógio paralelo: pausas com motivos da política e do M25, prazo efetivo, limiar de risco e alerta `sla.risco` pelo outbox.
+- Lista de SLA com pausa e retomada (EP-20-01/05/06).
+- Painéis administrativo e do cliente (EP-20-07/08); razão com denominador zero devolve nulo.
+- 7 relatórios do catálogo, inclusive faturamento e comissões sobre o `IFinancialReports` do PK-10 (EP-20-09..12).
+- Exportação CSV/XLSX por job, com fórmulas neutralizadas, mascaramento, auditoria e limite de 100 mil linhas (NT-09).
+
+Não usa visões materializadas, porque o PostgreSQL não aplica RLS a elas. As consultas correm ao vivo sobre índices analíticos; a estratégia está documentada em `IndicadoresModel.cs`.
