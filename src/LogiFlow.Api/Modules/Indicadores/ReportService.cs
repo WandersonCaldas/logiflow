@@ -1,5 +1,8 @@
 using System.Linq.Expressions;
 using System.Text.Json.Nodes;
+using System.Globalization;
+using LogiFlow.Api.Infrastructure.Audit;
+using LogiFlow.Api.Infrastructure.Data;
 using LogiFlow.Api.Infrastructure.Http;
 using LogiFlow.Api.Infrastructure.Security;
 using LogiFlow.Api.Modules.Notificacoes;
@@ -12,7 +15,7 @@ namespace LogiFlow.Api.Modules.Indicadores;
 public sealed record ReportExportPayload(string Type, string Format, ReportFilter Filters, string Projection, DateOnly From, DateOnly To);
 
 /// <summary>M20 · relatórios (EP-20-09/11) e enfileiramento das exportações (EP-20-10/12).</summary>
-public sealed class ReportService(ReportSource source, RequestContext rc, JobService jobs)
+public sealed class ReportService(ReportSource source, RequestContext rc, JobService jobs, AuditWriter audit, AppDbContext db)
 {
     public static readonly IReadOnlySet<string> Formats = new HashSet<string> { "csv", "xlsx" };
 
@@ -60,6 +63,21 @@ public sealed class ReportService(ReportSource source, RequestContext rc, JobSer
             throw new ProblemException(413, "LOTE_GRANDE", "A exportação passa de 100 mil linhas. Reduza o período ou aplique filtros.");
         var payload = new ReportExportPayload(criteria.Type.Key, format, filter with { From = criteria.From, To = criteria.To }, criteria.Type.Projection,
             criteria.From, criteria.To);
-        return await jobs.EnqueueAsync(ReportExportJob.KindName, payload, branchId: rc.Portal == "client" ? null : filter.BranchId, total: 1, ct: ct);
+        var job = await jobs.EnqueueAsync(ReportExportJob.KindName, payload, branchId: rc.Portal == "client" ? null : filter.BranchId, total: 1, ct: ct);
+        var f = payload.Filters;
+        audit.Record("indicadores.exportar", "job", job.Id,
+            new[]
+            {
+                new FieldChange("type", null, payload.Type), new FieldChange("format", null, format), new FieldChange("projection", null, payload.Projection),
+                new FieldChange("from", null, payload.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+                new FieldChange("to", null, payload.To.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+                new FieldChange("branchId", null, f.BranchId?.ToString()), new FieldChange("clientId", null, f.ClientId?.ToString()),
+                new FieldChange("serviceId", null, f.ServiceId?.ToString()), new FieldChange("status", null, f.Status),
+                new FieldChange("courierId", null, f.CourierId?.ToString()), new FieldChange("dateBasis", null, f.DateBasis), new FieldChange("kind", null, f.Kind),
+                new FieldChange("rows", null, total.ToString(CultureInfo.InvariantCulture)),
+            }.Where(c => c.After is not null),
+            branchId: rc.Portal == "client" ? null : filter.BranchId, clientId: rc.Portal == "client" ? rc.ClientId : null);
+        await db.SaveChangesAsync(ct);
+        return job;
     }
 }

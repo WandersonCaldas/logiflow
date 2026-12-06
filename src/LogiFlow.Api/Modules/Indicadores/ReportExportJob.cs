@@ -45,7 +45,7 @@ public sealed class ReportExportJob : IJobHandler
         if (!ReportCatalog.Types.TryGetValue(p.Type, out var t)) return false;
         var cap = client ? t.ClientCapability : t.AdminCapability;
         if (cap is null || !rc.Has(cap)) return false;
-        return client || p.Filters.BranchId is not { } b || rc.AllBranches || rc.BranchIds.Contains(b);
+        return client || p.Filters.BranchId is not { } b || rc.BranchInScope(b);
     }
 
     public async Task ExecuteAsync(JobContext ctx, CancellationToken ct)
