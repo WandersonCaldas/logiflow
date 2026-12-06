@@ -23,6 +23,7 @@ Ao entregar cada pacote, adicionar uma linha com ID, estado (`planejado`, `em an
 | PK-05 | em revisão | `e1ee426` (integrado à `main`) | Backend 81/81 unitários + 108/108 integração na `main` integrada; Vitest 86/86; E2E sobre o build 168/168 (4 ignorados); gitleaks limpo; OpenAPI só acréscimos | Captura de preço no aceite e FK de snapshot (PK-04); ajustes faturados e consumo de ajustes pendentes (PK-10); simulador no portal do cliente sem contrato no M07 | pendente |
 | PK-04 | em revisão | `4b7b39e` (integrado à `main`) | Backend 117/117 unitários + 120/120 integração na `main` integrada; Vitest 96/96; E2E sobre o build 176/176 (4 ignorados); gitleaks limpo; OpenAPI só acréscimos | Faturamento (PK-10); custódia e frota completas (PK-07/PK-08); redação de PDFs já emitidos na anonimização (PK-12) | pendente |
 | PK-06 | em revisão | `267d645` (integrado à `main`) | Backend 149/149 unitários + 128/128 integração na `main` integrada; Vitest 104/104; E2E sobre o build 184/184 (4 ignorados); sem pacotes vulneráveis; gitleaks limpo; OpenAPI só acréscimos | Correção do `FileInspector` do M23 (fórmula com prefixo `x:f` e CSV com BOM e UTF-8 inválido), já barrados pelo leitor do PK-06 | pendente |
+| PK-08 | em revisão | `5735baa` (integrado à `main`) | Backend 160/160 unitários + 139/139 integração na `main` integrada; Vitest 113/113; E2E sobre o build 192/192; gitleaks limpo; OpenAPI só acréscimos | Saída integrada ao romaneio (PK-07, contrato `IManifestRelease`); resultado de parada real (PK-09); semente de demonstração de rotas | pendente |
 
 ### PK-01 — evidências
 
@@ -140,3 +141,22 @@ Commit `267d645`, migration `20261206011417_PK06Importacoes`. Entrega:
 - Retenção `importacoes.lote` de 30 dias e fonte LGPD `importacoes.linha-contato`.
 
 Os pedidos são criados só pelos comandos do PK-04. Biblioteca XLSX: DocumentFormat.OpenXml 3.5.1 (MIT).
+
+### PK-08 — evidências
+
+Commit `5735baa`, migration `20261206015455_PK08Roteirizacao`.
+
+M14 (rotas, EP-14-01..10):
+- Rascunho, validação e publicação com reserva exclusiva de recurso e itens (409 `RECURSO_RESERVADO`).
+- Despublicação e arquivamento.
+- Otimização assíncrona por job, com motor determinístico de inserção mais barata e recusas codificadas (RN-14-02).
+- Sondas de frota `IFleetDependencyProbe` e `IRouteConflictProbe`.
+
+M15 (romaneios, EP-15-01..08):
+- Romaneio criado a partir de rota publicada.
+- Fechamento com revisão imutável e PDF A4 com Code128.
+- Reabertura com motivo, impressão em lote e finalização com desfecho derivado da custódia.
+
+Contratos para os próximos pacotes: `IManifestRelease`, `IRouteExecution` e `IManifestDispatchHooks`.
+
+Telas: TL-14-01..03 e TL-15-01..02. O editor de rota é operável por teclado e anuncia as mudanças por região viva.
