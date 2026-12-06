@@ -9,7 +9,7 @@ using Npgsql;
 namespace LogiFlow.Api.Modules.Financeiro;
 
 /// <summary>Apoio comum dos serviços do PK-10 (sem HttpContext: os mesmos comandos rodam em itens de job).</summary>
-public sealed class FinanceKit(OpsKit ops)
+public sealed class FinanceKit(OpsKit ops, SecurityEventWriter security)
 {
     public OpsKit Ops => ops;
     public AppDbContext Db => ops.Db;
@@ -47,6 +47,12 @@ public sealed class FinanceKit(OpsKit ops)
 
     /// <summary>Ator corrente (vínculo e conta) para a separação de funções.</summary>
     public (Guid Membership, Guid Account) Actor => (Rc.RequireMembership(), Rc.RequireAccount());
+
+    /// <summary>
+    /// Recusa por separação de funções: evento de segurança em transação própria (persiste mesmo com o comando
+    /// revertido), como na dupla decisão do M24.
+    /// </summary>
+    public Task DeniedAsync(string eventType, CancellationToken ct) => security.WriteAsync(eventType, "denied", null, Rc.CorrelationId);
 
     public async Task SaveAsync(CancellationToken ct)
     {

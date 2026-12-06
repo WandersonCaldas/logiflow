@@ -511,9 +511,7 @@ public sealed class SettlementService(FinanceKit kit, CommissionService commissi
         var (me, account) = kit.Actor;
         if (s.ClosedBy == me || s.ClosedByAccount == account)
         {
-            kit.Audit.Record("comissoes.approve", "settlement", s.Id, [], "Aprovação por quem fechou recusada (separação de funções).", outcome: "denied",
-                branchId: s.BranchId);
-            await Db.SaveChangesAsync(ct);
+            await kit.DeniedAsync("comissoes-dual-control", ct);
             throw Errors.Rule("A aprovação exige outra pessoa, diferente de quem fechou o acerto.");
         }
         var (_, rows) = await ItemsAsync(s, ct);

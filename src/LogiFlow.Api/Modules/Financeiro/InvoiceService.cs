@@ -687,9 +687,7 @@ public sealed class InvoiceService(FinanceKit kit, BillingSync sync, JobService 
         var (me, account) = kit.Actor;
         if (decision == "approve" && (entry.ProposerAccountId == account || entry.ProposerId == me))
         {
-            kit.Audit.Record("faturamento.approve-adjust", "invoice", inv.Id, [new FieldChange("entryId", null, entry.Id.ToString())],
-                "Aprovação pelo proponente recusada (separação de funções).", outcome: "denied", branchId: inv.BranchId, clientId: inv.ClientId);
-            await Db.SaveChangesAsync(ct);
+            await kit.DeniedAsync("faturamento-dual-control", ct);
             throw Errors.Rule("A aprovação exige outra pessoa, diferente de quem propôs (separação de funções).");
         }
         var tenant = kit.Tenant;
@@ -775,21 +773,25 @@ public sealed class InvoiceService(FinanceKit kit, BillingSync sync, JobService 
         if (clientId is { } c) query = query.Where(i => i.ClientId == c);
         if (from is { } f) query = query.Where(i => i.DueDate >= f);
         if (to is { } t) query = query.Where(i => i.DueDate < t);
-        var grouped = query.GroupBy(i => new { i.ClientId, i.BranchId }).Select(g => new ReceivableRow(g.Key.ClientId, g.Key.BranchId, g.Sum(i => i.Balance),
-            g.Sum(i => i.DueDate < today ? i.Balance : 0m), g.Max(i => i.LastPaymentAt), g.Count()));
+        var grouped = query.GroupBy(i => new { i.ClientId, i.BranchId }).Select(g => new
+        {
+            g.Key.ClientId, g.Key.BranchId, Open = g.Sum(i => i.Balance), Overdue = g.Sum(i => i.DueDate < today ? i.Balance : 0m),
+            Last = g.Max(i => i.LastPaymentAt), Count = g.Count(),
+        });
         if (status == "overdue") grouped = grouped.Where(r => r.Overdue > 0);
         else if (status == "current") grouped = grouped.Where(r => r.Overdue == 0);
         var total = await grouped.LongCountAsync(ct);
         var sort = page.Sort ?? "-overdueAmount";
         var desc = sort.StartsWith('-');
-        IOrderedQueryable<ReceivableRow> ordered = sort.TrimStart('-') switch
+        var ordered = sort.TrimStart('-') switch
         {
             "openAmount" => desc ? grouped.OrderByDescending(r => r.Open) : grouped.OrderBy(r => r.Open),
             "lastPaymentAt" => desc ? grouped.OrderByDescending(r => r.Last) : grouped.OrderBy(r => r.Last),
             _ => desc ? grouped.OrderByDescending(r => r.Overdue) : grouped.OrderBy(r => r.Overdue),
         };
-        var rows = await ordered.ThenBy(r => r.ClientId).ThenBy(r => r.BranchId)
-            .Skip((page.EffectivePage - 1) * page.EffectiveSize).Take(page.EffectiveSize).ToListAsync(ct);
+        var rows = (await ordered.ThenBy(r => r.ClientId).ThenBy(r => r.BranchId)
+            .Skip((page.EffectivePage - 1) * page.EffectiveSize).Take(page.EffectiveSize).ToListAsync(ct))
+            .Select(r => new ReceivableRow(r.ClientId, r.BranchId, r.Open, r.Overdue, r.Last, r.Count)).ToList();
         var clientIds = rows.Select(r => r.ClientId).Distinct().ToList();
         var names = await Db.Clients.AsNoTracking().Where(x => x.TenantId == tenant && clientIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Name, ct);
         var codes = await Db.Branches.AsNoTracking().Where(x => x.TenantId == tenant).ToDictionaryAsync(x => x.Id, x => x.Code, ct);

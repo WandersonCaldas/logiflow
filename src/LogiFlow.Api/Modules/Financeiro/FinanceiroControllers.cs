@@ -83,11 +83,15 @@ public sealed class FinanceiroAdminController(InvoiceService invoices, Commissio
         return Tag(d, d.Version);
     }
 
-    /// <summary>EP-21-16 · If-Match.</summary>
+    /// <summary>EP-21-16 · If-Match (PATCH idempotente pela pré-condição).</summary>
     [HttpPatch("faturas/{id:guid}")]
     [Capability("faturamento.create")]
-    public Task<InvoiceDetail> PatchInvoice(Guid id, [FromBody] InvoicePatchInput input, CancellationToken ct) =>
-        InvoiceCommandAsync("faturamento.update", id, input, v => invoices.PatchAsync(id, v, input, ct), ct);
+    public async Task<InvoiceDetail> PatchInvoice(Guid id, [FromBody] InvoicePatchInput input, CancellationToken ct)
+    {
+        await invoices.PatchAsync(id, IfMatch.Read(Request), input, ct);
+        var d = await invoices.DetailAsync(id, ct);
+        return Tag(d, d.Version);
+    }
 
     /// <summary>EP-21-17 · If-Match e Idempotency-Key.</summary>
     [HttpPost("faturas/{id:guid}/descartar-rascunho")]
