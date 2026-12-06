@@ -1,5 +1,6 @@
 using System.Text.Json;
 using LogiFlow.Api.Infrastructure.Data;
+using LogiFlow.Api.Modules.Entregas;
 using LogiFlow.Api.Modules.Notificacoes.Outbox;
 using LogiFlow.Api.Modules.Operacao;
 using LogiFlow.Api.Modules.Tarifas;
@@ -23,10 +24,9 @@ public sealed class SyncCounts
 /// de HttpContext nem de RequestContext: roda no escopo RLS da transação do DbContext recebido (requisição ou
 /// consumidor de outbox em escopo de sistema).
 /// </summary>
-public sealed class BillingSync(IEnumerable<IDeliveryOutcomeFeed> feeds, TimeProvider clock)
+public sealed class BillingSync(IEnumerable<IDeliveryOutcomeFeed> feeds, Tarifas.ITariffCalculator calculator, TimeProvider clock)
 {
-    private static readonly IDeliveryOutcomeFeed Closed = new ClosedDeliveryOutcomeFeed();
-    private IDeliveryOutcomeFeed Feed => feeds.LastOrDefault(f => f is not ClosedDeliveryOutcomeFeed) ?? Closed;
+    private IDeliveryOutcomeFeed Feed => feeds.Last();
 
     public const string AwaitingOutcome = "awaiting-outcome";
     public const string OutcomeNotBillable = "outcome-not-billable";
@@ -154,6 +154,10 @@ public sealed class BillingSync(IEnumerable<IDeliveryOutcomeFeed> feeds, TimePro
             .Select(x => x.PickupId).Distinct().ToListAsync(ct);
         foreach (var pid in pickups) await PickupAsync(db, tenant, pid, ct, counts);
 
+        // ---- cobranças extras de M19 (decisão do caso de reversa) e recálculo após correção de endereço (M17)
+        await ExtraChargesAsync(db, tenant, s, tz, counts, ct);
+        await RepriceAsync(db, tenant, s, snapshot, freight, tz, counts, ct);
+
         // ---- comissões dos desfechos (PK-09)
         foreach (var o in outcomes)
         {
@@ -174,6 +178,123 @@ public sealed class BillingSync(IEnumerable<IDeliveryOutcomeFeed> feeds, TimePro
                 [(s.Id, o.VolumeIds)], counts, ct);
         }
         return counts;
+    }
+
+    // ================================================================================================ M19 e M17 (PK-09)
+
+    private static readonly string[] ChargeableCase = [ReverseStates.Approved, ReverseStates.Scheduled, ReverseStates.Executing, ReverseStates.Partial,
+        ReverseStates.Completed];
+
+    /// <summary>
+    /// Cobrança de reentrega/devolução decidida no caso de reversa (ReverseCase.ExtraCharge &gt; 0): encargo próprio,
+    /// elegível desde a decisão (origem = caso). Caso recusado/cancelado antes de faturar → encargo revertido.
+    /// O ID do encargo é gravado em ReverseCase.ChargeId.
+    /// </summary>
+    private static async Task ExtraChargesAsync(AppDbContext db, Guid tenant, Shipment s, string tz, SyncCounts counts, CancellationToken ct)
+    {
+        var cases = await db.ReverseCases.Where(c => c.TenantId == tenant && c.ShipmentId == s.Id && c.ExtraCharge != null && c.ExtraCharge > 0 &&
+                                                     (c.Kind == ReverseKinds.Redelivery || c.Kind == ReverseKinds.Return)).ToListAsync(ct);
+        foreach (var rc in cases)
+        {
+            var kind = rc.Kind == ReverseKinds.Redelivery ? ChargeKinds.Redelivery : ChargeKinds.Return;
+            var c = await db.Charges.SingleOrDefaultAsync(x => x.TenantId == tenant && x.Kind == kind && x.SourceId == rc.Id, ct);
+            var chargeable = ChargeableCase.Contains(rc.Status);
+            if (c is null)
+            {
+                if (!chargeable) continue;
+                var at = rc.DecidedAt ?? rc.UpdatedAt;
+                c = new Charge
+                {
+                    Id = Guid.CreateVersion7(), TenantId = tenant, BranchId = s.BranchId, ClientId = s.ClientId, ShipmentId = s.Id, SourceId = rc.Id, Kind = kind,
+                    Amount = FinanceRules.Money(rc.ExtraCharge!.Value), OccurredAt = at, Competence = FinanceRules.LocalDate(at, tz), Status = ChargeStates.Eligible,
+                    Reason = rc.DecisionReason, Description = $"{InvoiceRenderer.KindLabel(kind)} da encomenda {s.Ref}",
+                };
+                db.Charges.Add(c);
+                counts.Created++;
+            }
+            else if (!chargeable && c.Status is ChargeStates.Pending or ChargeStates.Eligible)
+            {
+                await ReverseAsync(db, c, "Caso de reversa recusado ou cancelado.", ct);
+                counts.Updated++;
+            }
+            if (rc.ChargeId != c.Id) rc.ChargeId = c.Id;
+        }
+    }
+
+    private sealed record StoredInput(List<CargoVolume>? Volumes, List<string>? Extras, Guid? AreaId);
+
+    /// <summary>
+    /// Ajuste após correção de endereço aprovada com ciência do recálculo (M17, repriceAcknowledged): recalcula o frete
+    /// com o cálculo do PK-05 (seleção TariffSelector + ITariffCalculator, na versão vigente no aceite) para a área atual
+    /// e lança a diferença como encargo de ajuste (origem = correção). Frete ainda não faturado: o ajuste segue a
+    /// elegibilidade do frete. Frete faturado: proposta de crédito/débito na fatura (dupla decisão, D07), proposta em
+    /// nome de quem aprovou a correção. Preço explícito (D07) não é recalculado.
+    /// </summary>
+    private async Task RepriceAsync(AppDbContext db, Guid tenant, Shipment s, Tarifas.QuoteSnapshot snapshot, Charge freight, string tz, SyncCounts counts,
+        CancellationToken ct)
+    {
+        if (snapshot.ExplicitReason is not null) return;
+        var corrections = await db.AddressCorrections.AsNoTracking()
+            .Where(c => c.TenantId == tenant && c.ShipmentId == s.Id && c.Status == CorrectionStates.Approved && c.RepriceAcknowledged)
+            .OrderBy(c => c.DecidedAt).ThenBy(c => c.Id).ToListAsync(ct);
+        if (corrections.Count == 0) return;
+        var latest = corrections[^1];
+        var ids = corrections.Select(c => c.Id).ToList();
+        if (await db.Charges.AnyAsync(c => c.TenantId == tenant && c.Kind == ChargeKinds.Adjustment && c.SourceId == latest.Id, ct)) return;
+        var input = JsonSerializer.Deserialize<StoredInput>(snapshot.InputJson, Tarifas.TariffText.Store);
+        if (input?.Volumes is not { Count: > 0 } volumes) return;
+        var code = snapshot.ServiceCode;
+        var rows = await db.Tariffs.AsNoTracking().Where(t => t.TenantId == tenant && t.ServiceCode == code && t.Status == Tarifas.TariffStatus.Published)
+            .ToListAsync(ct);
+        var pick = Tarifas.TariffSelector.Pick(rows.Select(t => new Tarifas.TariffCandidate(t.Id, t.ClientId, t.BranchId, t.AreaId, t.From, t.Until, t.Status,
+            t.Revision)), s.ClientId, s.BranchId, s.AreaId, snapshot.AcceptedAt);
+        if (pick is null) return;
+        var t = rows.Single(x => x.Id == pick.Id);
+        var priced = calculator.Calculate(new Tarifas.TariffRates(t.VolumetricFactor, Tarifas.TariffText.Bands(t.BandsJson), Tarifas.TariffText.Extras(t.ExtrasJson)),
+            new Tarifas.PriceInput(volumes, input.Extras ?? []));
+        var previous = await db.Charges.Where(c => c.TenantId == tenant && c.Kind == ChargeKinds.Adjustment && ids.Contains(c.SourceId) &&
+                                                   c.Status != ChargeStates.Reversed).SumAsync(c => c.Amount, ct);
+        var delta = FinanceRules.Money(priced.Total - snapshot.Total - previous);
+        if (delta == 0) return;
+        var at = latest.DecidedAt ?? latest.UpdatedAt;
+        var c = new Charge
+        {
+            Id = Guid.CreateVersion7(), TenantId = tenant, BranchId = s.BranchId, ClientId = s.ClientId, ShipmentId = s.Id, SourceId = latest.Id,
+            Kind = ChargeKinds.Adjustment, Amount = delta, OccurredAt = at, Competence = FinanceRules.LocalDate(at, tz), PreviousId = freight.Id,
+            Description = $"Recálculo do frete da encomenda {s.Ref} após correção de endereço", Reason = latest.DecisionReason ?? latest.Reason,
+        };
+        db.Charges.Add(c);
+        counts.Created++;
+        if (freight.Status == ChargeStates.Invoiced && freight.InvoiceId is { } invoiceId &&
+            await db.Invoices.AnyAsync(i => i.TenantId == tenant && i.Id == invoiceId && i.Status != InvoiceStates.Canceled, ct) &&
+            latest.ApproverId is { } approver)
+        {
+            var account = await db.Memberships.Where(m => m.TenantId == tenant && m.Id == approver).Select(m => m.AccountId).SingleAsync(ct);
+            c.Status = ChargeStates.Pending;
+            c.PendingReason = "awaiting-approval";
+            c.InvoiceId = invoiceId;
+            db.Ledger.Add(new LedgerEntry
+            {
+                Id = Guid.CreateVersion7(), TenantId = tenant, BranchId = s.BranchId, ClientId = s.ClientId, InvoiceId = invoiceId,
+                Kind = delta < 0 ? LedgerKinds.Credit : LedgerKinds.Debit, Amount = Math.Abs(delta), OccurredAt = clock.GetUtcNow(),
+                Reason = $"Recálculo do frete da encomenda {s.Ref} após correção de endereço aprovada.", Status = LedgerStates.Proposed, ProposerId = approver,
+                ProposerAccountId = account, ChargeId = c.Id,
+            });
+        }
+        else if (freight.Status is ChargeStates.Eligible or ChargeStates.Invoiced)
+        {
+            c.Status = ChargeStates.Eligible;
+        }
+        else if (freight.Status == ChargeStates.Reversed)
+        {
+            c.Status = ChargeStates.Reversed;
+            c.Reason = "Frete revertido; recálculo sem efeito.";
+        }
+        else
+        {
+            c.Status = ChargeStates.Pending;
+            c.PendingReason = AwaitingFreight;
+        }
     }
 
     // ================================================================================================ coleta
@@ -418,7 +539,10 @@ public sealed class BillingSync(IEnumerable<IDeliveryOutcomeFeed> feeds, TimePro
         // Somente o que ainda pode mudar: sem encargo de frete ou com encargo não faturado.
         var shipmentIds = await ships.Where(x => !db.Charges.Any(ch => ch.TenantId == tenant && ch.ShipmentId == x.Id && ch.Kind == ChargeKinds.Freight &&
                                                                         (ch.Status == ChargeStates.Invoiced || ch.Status == ChargeStates.Reversed)) ||
-                                                 db.PriceAdjustments.Any(a => a.TenantId == tenant && a.ShipmentId == x.Id && a.Status == "pending"))
+                                                 db.PriceAdjustments.Any(a => a.TenantId == tenant && a.ShipmentId == x.Id && a.Status == "pending") ||
+                                                 db.ReverseCases.Any(r => r.TenantId == tenant && r.ShipmentId == x.Id && r.ExtraCharge > 0 && r.ChargeId == null) ||
+                                                 db.AddressCorrections.Any(a => a.TenantId == tenant && a.ShipmentId == x.Id && a.Status == CorrectionStates.Approved &&
+                                                                                a.RepriceAcknowledged && !db.Charges.Any(ch => ch.TenantId == tenant && ch.SourceId == a.Id)))
             .OrderByDescending(x => x.AcceptedAt).Select(x => x.Id).Take(limit).ToListAsync(ct);
         var pickupIds = await picks.Where(x => !db.Charges.Any(ch => ch.TenantId == tenant && ch.PickupId == x.Id && ch.Kind == ChargeKinds.Pickup &&
                                                                       (ch.Status == ChargeStates.Invoiced || ch.Status == ChargeStates.Reversed)))
@@ -439,7 +563,12 @@ public sealed class BillingSync(IEnumerable<IDeliveryOutcomeFeed> feeds, TimePro
 public sealed class BillingSyncConsumer(BillingSync sync, ILogger<BillingSyncConsumer> log) : IEventConsumer
 {
     public const string ConsumerName = "faturamento.sincronizacao";
-    private static readonly HashSet<string> Types = ["entrega.evento", "coleta.aceita", "custodia.movimentada", "devolucao.evento"];
+    private static readonly HashSet<string> Types =
+    [
+        "entrega.evento", "coleta.aceita", "custodia.movimentada", "devolucao.evento",
+        // PK-09 · Contracts.cs (ExecutionEvents): payload com shipmentId.
+        "execucao.tentativa", "execucao.encerramento", "execucao.reversa", "execucao.devolucao", "execucao.perda",
+    ];
 
     public string Name => ConsumerName;
     public bool Handles(string eventType) => Types.Contains(eventType);
@@ -452,6 +581,8 @@ public sealed class BillingSyncConsumer(BillingSync sync, ILogger<BillingSyncCon
         try
         {
             if (message.AggregateType == "shipment") await sync.ShipmentAsync(db, message.TenantId, message.AggregateId, ct);
+            else if (payload.Data.TryGetValue("shipmentId", out var raw) && Guid.TryParse(raw, out var shipmentId))
+                await sync.ShipmentAsync(db, message.TenantId, shipmentId, ct);
             else if (message.AggregateType == "pickup") await sync.PickupAsync(db, message.TenantId, message.AggregateId, ct);
             await db.SaveChangesAsync(ct);
         }
@@ -459,7 +590,7 @@ public sealed class BillingSyncConsumer(BillingSync sync, ILogger<BillingSyncCon
         {
             await tx.RollbackToSavepointAsync(savepoint, ct);
             foreach (var entry in db.ChangeTracker.Entries().Where(e => e.Entity is Charge or Commission or Invoice or InvoiceItem or SettlementItem or Settlement
-                                                                        or PriceAdjustment && e.State != EntityState.Unchanged && e.State != EntityState.Detached).ToList())
+                                                                        or PriceAdjustment or LedgerEntry or Entregas.ReverseCase && e.State != EntityState.Unchanged && e.State != EntityState.Detached).ToList())
                 entry.State = EntityState.Detached;
             log.LogWarning("Sincronização financeira do evento {EventId} falhou: {Error}", message.Id, ex.GetType().Name);
         }

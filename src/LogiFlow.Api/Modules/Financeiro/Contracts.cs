@@ -5,17 +5,14 @@ namespace LogiFlow.Api.Modules.Financeiro;
 // =====================================================================================================================
 // Contratos estáveis do PK-10 para os pacotes vizinhos.
 //
-//  - IDeliveryOutcomeFeed (PK-09 implementa): desfechos e eventos comissionáveis de entrega, tentativa, devolução e
-//    perda de uma encomenda. Torna o frete elegível no modo "completion" (D03: frete elegível no desfecho) e gera as
-//    comissões de entrega/tentativa/devolução. Ramo produtivo fechado até o PK-09: sem desfechos, o frete do modo
-//    completion fica pendente ("awaiting-outcome") e só as comissões de coleta (PK-04) nascem.
-//    O consumidor de outbox "faturamento.sincronizacao" reavalia a encomenda a cada evento "entrega.evento",
-//    "devolucao.evento" ou "custodia.movimentada" — o PK-09 só precisa publicar um desses eventos com o agregado da
-//    encomenda e expor os desfechos por este contrato.
-//  - IBillingEffects (PK-10 implementa, PK-09 consome): efeitos financeiros de M16 (correção/compensação de desfecho)
-//    e M19 (cobrança de reentrega/devolução, perda). Rodam na transação e no escopo RLS do chamador.
+//  - PK-09 (integrado): os desfechos de M16/M19 chegam pelos eventos "execucao.*" (consumidor de outbox
+//    "faturamento.sincronizacao") e são lidos das tabelas de execução por ExecutionOutcomeFeed (IDeliveryOutcomeFeed,
+//    mantido como costura testável). D03: no modo "completion" o frete fica elegível no primeiro desfecho faturável
+//    (entrega ou devolução confirmada). Cobranças extras de reentrega/devolução (M19) nascem da decisão do caso de
+//    reversa (ReverseCase.ExtraCharge) e preenchem ReverseCase.ChargeId. O PK-09 consulta IExecutionFinancialGuard
+//    (implementado aqui por ExecutionFinancialGuard) antes de compensar desfechos com efeitos já conciliados.
 //  - IFinancialReports (PK-10 implementa, PK-11 consome): linhas dos relatórios "billing" e "commissions"
-//    (docs/operacao/relatorios.md) com as colunas, o corte e os filtros normativos.
+//    (docs/operacao/relatorios.md) com as colunas, o corte e os filtros normativos. Contrato estável.
 // =====================================================================================================================
 
 /// <summary>Categoria do desfecho (PK-09). A política de comissão escolhe o evento; o faturamento usa <see cref="Billable"/>.</summary>
@@ -44,40 +41,8 @@ public interface IDeliveryOutcomeFeed
     Task<IReadOnlyList<DeliveryOutcome>> ForShipmentAsync(AppDbContext db, Guid tenantId, Guid shipmentId, CancellationToken ct);
 }
 
-/// <summary>Ramo fechado até o PK-09: nenhuma encomenda tem desfecho registrado.</summary>
-public sealed class ClosedDeliveryOutcomeFeed : IDeliveryOutcomeFeed
-{
-    public Task<IReadOnlyList<DeliveryOutcome>> ForShipmentAsync(AppDbContext db, Guid tenantId, Guid shipmentId, CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<DeliveryOutcome>>([]);
-}
-
 /// <summary>Dependência financeira que impede compensar um desfecho sem o fluxo de M21/M22 antes (409 DEPENDENCIA_ATIVA).</summary>
 public sealed record FinancialDependency(string Type, Guid Id, string Label, string Amount);
-
-/// <summary>Cobrança extra decidida em M19 (reentrega ou devolução): eletiva na decisão, com motivo.</summary>
-public sealed record ExtraChargeRequest(Guid ShipmentId, string Kind, Guid SourceId, decimal Amount, DateTimeOffset OccurredAt, string Reason);
-
-public interface IBillingEffects
-{
-    /// <summary>
-    /// M19: registra (ou devolve, se repetida) a cobrança de reentrega/devolução da decisão. Retorna o ID do encargo
-    /// (campo chargeId de reverse_case). Valor zero não gera encargo (retorna null).
-    /// </summary>
-    Task<Guid?> RecordExtraChargeAsync(ExtraChargeRequest request, CancellationToken ct);
-
-    /// <summary>
-    /// M16/M19: dependências financeiras de compensar o desfecho <paramref name="outcomeSourceId"/> da encomenda —
-    /// encargos já faturados sem crédito aprovado e comissões comprometidas/pagas sem compensação integral.
-    /// </summary>
-    Task<IReadOnlyList<FinancialDependency>> CompensationDependenciesAsync(Guid shipmentId, Guid outcomeSourceId, CancellationToken ct);
-
-    /// <summary>
-    /// M16/M19: reverte os efeitos financeiros ainda não faturados/pagos do desfecho (encargos pendentes/elegíveis e
-    /// comissões pendentes/elegíveis, inclusive em rascunho). Com dependência conciliada → 409 DEPENDENCIA_ATIVA com a
-    /// lista; nada é alterado. Idempotente.
-    /// </summary>
-    Task CompensateOutcomeAsync(Guid shipmentId, Guid outcomeSourceId, string reason, CancellationToken ct);
-}
 
 // ---------------------------------------------------------------------------------------------------- PK-11
 

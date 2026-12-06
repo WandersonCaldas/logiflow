@@ -7,14 +7,13 @@ using LogiFlow.Api.Modules.Notificacoes.Files;
 using LogiFlow.Api.Modules.Notificacoes.Jobs;
 using LogiFlow.Api.Modules.Notificacoes.Outbox;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace LogiFlow.Api.Modules.Financeiro;
 
 /// <summary>
 /// PK-10 · M21 (faturamento, recebimentos, ajustes e área financeira do cliente) e M22 (comissões e acertos).
 /// Integra PK-05 (IInvoicedAdjustmentSink, price_adjustment, quote_snapshot), PK-04 (frete, coleta, sinal de faturado)
-/// e PK-09 (IDeliveryOutcomeFeed fechado até o merge; IBillingEffects exposto). PK-11 lê IFinancialReports.
+/// e PK-09 (eventos execucao.*, ExecutionOutcomeFeed e IExecutionFinancialGuard). PK-11 lê IFinancialReports.
 /// </summary>
 public static class FinanceiroModule
 {
@@ -26,10 +25,10 @@ public static class FinanceiroModule
         services.AddScoped<CommissionService>();
         services.AddScoped<SettlementService>();
         services.AddScoped<IEventConsumer, BillingSyncConsumer>();
-        // Ramo fechado até o PK-09 registrar a implementação real (BillingSync prefere a última implementação não fechada).
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<IDeliveryOutcomeFeed, ClosedDeliveryOutcomeFeed>());
+        services.AddScoped<IDeliveryOutcomeFeed, ExecutionOutcomeFeed>();
+        // Substitui o NoFinancialGuard do PK-09 (registrado antes; o último registro vence).
+        services.AddScoped<Entregas.IExecutionFinancialGuard, ExecutionFinancialGuard>();
         services.AddScoped<Tarifas.IInvoicedAdjustmentSink, InvoicedAdjustmentSink>();
-        services.AddScoped<IBillingEffects, BillingEffects>();
         services.AddScoped<IFinancialReports, FinancialReports>();
         services.AddSingleton<IJobHandler, InvoiceFileJob>();
     }
