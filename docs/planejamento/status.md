@@ -26,6 +26,7 @@ Ao entregar cada pacote, adicionar uma linha com ID, estado (`planejado`, `em an
 | PK-08 | em revisão | `5735baa` (integrado à `main`) | Backend 160/160 unitários + 139/139 integração na `main` integrada; Vitest 113/113; E2E sobre o build 192/192; gitleaks limpo; OpenAPI só acréscimos | Saída integrada ao romaneio (PK-07, contrato `IManifestRelease`); resultado de parada real (PK-09); semente de demonstração de rotas | pendente |
 | PK-07 | em revisão | `074b979` (integrado à `main`) | Backend 199/199 unitários + 149/149 integração na `main` integrada; Vitest 125/125; E2E sobre o build 200/200 (4 ignorados); gitleaks limpo; OpenAPI só acréscimos | Baixa por perda e ocorrência automática por avaria (PK-09, via `ICustodyIncidentSink`) | pendente |
 | PK-09 | em revisão | `2f155c7` (integrado à `main`) | Backend 226/226 unitários + 163/163 integração na `main` integrada; Vitest 130/130; E2E sobre o build 208/208; gitleaks limpo; OpenAPI só acréscimos | Efeitos financeiros e ajuste após correção de endereço (PK-10); indicadores sobre `IExecutionReader` (PK-11); compensação de entrega não desfaz o desfecho da parada; perda em transferência via Reversa | pendente |
+| PK-10 | em revisão | `e06126d` (integrado à `main`) | Backend 245/245 unitários + 175/175 integração na `main` integrada, agora com validação de DI; Vitest 141/141; E2E sobre o build 220/220 (4 ignorados); gitleaks limpo; OpenAPI só acréscimos | Exportação dos relatórios financeiros (PK-11 via `IFinancialReports`); evento próprio de correção de endereço aprovada (PK-09); PDF do documento de ajuste; semente de demonstração financeira | pendente |
 
 ### PK-01 — evidências
 
@@ -191,3 +192,29 @@ Commit `2f155c7`, migration `20261206031529_PK09Entregas`. Entrega:
 - Portal do cliente: ocorrências, comprovantes, pedidos de reentrega e painel de pós-entrega.
 
 Integração com o PK-07: avaria no recebimento abre ocorrência (`ICustodyIncidentSink`). A baixa por perda da conciliação passa pelo novo `ICustodyLossSink`, e a custódia usa o modelo completo do PK-07. Projeções congeladas para o PK-11 em `IExecutionReader`.
+
+### PK-10 — evidências
+
+Commit `e06126d`, migration `20261206034240_PK10Financeiro`.
+
+M21:
+- Encargos de frete, coleta, reentrega e devolução, com elegibilidade pelos desfechos reais do PK-09.
+- Faturas com rascunho, emissão `FAT-{filial}-{ano}-{seq}` e PDF por job.
+- Livro da fatura (recebimentos, estornos, créditos, débitos e cancelamento) com dupla decisão.
+- Contas a receber e área financeira do cliente.
+
+M22:
+- Políticas de comissão versionadas e lançamentos com simulação e compensação.
+- Acertos com aprovação por outra pessoa e saldo negativo transportado.
+
+Integrações:
+- `IInvoicedAdjustmentSink` do PK-05 (D07).
+- `ExecutionFinancialGuard` no lugar do `NoFinancialGuard` do PK-09.
+- Recálculo após correção de endereço pelo calculador do PK-05.
+- Fontes LGPD `faturamento.fatura-cliente` e `faturamento.comprovante` (retenção de 1825 dias).
+
+Na integração, a API não subia em Development: o consumidor de outbox do faturamento era *scoped* e era consumido pelo despacho *singleton*. O orquestrador fez duas mudanças:
+- passou o consumidor a singleton com escopo por evento;
+- ativou `ValidateScopes`/`ValidateOnBuild` na fábrica de testes de integração.
+
+Sem a correção, a suíte agora falha com o mesmo erro.

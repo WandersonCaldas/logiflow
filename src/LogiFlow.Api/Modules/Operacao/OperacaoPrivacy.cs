@@ -176,13 +176,15 @@ public sealed class OpenOperationsProbe(AppDbContext db, Infrastructure.Security
     }
 }
 
-/// <summary>IShipmentPricingProbe (PK-05): encomenda visível no escopo. Faturamento (PK-10) ainda não existe: Invoiced = false.</summary>
+/// <summary>IShipmentPricingProbe (PK-05): encomenda visível no escopo. Invoiced: frete faturado numa fatura emitida (PK-10).</summary>
 public sealed class ShipmentPricingProbe(AppDbContext db, Infrastructure.Security.RequestContext rc) : Tarifas.IShipmentPricingProbe
 {
     public async Task<Tarifas.PricedShipment?> FindAsync(Guid shipmentId, CancellationToken ct)
     {
         var tenant = rc.RequireTenant();
         return await db.Set<Shipment>().AsNoTracking().Where(s => s.TenantId == tenant && s.Id == shipmentId)
-            .Select(s => new Tarifas.PricedShipment(s.Id, s.Version, s.BranchId, s.ClientId, false)).SingleOrDefaultAsync(ct);
+            .Select(s => new Tarifas.PricedShipment(s.Id, s.Version, s.BranchId, s.ClientId,
+                db.Set<Financeiro.Charge>().Any(c => c.TenantId == s.TenantId && c.ShipmentId == s.Id && c.Kind == Financeiro.ChargeKinds.Freight &&
+                                                    c.Status == Financeiro.ChargeStates.Invoiced))).SingleOrDefaultAsync(ct);
     }
 }

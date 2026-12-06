@@ -62,7 +62,7 @@ public sealed class ReportExportJob : IJobHandler
             {
                 var src = sp.GetRequiredService<ReportSource>();
                 var c = src.Validate(p.Type, p.Filters, null);
-                var n = await (await src.QueryAsync(c, ct)).LongCountAsync(ct);
+                var n = await src.CountAsync(c, ct);
                 generatedAt = sp.GetRequiredService<TimeProvider>().GetUtcNow();
                 return (c, n, sp.GetRequiredService<RequestContext>());
             }, ct);
@@ -104,6 +104,19 @@ public sealed class ReportExportJob : IJobHandler
     public static async IAsyncEnumerable<List<ReportRecord>> ChunksAsync(JobContext ctx, ReportCriteria criteria,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
     {
+        if (criteria.Type.Financial)
+        {
+            // PK-10 (IFinancialReports): fatias por deslocamento na ordem fixa do contrato.
+            for (var offset = 0; ; offset += ChunkSize)
+            {
+                var o = offset;
+                var slice = await ctx.InRequesterScopeAsync(async (_, sp) =>
+                    (await sp.GetRequiredService<ReportSource>().Finance.SliceAsync(criteria, o, ChunkSize, ct)).Rows.ToList(), ct);
+                if (slice.Count == 0) yield break;
+                yield return slice;
+                if (slice.Count < ChunkSize) yield break;
+            }
+        }
         DateTimeOffset? lastAt = null;
         var lastId = Guid.Empty;
         while (true)

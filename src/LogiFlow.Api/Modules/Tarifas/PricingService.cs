@@ -295,9 +295,12 @@ public sealed class PricingService(
         if (!replayed) return (fresh!, true);
         var tenant = kit.Tenant;
         var id = Guid.Parse(result.ResultRef!);
-        var stored = await db.PriceAdjustments.AsNoTracking().SingleOrDefaultAsync(a => a.TenantId == tenant && a.Id == id, ct)
-                     ?? throw Errors.State("O ajuste foi encaminhado ao faturamento (M21); consulte os encargos da encomenda.");
-        return (ToView(stored), true);
+        var stored = await db.PriceAdjustments.AsNoTracking().SingleOrDefaultAsync(a => a.TenantId == tenant && a.Id == id, ct);
+        if (stored is not null) return (ToView(stored), true);
+        // PK-10: ajuste de encomenda faturada encaminhado ao faturamento (encargo + proposta de crédito/débito).
+        foreach (var sink in invoicedSinks.Reverse())
+            if (await sink.FindAsync(id, ct) is { } charge) return (charge, true);
+        throw Errors.State("O ajuste foi encaminhado ao faturamento (M21); consulte os encargos da encomenda.");
     }
 
     private async Task<ChargeView> AdjustCoreAsync(Guid shipmentId, decimal delta, string reason, Guid requestKey, CancellationToken ct)

@@ -176,6 +176,25 @@ clientNav
   .find((g) => g.id === 'operacao')
   ?.items.push({ label: 'Relatórios', to: '/cliente/relatorios', icon: 'pulse', any: ['indicadores.read-client-report'] });
 // ---- fim PK-11 ----
+// ---- PK-10 · Faturamento, recebimentos e comissões (M21/M22) ----
+{
+  adminNav
+    .find((g) => g.id === 'financeiro')
+    ?.items.push(
+      { label: 'Encargos', to: '/admin/financeiro/encargos', icon: 'file', any: ['faturamento.read-charges'] },
+      { label: 'Faturas', to: '/admin/financeiro/faturas', icon: 'briefcase', any: ['faturamento.read'] },
+      { label: 'Contas a receber', to: '/admin/financeiro/recebiveis', icon: 'clock', any: ['faturamento.read-receivables'] },
+      { label: 'Políticas de comissão', to: '/admin/financeiro/politicas-comissao', icon: 'panel', any: ['comissoes.read-policy'] },
+      { label: 'Comissões', to: '/admin/financeiro/comissoes', icon: 'pulse', any: ['comissoes.read'] },
+      { label: 'Acertos', to: '/admin/financeiro/acertos', icon: 'check', any: ['comissoes.read-lots'] },
+    );
+  clientNav.push({
+    id: 'financeiro',
+    label: 'Financeiro',
+    items: [{ label: 'Faturas e extrato', to: '/cliente/financeiro', icon: 'file', any: ['faturamento.read-client'] }],
+  });
+}
+// ---- fim PK-10 ----
 
 export interface HeaderLinks {
   notifications: { to: string; cap: string };

@@ -189,14 +189,14 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                 unique: true,
                 filter: "ends_at IS NULL");
 
-            // PK-11 · SQL próprio (exclusion constraint das pausas e backfill do limiar de risco); reaplicar ao regenerar.
-            migrationBuilder.Sql(Modules.Indicadores.IndicadoresModel.UpSql);
+            migrationBuilder.Sql(Modules.Indicadores.IndicadoresModel.UpSql); // PK-11 · exclusion constraint e risk_at legado
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.Sql(Modules.Indicadores.IndicadoresModel.DownSql);
+            migrationBuilder.Sql(Modules.Indicadores.IndicadoresModel.DownSql); // PK-11
+
             migrationBuilder.DropTable(
                 name: "pause",
                 schema: "sla");

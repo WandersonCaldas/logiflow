@@ -88,6 +88,11 @@ import { SlaPage } from './pages/admin/indicadores/SlaPage';
 import { ReportsPage } from './pages/indicadores/ReportsPage';
 import { ClientHome, ClientReportsPage } from './pages/client/IndicadoresPages';
 // ---- fim PK-11 ----
+// ---- PK-10 · imports ----
+import { ChargesPage, InvoiceDetailPage, InvoicesPage, ReceivablesPage } from './pages/admin/financeiro/BillingPages';
+import { CommissionsPage, PoliciesPage, SettlementDetailPage, SettlementsPage } from './pages/admin/financeiro/CommissionPages';
+import { ClientFinancePage, ClientInvoicePage, ClientStatementPage } from './pages/client/FinanceiroPages';
+// ---- fim PK-10 ----
 
 function Root() {
   useSessionLifecycle();
@@ -197,6 +202,16 @@ export const routes: RouteObject[] = [
           { path: 'indicadores/sla', element: guard(['indicadores.read-sla'], <SlaPage />) },
           { path: 'indicadores/relatorios', element: guard(['indicadores.read-report'], <ReportsPage portal="admin" />) },
           // ---- fim PK-11 ----
+          // ---- PK-10 · Faturamento, recebimentos e comissões (M21/M22) ----
+          { path: 'financeiro/encargos', element: guard(['faturamento.read-charges'], <ChargesPage />) },
+          { path: 'financeiro/faturas', element: guard(['faturamento.read'], <InvoicesPage />) },
+          { path: 'financeiro/faturas/:id', element: guard(['faturamento.read'], <InvoiceDetailPage />) },
+          { path: 'financeiro/recebiveis', element: guard(['faturamento.read-receivables'], <ReceivablesPage />) },
+          { path: 'financeiro/politicas-comissao', element: guard(['comissoes.read-policy'], <PoliciesPage />) },
+          { path: 'financeiro/comissoes', element: guard(['comissoes.read'], <CommissionsPage />) },
+          { path: 'financeiro/acertos', element: guard(['comissoes.read-lots'], <SettlementsPage />) },
+          { path: 'financeiro/acertos/:id', element: guard(['comissoes.read-lots'], <SettlementDetailPage />) },
+          // ---- fim PK-10 ----
           // PK-12 · M24 · Auditoria e privacidade
           { path: 'administracao/auditoria', element: guard(['auditoria.read'], <AuditTrailPage />) },
           { path: 'administracao/privacidade', element: guard(['auditoria.read-privacy'], <PrivacyCasesPage />) },
@@ -244,6 +259,11 @@ export const routes: RouteObject[] = [
           // ---- PK-11 · Indicadores do cliente (M20) ----
           { path: 'relatorios', element: guard(['indicadores.read-client-report'], <ClientReportsPage />) },
           // ---- fim PK-11 ----
+          // ---- PK-10 · Financeiro do cliente (M21) ----
+          { path: 'financeiro', element: guard(['faturamento.read-client'], <ClientFinancePage />) },
+          { path: 'financeiro/extrato', element: guard(['faturamento.read-client'], <ClientStatementPage />) },
+          { path: 'financeiro/faturas/:id', element: guard(['faturamento.read-client'], <ClientInvoicePage />) },
+          // ---- fim PK-10 ----
           { path: '*', element: <NotFoundPage backTo="/cliente" backLabel="Voltar ao painel" /> },
         ],
       },

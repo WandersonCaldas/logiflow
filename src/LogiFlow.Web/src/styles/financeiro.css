@@ -44,3 +44,39 @@
   display: flex;
   align-items: flex-end;
 }
+
+/* PK-10 · M21/M22 (faturamento, recebimentos e comissões). */
+
+.lf-charge-picker {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 18rem;
+  overflow-y: auto;
+  border: 1px solid var(--lf-border, #d0d5dd);
+  border-radius: var(--lf-radius-md, 8px);
+}
+
+.lf-charge-picker li {
+  padding: var(--lf-space-2) var(--lf-space-3);
+  border-bottom: 1px solid var(--lf-border, #d0d5dd);
+}
+
+.lf-charge-picker li:last-child {
+  border-bottom: 0;
+}
+
+.lf-charge-picker .lf-check {
+  width: 100%;
+}
+
+.lf-charge-picker .lf-row-between {
+  flex: 1;
+  gap: var(--lf-space-3);
+  flex-wrap: wrap;
+}
+
+.lf-fin-total {
+  font-size: 1.25rem;
+  font-weight: 700;
+}

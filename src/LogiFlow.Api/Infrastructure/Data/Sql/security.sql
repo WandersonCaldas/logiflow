@@ -824,3 +824,67 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
   ORDER BY coalesce(c.risk_at, c.effective_due_at) LIMIT p_limit $$;
 REVOKE ALL ON FUNCTION sla.fn_due_alerts(int, timestamptz) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION sla.fn_due_alerts(int, timestamptz) TO logiflow_runtime;
+
+-- ================================================================ PK-10 · M21 faturamento/recebimentos e M22 comissões/acertos
+-- Encargos, itens, comissões, políticas e acertos: somente administrativo, pela filial (política de comissão sem
+-- filial é de nível empresa). Fatura e livro: o portal do cliente lê só o próprio cliente, nunca rascunho nem proposta
+-- pendente/recusada (RN-21-03); escrita somente administrativa (o job de PDF roda no contexto system).
+ALTER TABLE billing.charge ENABLE ROW LEVEL SECURITY;
+ALTER TABLE billing.charge FORCE ROW LEVEL SECURITY;
+ALTER TABLE billing.invoice ENABLE ROW LEVEL SECURITY;
+ALTER TABLE billing.invoice FORCE ROW LEVEL SECURITY;
+ALTER TABLE billing.invoice_item ENABLE ROW LEVEL SECURITY;
+ALTER TABLE billing.invoice_item FORCE ROW LEVEL SECURITY;
+ALTER TABLE billing.ledger ENABLE ROW LEVEL SECURITY;
+ALTER TABLE billing.ledger FORCE ROW LEVEL SECURITY;
+ALTER TABLE billing.commission_policy ENABLE ROW LEVEL SECURITY;
+ALTER TABLE billing.commission_policy FORCE ROW LEVEL SECURITY;
+ALTER TABLE billing.commission ENABLE ROW LEVEL SECURITY;
+ALTER TABLE billing.commission FORCE ROW LEVEL SECURITY;
+ALTER TABLE billing.settlement ENABLE ROW LEVEL SECURITY;
+ALTER TABLE billing.settlement FORCE ROW LEVEL SECURITY;
+ALTER TABLE billing.settlement_item ENABLE ROW LEVEL SECURITY;
+ALTER TABLE billing.settlement_item FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS p_scope ON billing.charge;
+DROP POLICY IF EXISTS p_scope ON billing.invoice;
+DROP POLICY IF EXISTS p_scope ON billing.invoice_item;
+DROP POLICY IF EXISTS p_scope ON billing.ledger;
+DROP POLICY IF EXISTS p_scope ON billing.commission_policy;
+DROP POLICY IF EXISTS p_scope ON billing.commission;
+DROP POLICY IF EXISTS p_scope ON billing.settlement;
+DROP POLICY IF EXISTS p_scope ON billing.settlement_item;
+
+CREATE POLICY p_scope ON billing.charge
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON billing.invoice
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id)
+         AND (sys.is_admin() OR (status <> 'draft' AND number IS NOT NULL)))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON billing.invoice_item
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON billing.ledger
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id)
+         AND (sys.is_admin() OR status = 'approved'))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON billing.commission_policy
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON billing.commission
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON billing.settlement
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON billing.settlement_item
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+
+REVOKE ALL ON billing.charge, billing.invoice, billing.invoice_item, billing.ledger, billing.commission_policy, billing.commission,
+  billing.settlement, billing.settlement_item FROM logiflow_runtime;
+-- Livro imutável por convenção do serviço: proposta decidida uma vez; sem DELETE.
+GRANT SELECT, INSERT, UPDATE ON billing.charge, billing.invoice, billing.ledger, billing.commission_policy, billing.settlement TO logiflow_runtime;
+-- Itens de rascunho são retirados (edição/descarte); pendência de comissão sem política é refeita quando a política existe.
+GRANT SELECT, INSERT, DELETE ON billing.invoice_item, billing.settlement_item TO logiflow_runtime;
+GRANT SELECT, INSERT, UPDATE, DELETE ON billing.commission TO logiflow_runtime;

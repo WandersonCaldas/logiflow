@@ -29,6 +29,14 @@ public sealed class ReportService(ReportSource source, RequestContext rc, JobSer
         var sort = SortFor(t);
         var search = page.Validate(sort.Keys.ToList());
         var criteria = source.Validate(type, filter, search);
+        if (t.Financial)
+        {
+            if (search is not null) throw Errors.Field("/q", "invalido", "Busca textual indisponível neste relatório.");
+            if (page.Sort is { } so && so != t.Cut) throw Errors.Field("/sort", "invalido", "Este relatório usa a ordem padrão.");
+            var size = page.EffectiveSize;
+            var (rows, total) = await source.Finance.SliceAsync(criteria, (page.EffectivePage - 1) * size, size, ct);
+            return new Page<JsonObject>(rows.Select(r => Row(t, r, criteria.Client, rc)).ToList(), page.EffectivePage, size, total);
+        }
         var query = await source.QueryAsync(criteria, ct);
         var result = await query.ToPageAsync(page, sort, r => r.Id, r => r, defaultSort: t.Snapshot ? "volumeCode" : "-" + t.Cut, ct: ct);
         return new Page<JsonObject>(result.Items.Select(r => Row(t, r, criteria.Client, rc)).ToList(), result.PageNumber, result.PageSize, result.Total);
@@ -58,7 +66,7 @@ public sealed class ReportService(ReportSource source, RequestContext rc, JobSer
         if (!Formats.Contains(format)) throw Errors.Field("/format", "invalido", "Use csv ou xlsx.");
         var filter = input.Filters ?? new ReportFilter();
         var criteria = source.Validate(type, filter, null);
-        var total = await (await source.QueryAsync(criteria, ct)).LongCountAsync(ct);
+        var total = await source.CountAsync(criteria, ct);
         if (total > ReportCatalog.MaxExportRows)
             throw new ProblemException(413, "LOTE_GRANDE", "A exportação passa de 100 mil linhas. Reduza o período ou aplique filtros.");
         var payload = new ReportExportPayload(criteria.Type.Key, format, filter with { From = criteria.From, To = criteria.To }, criteria.Type.Projection,

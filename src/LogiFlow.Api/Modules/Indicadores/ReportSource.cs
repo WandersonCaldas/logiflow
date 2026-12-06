@@ -16,8 +16,15 @@ public sealed record ReportCriteria(ReportType Type, bool Client, DateOnly From,
 /// por tipo, com escopo de tenant/filial/cliente (RLS + predicado explícito da filial no alcance), recorte por fuso da
 /// filial (início incluído, fim excluído) e os grants originais de cada finalidade.
 /// </summary>
-public sealed class ReportSource(OpsKit kit, IServiceCatalog services, IFinancialReportReader financial)
+public sealed class ReportSource(OpsKit kit, IServiceCatalog services, FinancialReportAdapter financial)
 {
+    /// <summary>Relatórios financeiros (billing/commissions) vêm do PK-10 em fatias paginadas, não de IQueryable.</summary>
+    public FinancialReportAdapter Finance => financial;
+
+    /// <summary>Total de linhas do relatório (mesmo recorte da página e da exportação).</summary>
+    public async Task<long> CountAsync(ReportCriteria c, CancellationToken ct) =>
+        c.Type.Financial ? await financial.CountAsync(c, ct) : await (await QueryAsync(c, ct)).LongCountAsync(ct);
+
     private const string DefaultZone = "America/Sao_Paulo";
 
     private bool Client => kit.ClientPortal;
@@ -132,8 +139,7 @@ public sealed class ReportSource(OpsKit kit, IServiceCatalog services, IFinancia
             "custody" => Custody(c, zones),
             "incidents" => Incidents(c, zones, svc),
             "sla" => Sla(c, zones, svc),
-            "billing" => Financial(c, zones, invoices: true),
-            "commissions" => Financial(c, zones, invoices: false),
+            "billing" or "commissions" => throw new InvalidOperationException("Relatórios financeiros usam FinancialReportAdapter."),
             _ => throw Errors.NotFound(),
         };
     }
@@ -313,20 +319,5 @@ public sealed class ReportSource(OpsKit kit, IServiceCatalog services, IFinancia
             OnTimeEffective = r.Eligible ? r.x.CompletedAt <= r.x.EffectiveDueAt : null,
             BranchId = r.x.BranchId, ClientId = r.x.ClientId,
         });
-    }
-
-    private IQueryable<ReportRecord> Financial(ReportCriteria c, Zones z, bool invoices)
-    {
-        if (!financial.Available) throw ClosedFinancialReportReader.Unavailable();
-        var f = c.Filter;
-        var criteria = new FinancialCriteria(c.Client, c.Client ? kit.Rc.RequireClient() : f.ClientId, f.BranchId, f.Status, f.CourierId);
-        var q = invoices ? financial.Invoices(criteria) : financial.Commissions(criteria);
-        if (c.Client) { var cid = kit.Rc.RequireClient(); q = q.Where(r => r.ClientId == cid); }
-        q = q.Where(Cut<ReportRecord>(z, r => r.BranchId, r => r.At, c.From, c.To));
-        if (f.Status is { } st) q = q.Where(r => r.Status == st);
-        if (f.ClientId is { } cl) q = q.Where(r => r.ClientId == cl);
-        if (f.CourierId is { } co) q = q.Where(r => r.CourierId == co);
-        if (c.Search is { } s) { var like = Like(s); q = q.Where(r => r.Number != null && EF.Functions.ILike(r.Number, like)); }
-        return q;
     }
 }

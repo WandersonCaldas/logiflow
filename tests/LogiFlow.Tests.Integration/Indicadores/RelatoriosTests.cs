@@ -98,15 +98,14 @@ public sealed class RelatoriosTests(TestEnvironment env)
         Assert.Equal(0, (long)(await other.Os.Api.GetJsonAsync($"{Reports}/pickups?{range}"))["total"]!);
     }
 
-    /// <summary>Grants do tipo de origem: FI sem coletas → 403; faturamento com o módulo financeiro fechado → 422; OP sem faturamento → 403.</summary>
+    /// <summary>Grants do tipo de origem: FI sem coletas → 403; FI lê faturamento (PK-10); OP sem faturamento/comissões → 403.</summary>
     [Fact]
-    public async Task Report_type_grants_and_closed_financial_branch()
+    public async Task Report_type_grants_follow_source_module()
     {
         var s = await ScenarioAsync(env);
         var fi = await SignedAsync(env, s.T, "FI", allBranches: true);
         await fi.Api.GetAsync($"{Reports}/pickups").AssertStatusAsync(HttpStatusCode.Forbidden);
-        await fi.Api.GetAsync($"{Reports}/billing").AssertStatusAsync((HttpStatusCode)422, "REGRA_VIOLADA");
-        await fi.Api.PostAsync($"{Reports}/billing/exportacoes", new { format = "csv" }).AssertStatusAsync((HttpStatusCode)422, "REGRA_VIOLADA");
+        Assert.Equal(0, (long)(await fi.Api.GetJsonAsync($"{Reports}/billing"))["total"]!);
         var op = await SignedAsync(env, s.T, "OP", [s.T.BranchA]);
         await op.Api.GetAsync($"{Reports}/billing").AssertStatusAsync(HttpStatusCode.Forbidden);
         await op.Api.GetAsync($"{Reports}/commissions").AssertStatusAsync(HttpStatusCode.Forbidden);

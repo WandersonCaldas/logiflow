@@ -235,16 +235,6 @@ public sealed class IndicadoresRulesTests
     }
 
     [Fact]
-    public void Financial_branch_stays_closed_until_pk10()
-    {
-        var closed = new ClosedFinancialReportReader();
-        Assert.False(closed.Available);
-        var ex = Assert.Throws<ProblemException>(() => closed.Invoices(new FinancialCriteria(false, null, null, null, null)));
-        Assert.Equal(422, ex.Status);
-        Assert.Throws<ProblemException>(() => closed.Commissions(new FinancialCriteria(false, null, null, null, null)));
-    }
-
-    [Fact]
     public void Download_recheck_requires_type_grant_and_branch_reach()
     {
         var job = new ReportExportJob();
