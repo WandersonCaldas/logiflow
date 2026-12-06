@@ -1,0 +1,137 @@
+/* PK-06 · M08 (planilhas e importação em lote). Paleta índigo dos tokens. */
+
+.lf-import-counts {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--lf-space-3);
+  margin: 0;
+}
+
+.lf-import-counts > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-space-1);
+  padding: var(--lf-space-3);
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius-small);
+  background: var(--lf-surface);
+}
+
+.lf-import-counts dt {
+  color: var(--lf-muted);
+  font-size: var(--lf-text-compact);
+}
+
+.lf-import-counts dd {
+  margin: 0;
+  font-size: var(--lf-text-subtitle);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.lf-import-count--ok {
+  border-left: 3px solid var(--lf-success) !important;
+}
+
+.lf-import-count--bad {
+  border-left: 3px solid var(--lf-danger) !important;
+}
+
+.lf-import-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lf-space-3);
+  padding: var(--lf-space-3);
+  border: 1px dashed var(--lf-border-active);
+  border-radius: var(--lf-radius-control);
+  background: var(--lf-accent-bg);
+}
+
+.lf-import-file-name span:first-of-type {
+  overflow-wrap: anywhere;
+}
+
+.lf-import-filter {
+  min-width: 180px;
+}
+
+.lf-import-problems {
+  margin: var(--lf-space-2) 0 0;
+  padding-left: var(--lf-space-5);
+}
+
+.lf-import-templates {
+  flex-wrap: wrap;
+}
+
+/* Assistente do portal do cliente: passos numerados. */
+.lf-import-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--lf-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lf-import-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-space-2);
+  min-width: 0;
+}
+
+.lf-import-step-title {
+  display: flex;
+  align-items: center;
+  gap: var(--lf-space-2);
+  margin: 0;
+  font-size: var(--lf-text-base);
+  font-weight: 600;
+}
+
+.lf-import-step-number {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--lf-primary);
+  color: var(--lf-inverse);
+  font-size: var(--lf-text-compact);
+  font-weight: 600;
+}
+
+.lf-import-guide ul {
+  margin: 0;
+  padding-left: var(--lf-space-5);
+}
+
+.lf-import-guide li + li {
+  margin-top: var(--lf-space-1);
+}
+
+.lf-import-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+  gap: var(--lf-space-5);
+  align-items: start;
+}
+
+@media (max-width: 1023px) {
+  .lf-import-counts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .lf-import-layout,
+  .lf-import-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 599px) {
+  .lf-import-counts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
