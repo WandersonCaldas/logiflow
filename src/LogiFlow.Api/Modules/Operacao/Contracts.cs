@@ -90,3 +90,17 @@ public interface ISlaClockService
 
     Task CancelAsync(Guid? shipmentId, Guid? pickupId, DateTimeOffset at, CancellationToken ct);
 }
+
+// ---- PK-11 · extensão do relógio de SLA (pausas, risco e alerta), sem reescrever o início do PK-04
+/// <summary>
+/// Ganchos do relógio executados na mesma unidade de trabalho do comando dono: ao iniciar (limiar de risco calculado com a
+/// política e o calendário fixados) e ao encerrar/cancelar (pausa aberta completada no instante de término, com novo prazo
+/// efetivo registrado).
+/// </summary>
+public interface ISlaClockExtension
+{
+    void OnStarted(SlaClock clock, SlaPolicySnapshot policy, TimeZoneInfo zone);
+
+    Task OnClosingAsync(SlaClock clock, DateTimeOffset at, CancellationToken ct);
+}
+// ---- fim PK-11

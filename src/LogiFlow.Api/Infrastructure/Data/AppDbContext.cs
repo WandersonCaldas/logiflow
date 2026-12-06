@@ -101,6 +101,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     public DbSet<Modules.Entregas.ProofFile> ProofFiles => Set<Modules.Entregas.ProofFile>();
     public DbSet<Modules.Entregas.ReverseCase> ReverseCases => Set<Modules.Entregas.ReverseCase>();
     public DbSet<Modules.Entregas.ReverseVolume> ReverseVolumes => Set<Modules.Entregas.ReverseVolume>();
+    // ---- PK-11 · M20 (pausas de SLA)
+    public DbSet<Modules.Indicadores.SlaPause> SlaPauses => Set<Modules.Indicadores.SlaPause>();
     // ---- PK-10 · M21 (encargos, faturas, livro) e M22 (políticas, comissões, acertos)
     public DbSet<Modules.Financeiro.Charge> Charges => Set<Modules.Financeiro.Charge>();
     public DbSet<Modules.Financeiro.Invoice> Invoices => Set<Modules.Financeiro.Invoice>();
@@ -127,6 +129,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
         Modules.Roteirizacao.RoutingModel.Configure(b); // PK-08
         Modules.Custodia.CustodiaModel.Configure(b); // PK-07
         Modules.Entregas.EntregasModel.Configure(b); // PK-09
+        Modules.Indicadores.IndicadoresModel.Configure(b); // PK-11
         Modules.Financeiro.FinanceiroModel.Configure(b); // PK-10
 
         // Metadados comuns: versão como token de concorrência.

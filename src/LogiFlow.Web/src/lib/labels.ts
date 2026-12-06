@@ -74,6 +74,8 @@ export const jobKinds: Record<string, string> = {
   // PK-06 · M08
   'importacoes.validar': 'Validação de planilha',
   'importacoes.aplicar': 'Aplicação de planilha',
+  // PK-11 · M20
+  'indicadores.exportacao': 'Exportação de relatório',
 };
 
 export const jobKindLabel = (k: string): string => jobKinds[k] ?? k;

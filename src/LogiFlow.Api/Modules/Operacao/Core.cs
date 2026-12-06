@@ -201,7 +201,7 @@ public sealed class FleetReservations(OpsKit kit) : IFleetReservations
 }
 
 /// <summary>Relógio inicial de SLA (contrato <see cref="ISlaClockService"/>): política e calendário fixados no aceite.</summary>
-public sealed class SlaClockService(OpsKit kit, ISlaPolicyCatalog policies) : ISlaClockService
+public sealed class SlaClockService(OpsKit kit, ISlaPolicyCatalog policies, IEnumerable<ISlaClockExtension> extensions) : ISlaClockService
 {
     private async Task<(SlaPolicySnapshot Policy, string Timezone)> ResolveAsync(Guid branchId, ServiceSnapshot service, DateTimeOffset at,
         CancellationToken ct)
@@ -226,6 +226,7 @@ public sealed class SlaClockService(OpsKit kit, ISlaPolicyCatalog policies) : IS
         var due = explicitDueAt ?? policy.DueAt(at, Zone(tz));
         var clock = New(shipment.BranchId, shipment.ClientId, policy, tz, at, due, explicitDueAt is null ? "policy" : "exception");
         clock.ShipmentId = shipment.Id;
+        foreach (var x in extensions) x.OnStarted(clock, policy, Zone(tz)); // PK-11
         kit.Db.Add(clock);
         return clock;
     }
@@ -240,6 +241,7 @@ public sealed class SlaClockService(OpsKit kit, ISlaPolicyCatalog policies) : IS
         var due = explicitDueAt ?? pickup.WindowEnd;
         var clock = New(pickup.BranchId, pickup.ClientId, policy, tz, at, due, explicitDueAt is null ? "window" : "exception");
         clock.PickupId = pickup.Id;
+        foreach (var x in extensions) x.OnStarted(clock, policy, Zone(tz)); // PK-11
         kit.Db.Add(clock);
         return clock;
     }
@@ -263,6 +265,7 @@ public sealed class SlaClockService(OpsKit kit, ISlaPolicyCatalog policies) : IS
     {
         var c = await FindAsync(shipmentId, pickupId, ct);
         if (c is null || c.Status is "completed" or "canceled") return;
+        foreach (var x in extensions) await x.OnClosingAsync(c, at, ct); // PK-11
         c.Status = "completed";
         c.CompletedAt = at;
     }
@@ -271,6 +274,7 @@ public sealed class SlaClockService(OpsKit kit, ISlaPolicyCatalog policies) : IS
     {
         var c = await FindAsync(shipmentId, pickupId, ct);
         if (c is null || c.Status is "completed" or "canceled") return;
+        foreach (var x in extensions) await x.OnClosingAsync(c, at, ct); // PK-11
         c.Status = "canceled";
         c.CanceledAt = at;
     }

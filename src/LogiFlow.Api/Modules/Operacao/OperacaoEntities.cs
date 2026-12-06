@@ -279,6 +279,14 @@ public sealed class SlaClock : TenantEntity
     public string Status { get; set; } = "active";
     /// <summary>Origem do prazo: policy (política), window (janela da coleta) ou exception (exceção de cobertura).</summary>
     public string DueSource { get; set; } = "policy";
+    // ---- PK-11 · pausas, alerta e medição (sla.pause e projeções at-risk/overdue)
+    /// <summary>Instante a partir do qual o relógio ativo fica "em risco" (faltam até alertMinutes elegíveis para o prazo efetivo).</summary>
+    public DateTimeOffset? RiskAt { get; set; }
+    /// <summary>Alerta de risco já publicado para o prazo efetivo corrente (zerado quando o prazo efetivo muda).</summary>
+    public DateTimeOffset? AlertedAt { get; set; }
+    /// <summary>Minutos elegíveis congelados por pausas encerradas (prazo efetivo = original + congelado).</summary>
+    public int PausedMinutes { get; set; }
+    // ---- fim PK-11
 }
 
 /// <summary>

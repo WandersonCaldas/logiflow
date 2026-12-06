@@ -23,6 +23,11 @@ public interface IJobHandler
     bool Notify => true;
 
     Task ExecuteAsync(JobContext context, CancellationToken ct);
+
+    // ---- PK-11 · grants originais da finalidade reconferidos no download (RN-20-04)
+    /// <summary>Conferência adicional do módulo dono no download do resultado (ex.: grant do tipo de relatório e alcance do filtro).</summary>
+    bool CanDownload(string payloadJson, RequestContext rc) => true;
+    // ---- fim PK-11
 }
 
 /// <summary>Resultado de um item: efeito e registro no mesmo commit.</summary>

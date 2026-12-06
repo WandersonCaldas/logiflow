@@ -19,6 +19,7 @@ public static class ModuleRegistry
         Roteirizacao.RoutingModule.Add(services); // PK-08
         Custodia.CustodiaModule.Add(services); // PK-07
         Entregas.EntregasModule.Add(services); // PK-09
+        Indicadores.IndicadoresModule.Add(services, options); // PK-11
         Financeiro.FinanceiroModule.Add(services); // PK-10
     }
 
