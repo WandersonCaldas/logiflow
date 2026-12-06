@@ -74,7 +74,7 @@ public static class HolderKinds
 
     /// <summary>
     /// Transições de posse do M12 (estados e transições): sem posse → entregador/depósito; entregador → depósito, entregue
-    /// ou devolvido; depósito → entregador ou transferência; transferência → depósito. Perda só via M19 (fora do PK-04).
+    /// ou devolvido; depósito → entregador ou transferência; transferência → depósito. Perda só via M19 (PK-09), a partir de posse ativa.
     /// </summary>
     public static bool CanMove(string from, string to) => (from, to) switch
     {
@@ -82,6 +82,8 @@ public static class HolderKinds
         (Courier, Depot) or (Courier, Recipient) or (Courier, Returned) => true,
         (Depot, Courier) or (Depot, Transfer) => true,
         (Transfer, Depot) => true,
+        // PK-09 · M19: baixa por perda aprovada (proposta + aprovação por outro supervisor) a partir de posse ativa.
+        (Depot, Lost) or (Courier, Lost) or (Transfer, Lost) => true,
         _ => false,
     };
 }

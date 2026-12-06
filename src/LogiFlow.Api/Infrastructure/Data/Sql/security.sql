@@ -712,6 +712,96 @@ GRANT EXECUTE ON FUNCTION ops.fn_volume_ledger_head(uuid) TO logiflow_runtime;
 
 GRANT SELECT, INSERT, UPDATE ON ops.reconciliation, ops.reconciliation_item, ops.dispatch, ops.transfer, ops.transfer_volume
   TO logiflow_runtime;
+-- ================================================================ PK-09 · M16/M17/M18/M19 (entregas, ocorrências, comprovantes e reversa)
+-- Depois do bloco PK-04 (que derruba as políticas e revoga os grants do schema ops). Escopo T/B/C da encomenda: filial
+-- comercial no alcance ou manejo ativo de algum volume da encomenda pela filial (RN-10-04, só administrativo); o portal
+-- do cliente lê/abre apenas o próprio cliente (publicação e projeção conferidas na aplicação). Prova e anexos da prova
+-- são append-only; tentativas e volumes de tentativa só mudam o vínculo vigente (active/proof_id), nunca são apagados.
+ALTER TABLE ops.delivery_attempt ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.delivery_attempt FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.attempt_volume ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.attempt_volume FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.incident ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.incident FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.address_correction ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.address_correction FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.proof ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.proof FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.proof_file ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.proof_file FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.reverse_case ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.reverse_case FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.reverse_volume ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.reverse_volume FORCE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS p_scope ON ops.delivery_attempt;
+DROP POLICY IF EXISTS p_scope ON ops.attempt_volume;
+DROP POLICY IF EXISTS p_scope ON ops.incident;
+DROP POLICY IF EXISTS p_scope ON ops.address_correction;
+DROP POLICY IF EXISTS p_scope ON ops.proof;
+DROP POLICY IF EXISTS p_scope ON ops.proof_file;
+DROP POLICY IF EXISTS p_scope ON ops.reverse_case;
+DROP POLICY IF EXISTS p_scope ON ops.reverse_volume;
+CREATE POLICY p_scope ON ops.delivery_attempt
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND (sys.branch_ok(branch_id) OR (sys.is_admin() AND EXISTS (
+    SELECT 1 FROM ops.volume_branch_access a
+    WHERE a.tenant_id = delivery_attempt.tenant_id AND a.shipment_id = delivery_attempt.shipment_id AND a.active_handling AND sys.branch_ok(a.branch_id)))))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND (sys.branch_ok(branch_id) OR (sys.is_admin() AND EXISTS (
+    SELECT 1 FROM ops.volume_branch_access a
+    WHERE a.tenant_id = delivery_attempt.tenant_id AND a.shipment_id = delivery_attempt.shipment_id AND a.active_handling AND sys.branch_ok(a.branch_id)))));
+CREATE POLICY p_scope ON ops.attempt_volume
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND (sys.branch_ok(branch_id) OR (sys.is_admin() AND EXISTS (
+    SELECT 1 FROM ops.volume_branch_access a
+    WHERE a.tenant_id = attempt_volume.tenant_id AND a.shipment_id = attempt_volume.shipment_id AND a.active_handling AND sys.branch_ok(a.branch_id)))))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND (sys.branch_ok(branch_id) OR (sys.is_admin() AND EXISTS (
+    SELECT 1 FROM ops.volume_branch_access a
+    WHERE a.tenant_id = attempt_volume.tenant_id AND a.shipment_id = attempt_volume.shipment_id AND a.active_handling AND sys.branch_ok(a.branch_id)))));
+CREATE POLICY p_scope ON ops.incident
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND (sys.branch_ok(branch_id) OR (sys.is_admin() AND EXISTS (
+    SELECT 1 FROM ops.volume_branch_access a
+    WHERE a.tenant_id = incident.tenant_id AND a.shipment_id = incident.shipment_id AND a.active_handling AND sys.branch_ok(a.branch_id)))))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND (sys.branch_ok(branch_id) OR (sys.is_admin() AND EXISTS (
+    SELECT 1 FROM ops.volume_branch_access a
+    WHERE a.tenant_id = incident.tenant_id AND a.shipment_id = incident.shipment_id AND a.active_handling AND sys.branch_ok(a.branch_id)))));
+CREATE POLICY p_scope ON ops.address_correction
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND (sys.branch_ok(branch_id) OR (sys.is_admin() AND EXISTS (
+    SELECT 1 FROM ops.volume_branch_access a
+    WHERE a.tenant_id = address_correction.tenant_id AND a.shipment_id = address_correction.shipment_id AND a.active_handling AND sys.branch_ok(a.branch_id)))))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND (sys.branch_ok(branch_id) OR (sys.is_admin() AND EXISTS (
+    SELECT 1 FROM ops.volume_branch_access a
+    WHERE a.tenant_id = address_correction.tenant_id AND a.shipment_id = address_correction.shipment_id AND a.active_handling AND sys.branch_ok(a.branch_id)))));
+CREATE POLICY p_scope ON ops.proof
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND (sys.branch_ok(branch_id) OR (sys.is_admin() AND EXISTS (
+    SELECT 1 FROM ops.volume_branch_access a
+    WHERE a.tenant_id = proof.tenant_id AND a.shipment_id = proof.shipment_id AND a.active_handling AND sys.branch_ok(a.branch_id)))))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND (sys.branch_ok(branch_id) OR (sys.is_admin() AND EXISTS (
+    SELECT 1 FROM ops.volume_branch_access a
+    WHERE a.tenant_id = proof.tenant_id AND a.shipment_id = proof.shipment_id AND a.active_handling AND sys.branch_ok(a.branch_id)))));
+CREATE POLICY p_scope ON ops.proof_file
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND (sys.branch_ok(branch_id) OR (sys.is_admin() AND EXISTS (
+    SELECT 1 FROM ops.proof p JOIN ops.volume_branch_access a ON a.tenant_id = p.tenant_id AND a.shipment_id = p.shipment_id
+    WHERE p.tenant_id = proof_file.tenant_id AND p.id = proof_file.proof_id AND a.active_handling AND sys.branch_ok(a.branch_id)))))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND (sys.branch_ok(branch_id) OR (sys.is_admin() AND EXISTS (
+    SELECT 1 FROM ops.proof p JOIN ops.volume_branch_access a ON a.tenant_id = p.tenant_id AND a.shipment_id = p.shipment_id
+    WHERE p.tenant_id = proof_file.tenant_id AND p.id = proof_file.proof_id AND a.active_handling AND sys.branch_ok(a.branch_id)))));
+CREATE POLICY p_scope ON ops.reverse_case
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND (sys.branch_ok(branch_id) OR (sys.is_admin() AND EXISTS (
+    SELECT 1 FROM ops.volume_branch_access a
+    WHERE a.tenant_id = reverse_case.tenant_id AND a.shipment_id = reverse_case.shipment_id AND a.active_handling AND sys.branch_ok(a.branch_id)))))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND (sys.branch_ok(branch_id) OR (sys.is_admin() AND EXISTS (
+    SELECT 1 FROM ops.volume_branch_access a
+    WHERE a.tenant_id = reverse_case.tenant_id AND a.shipment_id = reverse_case.shipment_id AND a.active_handling AND sys.branch_ok(a.branch_id)))));
+CREATE POLICY p_scope ON ops.reverse_volume
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND (sys.branch_ok(branch_id) OR (sys.is_admin() AND EXISTS (
+    SELECT 1 FROM ops.volume_branch_access a
+    WHERE a.tenant_id = reverse_volume.tenant_id AND a.shipment_id = reverse_volume.shipment_id AND a.active_handling AND sys.branch_ok(a.branch_id)))))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND (sys.branch_ok(branch_id) OR (sys.is_admin() AND EXISTS (
+    SELECT 1 FROM ops.volume_branch_access a
+    WHERE a.tenant_id = reverse_volume.tenant_id AND a.shipment_id = reverse_volume.shipment_id AND a.active_handling AND sys.branch_ok(a.branch_id)))));
+
+GRANT SELECT, INSERT, UPDATE ON ops.delivery_attempt, ops.attempt_volume, ops.incident, ops.address_correction, ops.proof,
+  ops.reverse_case, ops.reverse_volume TO logiflow_runtime;
+GRANT SELECT, INSERT ON ops.proof_file TO logiflow_runtime;
 
 -- ================================================================ PK-10 · M21 faturamento/recebimentos e M22 comissões/acertos
 -- Encargos, itens, comissões, políticas e acertos: somente administrativo, pela filial (política de comissão sem

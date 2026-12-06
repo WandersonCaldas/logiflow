@@ -71,6 +71,18 @@ import { CustodyPositionPage, CustodyStationPage, CustodyVolumePage, Reconciliat
 import { DispatchDetailPage, DispatchQueuePage } from './pages/admin/operacao/DispatchPages';
 import { TransferDetailPage, TransferNewPage, TransfersPage } from './pages/admin/operacao/TransferPages';
 // ---- fim PK-07 ----
+// ---- PK-09 · imports ----
+import { DeliveriesPage, DeliveryDetailPage, ProofDetailPage, ProofsPage } from './pages/admin/operacao/EntregasPages';
+import { IncidentDetailPage, IncidentsPage, ReverseDetailPage, ReversePage } from './pages/admin/operacao/PosEntregaPages';
+import {
+  ClientIncidentDetailPage,
+  ClientIncidentsPage,
+  ClientProofsPage,
+  ClientRedeliveryNewPage,
+  ClientReverseDetailPage,
+  ClientReversePage,
+} from './pages/client/EntregasPages';
+// ---- fim PK-09 ----
 
 function Root() {
   useSessionLifecycle();
@@ -166,6 +178,16 @@ export const routes: RouteObject[] = [
           { path: 'operacao/transferencias/novo', element: guard(['expedicao.create-transfer'], <TransferNewPage />) },
           { path: 'operacao/transferencias/:id', element: guard(['expedicao.read-transfer'], <TransferDetailPage />) },
           // ---- fim PK-07 ----
+          // ---- PK-09 · Entregas, ocorrências, comprovantes e reversa (M16–M19) ----
+          { path: 'operacao/entregas', element: guard(['entregas.read'], <DeliveriesPage />) },
+          { path: 'operacao/entregas/:id', element: guard(['entregas.read'], <DeliveryDetailPage />) },
+          { path: 'operacao/ocorrencias', element: guard(['ocorrencias.read'], <IncidentsPage />) },
+          { path: 'operacao/ocorrencias/:id', element: guard(['ocorrencias.read'], <IncidentDetailPage />) },
+          { path: 'operacao/comprovantes', element: guard(['comprovantes.read'], <ProofsPage />) },
+          { path: 'operacao/comprovantes/:id', element: guard(['comprovantes.read'], <ProofDetailPage />) },
+          { path: 'operacao/reversa', element: guard(['reversa.read'], <ReversePage />) },
+          { path: 'operacao/reversa/:id', element: guard(['reversa.read'], <ReverseDetailPage />) },
+          // ---- fim PK-09 ----
           // PK-12 · M24 · Auditoria e privacidade
           { path: 'administracao/auditoria', element: guard(['auditoria.read'], <AuditTrailPage />) },
           { path: 'administracao/privacidade', element: guard(['auditoria.read-privacy'], <PrivacyCasesPage />) },
@@ -202,6 +224,14 @@ export const routes: RouteObject[] = [
           { path: 'importacoes', element: guard(['importacoes.read-client'], <ClientImportsPage />) },
           { path: 'importacoes/:id', element: guard(['importacoes.read-client'], <ClientImportDetailPage />) },
           // ---- fim PK-06 ----
+          // ---- PK-09 · Pós-entrega do cliente (M17–M19) ----
+          { path: 'ocorrencias', element: guard(['ocorrencias.read-client'], <ClientIncidentsPage />) },
+          { path: 'ocorrencias/:id', element: guard(['ocorrencias.read-client'], <ClientIncidentDetailPage />) },
+          { path: 'comprovantes', element: guard(['comprovantes.read-client'], <ClientProofsPage />) },
+          { path: 'reversa', element: guard(['reversa.read-client'], <ClientReversePage />) },
+          { path: 'reversa/:id', element: guard(['reversa.read-client'], <ClientReverseDetailPage />) },
+          { path: 'reentregas/nova', element: guard(['reversa.request-client'], <ClientRedeliveryNewPage />) },
+          // ---- fim PK-09 ----
           { path: '*', element: <NotFoundPage backTo="/cliente" backLabel="Voltar ao painel" /> },
         ],
       },

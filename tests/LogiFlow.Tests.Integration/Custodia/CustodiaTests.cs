@@ -278,10 +278,10 @@ public sealed class CustodiaTests(TestEnvironment env)
         var fi = await SignedAsync(env, t, "FI", [t.BranchA]);
         await fi.Api.GetAsync($"{Base}/conciliacoes/{id}").AssertStatusAsync(HttpStatusCode.Forbidden);
 
-        // Perda depende do M19 → 422; contagem aceita em ausente → 400.
+        // Perda vira proposta no M19 (PK-09) e exige evidência → 400 sem ela; contagem aceita em ausente → 400.
         await s.Os.Api.PostAsync($"{Base}/conciliacoes/{id}/resolver",
                 new { items = new[] { new { itemId = Item("missing"), decision = "resolve-loss", note = "Perdido" } }, reason = "Perda" }, ifMatch: Tag(detail))
-            .AssertStatusAsync(HttpStatusCode.UnprocessableEntity, "REGRA_VIOLADA");
+            .AssertStatusAsync(HttpStatusCode.BadRequest);
         await s.Os.Api.PostAsync($"{Base}/conciliacoes/{id}/resolver",
                 new { items = new[] { new { itemId = Item("missing"), decision = "accept-count", note = "Aceito" } }, reason = "Contagem" }, ifMatch: Tag(detail))
             .AssertStatusAsync(HttpStatusCode.BadRequest);

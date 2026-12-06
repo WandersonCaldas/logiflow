@@ -371,7 +371,7 @@ public sealed class ManifestService(
             throw Errors.State($"{remaining.Count} volume(s) ainda em posse do entregador ({string.Join(", ", remaining.Take(5).Select(v => v.Code))}). " +
                                "Registre a entrega ou receba-os de volta no depósito antes de encerrar.");
 
-        // Desfecho de cada parada: registrado (PK-09) ou derivado da coleta e da posse final dos volumes.
+        // Desfecho de cada parada: entrega registrada pelo PK-09; coleta derivada do estado da coleta; retorno executado.
         var missing = new List<int>();
         foreach (var s in d.Stops.Where(s => s.Status == StopStates.Planned))
         {
@@ -425,14 +425,13 @@ public sealed class ManifestService(
         return m;
     }
 
-    private static string? DeliveryOutcome(PlanData d, Stop s)
-    {
-        var vols = d.VolumeIdsOf(s.Id).Where(d.Volumes.ContainsKey).Select(v => d.Volumes[v]).ToList();
-        if (vols.Count == 0) return StopStates.Failed;
-        if (vols.All(v => v.State == VolumeStates.Delivered)) return StopStates.Executed;
-        if (vols.Any(v => v.HolderKind == HolderKinds.Courier)) return null;
-        return StopStates.Failed;
-    }
+    /// <summary>
+    /// PK-09: o desfecho da parada de entrega é o registrado pelos resultados de entrega (IRouteExecution.
+    /// RecordStopOutcomeAsync, quando todos os volumes designados têm resultado). Parada planejada sem resultado registrado
+    /// bloqueia o encerramento; apenas parada sem volume designado (remanejada por completo) encerra como sem sucesso.
+    /// </summary>
+    private static string? DeliveryOutcome(PlanData d, Stop s) =>
+        d.VolumeIdsOf(s.Id).Any(d.Volumes.ContainsKey) ? null : StopStates.Failed;
 
     // ================================================================== lote de impressão (EP-15-07)
 

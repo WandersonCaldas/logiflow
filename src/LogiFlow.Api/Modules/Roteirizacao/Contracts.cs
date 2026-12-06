@@ -14,9 +14,9 @@ namespace LogiFlow.Api.Modules.Roteirizacao;
 //    o ramo fica fechado (nenhuma expedição existe).
 //  - IRouteExecution (PK-09 entregas): projeções da execução (romaneio em execução, paradas, volumes e a parada ativa de
 //    uma encomenda, para DeliveryView.manifestId/courierId/stopId) e o registro do desfecho da parada. O encerramento
-//    (EP-15-08) exige desfecho em todas as paradas; enquanto o PK-09 não registra desfechos, o encerramento deriva o da
-//    coleta (collected → executed, failed → failed) e o da entrega pela posse dos volumes (todos entregues → executed;
-//    nenhum com o entregador e algum não entregue → failed). Retorno ao depósito é executado no encerramento.
+//    (EP-15-08) exige desfecho em todas as paradas: o da entrega é o registrado pelo PK-09 (todos os volumes designados
+//    com resultado vigente: todos entregues → executed; senão failed); o da coleta deriva do estado da coleta (collected
+//    → executed, failed → failed). Retorno ao depósito é executado no encerramento.
 // =====================================================================================================================
 
 /// <summary>Volume esperado na conferência de saída.</summary>

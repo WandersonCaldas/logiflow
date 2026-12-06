@@ -13,7 +13,7 @@ namespace LogiFlow.Api.Modules.Custodia;
 /// ausente, excedente, duplicado e avariado, bloqueia os volumes em disputa e só se encerra quando cada divergência tem
 /// tratativa de supervisor (manter bloqueado, liberar, aceitar a contagem ou perda pelo M19).
 /// </summary>
-public sealed class ReconciliationService(CustodyKit ck, CustodyLedger ledger, TransferService transfers)
+public sealed class ReconciliationService(CustodyKit ck, CustodyLedger ledger, TransferService transfers, IEnumerable<ICustodyLossSink> losses) // ICustodyLossSink: PK-09
 {
     private OpsKit Kit => ck.Ops;
     private AppDbContext Db => ck.Db;
@@ -187,8 +187,11 @@ public sealed class ReconciliationService(CustodyKit ck, CustodyLedger ledger, T
             if (item.ResolvedAt is not null) throw Errors.State("O item já recebeu tratativa.");
             if (plan.Any(p => p.Item == item)) throw Errors.Field(field, "duplicado", "Item tratado mais de uma vez.");
             if (!Decisions.All.Contains(res.Decision)) throw Errors.Field(field + "/decision", "invalido", "Decisão desconhecida.");
-            if (res.Decision == Decisions.ResolveLoss && item.VolumeId is not null)
+            // PK-09 · resolve-loss abre a proposta de perda no M19 (evidência obrigatória); a baixa sai na aprovação.
+            if (res.Decision == Decisions.ResolveLoss && item.VolumeId is not null && !losses.Any())
                 throw Errors.Rule("A baixa por perda exige a aprovação do M19 (devoluções e perdas), ainda indisponível. Mantenha o volume bloqueado.");
+            if (res.Decision == Decisions.ResolveLoss && item.VolumeId is not null && res.EvidenceId is null && item.EvidenceId is null)
+                throw Errors.Field(field + "/evidenceId", "obrigatorio", "A proposta de perda exige evidência.");
             if (!CustodiaRules.DecisionApplies(item.Result, res.Decision, item.VolumeId is not null))
                 throw Errors.Field(field + "/decision", "nao-aplicavel", "Decisão não aplicável ao resultado do item.");
             plan.Add((item, res, Organizacao.OrgValidation.Text(field + "/note", res.Note, 500), field));
@@ -221,6 +224,10 @@ public sealed class ReconciliationService(CustodyKit ck, CustodyLedger ledger, T
                             ck.Use(depot, now);
                         }
                         await ck.UnblockAsync(v, r.Id, now, "tratativa de conciliação (contagem aceita)", note, ct);
+                        break;
+                    case Decisions.ResolveLoss:
+                        // PK-09 · proposta de perda no M19; o volume segue bloqueado até a aprovação por outro supervisor.
+                        foreach (var sink in losses) await sink.ProposeLossAsync(v.Id, r.Id, item.EvidenceId!.Value, note, ct);
                         break;
                 }
             }

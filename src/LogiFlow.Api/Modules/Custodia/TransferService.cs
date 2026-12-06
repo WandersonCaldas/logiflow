@@ -332,7 +332,8 @@ public sealed class TransferService(CustodyKit ck, CustodyLedger ledger, ObjectS
             switch (r.Decision)
             {
                 case Decisions.ResolveLoss:
-                    throw Errors.Rule("A baixa por perda exige a aprovação do M19 (devoluções e perdas), ainda indisponível. Mantenha o volume bloqueado.");
+                    // PK-09: a perda em trânsito é registrada no M19 (Reversa) sobre o volume mantido bloqueado.
+                    throw Errors.Rule("Mantenha o volume bloqueado (keep-blocked) e registre a perda pela Reversa (M19), com evidência e aprovação de outro supervisor.");
                 case Decisions.KeepBlocked:
                     break;
                 default:

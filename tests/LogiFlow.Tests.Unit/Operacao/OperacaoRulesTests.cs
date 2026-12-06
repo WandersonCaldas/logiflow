@@ -19,7 +19,8 @@ public sealed class OperacaoRulesTests
     [InlineData(HolderKinds.None, HolderKinds.Recipient, false)]
     [InlineData(HolderKinds.Depot, HolderKinds.Recipient, false)]
     [InlineData(HolderKinds.Recipient, HolderKinds.Courier, false)]
-    [InlineData(HolderKinds.Courier, HolderKinds.Lost, false)]
+    [InlineData(HolderKinds.Courier, HolderKinds.Lost, true)] // PK-09 · perda aprovada (M19)
+    [InlineData(HolderKinds.Recipient, HolderKinds.Lost, false)]
     [InlineData(HolderKinds.Courier, HolderKinds.Courier, false)]
     public void Custody_transitions_follow_M12(string from, string to, bool allowed) => Assert.Equal(allowed, HolderKinds.CanMove(from, to));
 
