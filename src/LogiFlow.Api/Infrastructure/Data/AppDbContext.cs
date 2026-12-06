@@ -92,6 +92,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     public DbSet<Modules.Custodia.Dispatch> Dispatches => Set<Modules.Custodia.Dispatch>();
     public DbSet<Modules.Custodia.Transfer> Transfers => Set<Modules.Custodia.Transfer>();
     public DbSet<Modules.Custodia.TransferVolume> TransferVolumes => Set<Modules.Custodia.TransferVolume>();
+    // ---- PK-10 · M21 (encargos, faturas, livro) e M22 (políticas, comissões, acertos)
+    public DbSet<Modules.Financeiro.Charge> Charges => Set<Modules.Financeiro.Charge>();
+    public DbSet<Modules.Financeiro.Invoice> Invoices => Set<Modules.Financeiro.Invoice>();
+    public DbSet<Modules.Financeiro.InvoiceItem> InvoiceItems => Set<Modules.Financeiro.InvoiceItem>();
+    public DbSet<Modules.Financeiro.LedgerEntry> Ledger => Set<Modules.Financeiro.LedgerEntry>();
+    public DbSet<Modules.Financeiro.CommissionPolicy> CommissionPolicies => Set<Modules.Financeiro.CommissionPolicy>();
+    public DbSet<Modules.Financeiro.Commission> Commissions => Set<Modules.Financeiro.Commission>();
+    public DbSet<Modules.Financeiro.Settlement> Settlements => Set<Modules.Financeiro.Settlement>();
+    public DbSet<Modules.Financeiro.SettlementItem> SettlementItems => Set<Modules.Financeiro.SettlementItem>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -108,6 +117,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
         Modules.Importacoes.ImportacoesModel.Configure(b); // PK-06
         Modules.Roteirizacao.RoutingModel.Configure(b); // PK-08
         Modules.Custodia.CustodiaModel.Configure(b); // PK-07
+        Modules.Financeiro.FinanceiroModel.Configure(b); // PK-10
 
         // Metadados comuns: versão como token de concorrência.
         foreach (var et in b.Model.GetEntityTypes().Where(t => typeof(Entity).IsAssignableFrom(t.ClrType) && !t.IsOwned()))

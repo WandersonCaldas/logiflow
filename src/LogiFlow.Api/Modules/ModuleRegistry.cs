@@ -18,6 +18,7 @@ public static class ModuleRegistry
         Importacoes.ImportacoesModule.Add(services); // PK-06
         Roteirizacao.RoutingModule.Add(services); // PK-08
         Custodia.CustodiaModule.Add(services); // PK-07
+        Financeiro.FinanceiroModule.Add(services); // PK-10
     }
 
     /// <summary>
@@ -33,6 +34,7 @@ public static class ModuleRegistry
         Operacao.OperacaoModule.AddPrivacyExtensions(services); // PK-04
         Importacoes.ImportacoesModule.AddPrivacyExtensions(services); // PK-06
         Roteirizacao.RoutingModule.AddPrivacyExtensions(services); // PK-08
+        Financeiro.FinanceiroModule.AddPrivacyExtensions(services); // PK-10
     }
 
     /// <summary>Comandos de container por módulo (Commands.Register).</summary>

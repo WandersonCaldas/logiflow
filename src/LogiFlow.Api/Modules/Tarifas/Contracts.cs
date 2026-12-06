@@ -82,6 +82,9 @@ public interface IInvoicedAdjustmentSink
 {
     Task<ChargeView> AdjustInvoicedAsync(PricedShipment shipment, PriceSnapshotView snapshot, decimal delta, string reason, Guid requestKey,
         CancellationToken ct);
+
+    /// <summary>Replay idempotente (PK-10): encargo de ajuste já encaminhado ao faturamento, por ID; null se não for do sink.</summary>
+    Task<ChargeView?> FindAsync(Guid chargeId, CancellationToken ct) => Task.FromResult<ChargeView?>(null);
 }
 
 /// <summary>409 com a composição atual autorizada quando a cotação informada diverge do cálculo vigente.</summary>
