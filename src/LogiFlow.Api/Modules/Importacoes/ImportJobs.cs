@@ -208,12 +208,10 @@ public sealed class ImportValidateJob(ObjectStorage storage, TimeProvider clock)
                             foreach (var (line, errors) in ImportRules.FromProblem(pe, b.Kind, g))
                                 g.First(r => r.Line == line).Errors.AddRange(errors);
                         }
-                        finally
-                        {
-                            // Prévia: nenhum objeto operacional, evento, auditoria ou outbox sobrevive.
-                            await tx.RollbackToSavepointAsync("import_preview", ct);
-                            db.ChangeTracker.Clear();
-                        }
+                        // Prévia: nenhum objeto operacional, evento, auditoria ou outbox sobrevive. Outras exceções
+                        // propagam sem tocar no savepoint: a transação inteira é desfeita e o job retenta.
+                        await tx.RollbackToSavepointAsync("import_preview", ct);
+                        db.ChangeTracker.Clear();
                         done += g.Count;
                     }
                     await ImportJobKit.ProgressAsync(db, ctx, done, total, ct);
