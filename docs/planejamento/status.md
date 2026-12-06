@@ -28,6 +28,7 @@ Ao entregar cada pacote, adicionar uma linha com ID, estado (`planejado`, `em an
 | PK-09 | em revisão | `2f155c7` (integrado à `main`) | Backend 226/226 unitários + 163/163 integração na `main` integrada; Vitest 130/130; E2E sobre o build 208/208; gitleaks limpo; OpenAPI só acréscimos | Efeitos financeiros e ajuste após correção de endereço (PK-10); indicadores sobre `IExecutionReader` (PK-11); compensação de entrega não desfaz o desfecho da parada; perda em transferência via Reversa | pendente |
 | PK-10 | em revisão | `e06126d` (integrado à `main`) | Backend 245/245 unitários + 175/175 integração na `main` integrada, agora com validação de DI; Vitest 141/141; E2E sobre o build 220/220 (4 ignorados); gitleaks limpo; OpenAPI só acréscimos | Exportação dos relatórios financeiros (PK-11 via `IFinancialReports`); evento próprio de correção de endereço aprovada (PK-09); PDF do documento de ajuste; semente de demonstração financeira | pendente |
 | PK-11 | em revisão | `a91b05a` (integrado à `main`) | Backend 267/267 unitários + 185/185 integração na `main` integrada; Vitest 154/154; E2E sobre o build 228/228 (4 ignorados); NT-09 com 100 mil linhas em CSV e XLSX; gitleaks limpo; OpenAPI só acréscimos | Semente de demonstração de indicadores | pendente |
+| PK-12 (fechamento) | em revisão | `ba6f7b8` (integrado à `main`) | Backend 273/273 unitários + 196/196 integração na `main` integrada; Vitest 157/157; E2E de auditoria 12/12; `docker compose config` dev e prod; gitleaks limpo; OpenAPI só acréscimos | Backup e restauração com expurgo (PK-14); credencial dedicada para a retenção agendada (dívida técnica) | pendente |
 
 ### PK-01 — evidências
 
@@ -230,3 +231,18 @@ Commit `a91b05a`, migration `20261206043844_PK11Indicadores`. Entrega:
 - Exportação CSV/XLSX por job, com fórmulas neutralizadas, mascaramento, auditoria e limite de 100 mil linhas (NT-09).
 
 Não usa visões materializadas, porque o PostgreSQL não aplica RLS a elas. As consultas correm ao vivo sobre índices analíticos; a estratégia está documentada em `IndicadoresModel.cs`.
+
+### PK-12 (fechamento) — evidências
+
+Commit `ba6f7b8`, sem migration (função `audit.fn_retention_pending` em `security.sql`).
+
+Testes de fechamento:
+- `TitularPontaAPontaTests` cobre extração, bloqueio e eliminação do titular em todas as fontes, com chaves e contagens preservadas. O teste achou e corrigiu a localização do titular nas faturas: o snapshot passou a guardar chaves de contato em hash. Os PDFs emitidos são preservados, e a resposta ao titular avisa isso.
+- `CoberturaAuditoriaTests` (TE-24-01) percorre os comandos críticos de M02/04/05/07/08/09/10/14/15/18/21/24 sem lacunas.
+- `RestricaoContatoNotificacoesTests`: o fan-out e o envio SMTP não alcançam contatos restritos.
+
+Novidades:
+- Retenção legal da empresa inteira ou por categoria (`/admin/privacidade/retencoes-legais`), com tela.
+- Retenção agendada: comando `retention-schedule` e serviço Compose `retention`. Roda diariamente às 03:00 de America/Sao_Paulo, com credencial de runtime e container somente leitura. É idempotente por marca diária e lock por empresa, e aceita simulação por `LOGIFLOW_RETENTION_DRY_RUN`. A rotina manual `migrate retention-run` continua disponível.
+
+A trilha de auditoria fica sem expurgo, porque o D04 não fixa prazo.
