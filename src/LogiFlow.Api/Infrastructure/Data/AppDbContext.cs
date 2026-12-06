@@ -64,6 +64,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     public DbSet<Modules.Tarifas.Quote> Quotes => Set<Modules.Tarifas.Quote>();
     public DbSet<Modules.Tarifas.QuoteSnapshot> QuoteSnapshots => Set<Modules.Tarifas.QuoteSnapshot>();
     public DbSet<Modules.Tarifas.PriceAdjustment> PriceAdjustments => Set<Modules.Tarifas.PriceAdjustment>();
+    // ---- PK-04 · M09/M10/M11 (coletas, encomendas, rastreamento, documentos), custódia mínima, reserva de frota e relógio de SLA
+    public DbSet<Modules.Operacao.Shipment> Shipments => Set<Modules.Operacao.Shipment>();
+    public DbSet<Modules.Operacao.Volume> Volumes => Set<Modules.Operacao.Volume>();
+    public DbSet<Modules.Operacao.ShipmentEvent> ShipmentEvents => Set<Modules.Operacao.ShipmentEvent>();
+    public DbSet<Modules.Operacao.VolumeBranchAccess> VolumeBranchAccess => Set<Modules.Operacao.VolumeBranchAccess>();
+    public DbSet<Modules.Operacao.Movement> Movements => Set<Modules.Operacao.Movement>();
+    public DbSet<Modules.Operacao.Pickup> Pickups => Set<Modules.Operacao.Pickup>();
+    public DbSet<Modules.Operacao.PickupShipment> PickupShipments => Set<Modules.Operacao.PickupShipment>();
+    public DbSet<Modules.Operacao.PickupEvent> PickupEvents => Set<Modules.Operacao.PickupEvent>();
+    public DbSet<Modules.Operacao.RouteReservation> RouteReservations => Set<Modules.Operacao.RouteReservation>();
+    public DbSet<Modules.Operacao.SlaClock> SlaClocks => Set<Modules.Operacao.SlaClock>();
+    public DbSet<Modules.Operacao.OperationalDocument> OperationalDocuments => Set<Modules.Operacao.OperationalDocument>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -76,6 +88,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
         Modules.Cadastros.CadastrosModel.Configure(b); // PK-03
         ConfigureAuditoria(b); // PK-12
         Modules.Tarifas.TarifasModel.Configure(b); // PK-05
+        Modules.Operacao.OperacaoModel.Configure(b); // PK-04
 
         // Metadados comuns: versão como token de concorrência.
         foreach (var et in b.Model.GetEntityTypes().Where(t => typeof(Entity).IsAssignableFrom(t.ClrType) && !t.IsOwned()))

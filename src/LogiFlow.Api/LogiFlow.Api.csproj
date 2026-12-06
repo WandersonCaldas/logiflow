@@ -27,6 +27,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Infrastructure/Data/Sql/*.sql" />
+    <!-- PK-04 · fontes incorporadas nos PDFs operacionais (Liberation Sans, SIL OFL 1.1). -->
+    <EmbeddedResource Include="Modules/Operacao/Fonts/*.ttf" />
   </ItemGroup>
 
 </Project>

@@ -495,3 +495,106 @@ GRANT SELECT, INSERT, DELETE ON billing.quote TO logiflow_runtime;
 GRANT SELECT, INSERT ON billing.quote_snapshot TO logiflow_runtime;
 -- Ajuste: estado atualizado pelo faturamento (PK-10); valor e motivo imutáveis por convenção do serviço.
 GRANT SELECT, INSERT, UPDATE ON billing.price_adjustment TO logiflow_runtime;
+-- ================================================================ PK-04 · M09/M10/M11, custódia mínima, reserva de frota e relógio de SLA
+-- Schema ops fora dos laços gerais: RLS habilitado/forçado e políticas recriadas aqui de forma idempotente. sla.clock
+-- recebe os grants do bloco PK-03 (todas as tabelas de sla); io.operational_document recebe ENABLE/FORCE e grants dos
+-- laços gerais e a política abaixo.
+ALTER TABLE ops.shipment ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.shipment FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.volume ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.volume FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.shipment_event ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.shipment_event FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.volume_branch_access ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.volume_branch_access FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.movement ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.movement FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.pickup ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.pickup FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.pickup_shipment ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.pickup_shipment FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.pickup_event ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.pickup_event FORCE ROW LEVEL SECURITY;
+ALTER TABLE ops.route_reservation ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ops.route_reservation FORCE ROW LEVEL SECURITY;
+ALTER TABLE sla.clock ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sla.clock FORCE ROW LEVEL SECURITY;
+
+DO $$
+DECLARE r record;
+BEGIN
+  FOR r IN SELECT schemaname, tablename, policyname FROM pg_policies
+           WHERE schemaname = 'ops' OR (schemaname = 'sla' AND tablename = 'clock')
+  LOOP
+    EXECUTE format('DROP POLICY %I ON %I.%I', r.policyname, r.schemaname, r.tablename);
+  END LOOP;
+END $$;
+
+-- Manejo por filial (RN-10-04): linhas de acesso concedidas pela transação de movimento; somente administrativo.
+CREATE POLICY p_scope ON ops.volume_branch_access
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin())
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin());
+
+-- Encomenda, volume e livro de eventos: filial comercial no alcance, ou filial com manejo ativo de algum volume
+-- (transferência recebida); no portal cliente, somente o próprio cliente.
+CREATE POLICY p_scope ON ops.shipment
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND (sys.branch_ok(branch_id) OR (sys.is_admin() AND EXISTS (
+    SELECT 1 FROM ops.volume_branch_access a
+    WHERE a.tenant_id = shipment.tenant_id AND a.shipment_id = shipment.id AND a.active_handling AND sys.branch_ok(a.branch_id)))))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND (sys.branch_ok(branch_id) OR (sys.is_admin() AND EXISTS (
+    SELECT 1 FROM ops.volume_branch_access a
+    WHERE a.tenant_id = shipment.tenant_id AND a.shipment_id = shipment.id AND a.active_handling AND sys.branch_ok(a.branch_id)))));
+CREATE POLICY p_scope ON ops.volume
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND (sys.branch_ok(branch_id) OR (sys.is_admin() AND EXISTS (
+    SELECT 1 FROM ops.volume_branch_access a
+    WHERE a.tenant_id = volume.tenant_id AND a.volume_id = volume.id AND a.active_handling AND sys.branch_ok(a.branch_id)))))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND (sys.branch_ok(branch_id) OR (sys.is_admin() AND EXISTS (
+    SELECT 1 FROM ops.volume_branch_access a
+    WHERE a.tenant_id = volume.tenant_id AND a.volume_id = volume.id AND a.active_handling AND sys.branch_ok(a.branch_id)))));
+CREATE POLICY p_scope ON ops.shipment_event
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND (sys.branch_ok(branch_id) OR (sys.is_admin() AND EXISTS (
+    SELECT 1 FROM ops.volume_branch_access a
+    WHERE a.tenant_id = shipment_event.tenant_id AND a.shipment_id = shipment_event.shipment_id AND a.active_handling AND sys.branch_ok(a.branch_id)))))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND (sys.branch_ok(branch_id) OR (sys.is_admin() AND EXISTS (
+    SELECT 1 FROM ops.volume_branch_access a
+    WHERE a.tenant_id = shipment_event.tenant_id AND a.shipment_id = shipment_event.shipment_id AND a.active_handling AND sys.branch_ok(a.branch_id)))));
+
+-- Movimentos de posse: somente administrativo, pela filial do movimento (origem ou destino) ou pela filial comercial;
+-- custódia de terceiro depósito não aparece para a filial que só recebeu um volume (TE-10-03).
+CREATE POLICY p_scope ON ops.movement
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND (sys.branch_ok(branch_id) OR sys.branch_ok(from_branch_id) OR EXISTS (
+    SELECT 1 FROM ops.shipment s WHERE s.tenant_id = movement.tenant_id AND s.id = movement.shipment_id AND sys.branch_ok(s.branch_id))))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin());
+
+-- Coletas (T/B/C).
+CREATE POLICY p_scope ON ops.pickup
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON ops.pickup_shipment
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON ops.pickup_event
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id));
+
+-- Reserva de frota e relógio de SLA.
+CREATE POLICY p_scope ON ops.route_reservation
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+CREATE POLICY p_scope ON sla.clock
+  USING (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.client_ok(client_id) AND sys.branch_ok(branch_id));
+
+-- Documentos operacionais: somente administrativo, pela filial comercial.
+CREATE POLICY p_scope ON io.operational_document
+  USING (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id))
+  WITH CHECK (tenant_id = sys.ctx_tenant() AND sys.is_admin() AND sys.branch_ok(branch_id));
+
+GRANT USAGE ON SCHEMA ops TO logiflow_runtime;
+REVOKE ALL ON ALL TABLES IN SCHEMA ops FROM logiflow_runtime;
+GRANT SELECT, INSERT, UPDATE ON ops.shipment, ops.volume, ops.volume_branch_access, ops.pickup, ops.pickup_shipment,
+  ops.route_reservation TO logiflow_runtime;
+-- Volumes de pedido ainda solicitado podem ser removidos na alteração (EP-10-04).
+GRANT DELETE ON ops.volume TO logiflow_runtime;
+-- Livros de eventos e movimentos de posse são append-only.
+GRANT SELECT, INSERT ON ops.shipment_event, ops.pickup_event, ops.movement TO logiflow_runtime;

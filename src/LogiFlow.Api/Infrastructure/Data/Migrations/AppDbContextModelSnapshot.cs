@@ -2675,6 +2675,1384 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.Movement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("action");
+
+                    b.Property<Guid?>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<Guid?>("EvidenceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("evidence_id");
+
+                    b.Property<Guid?>("FromBranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("from_branch_id");
+
+                    b.Property<Guid?>("FromId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("from_id");
+
+                    b.Property<string>("FromKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("from_kind");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<Guid?>("ReversesId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reverses_id");
+
+                    b.Property<long>("Sequence")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence");
+
+                    b.Property<Guid>("ShipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shipment_id");
+
+                    b.Property<Guid?>("SourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_id");
+
+                    b.Property<string>("SourceType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("source_type");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid?>("ToBranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("to_branch_id");
+
+                    b.Property<Guid?>("ToId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("to_id");
+
+                    b.Property<string>("ToKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("to_kind");
+
+                    b.Property<Guid>("VolumeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("volume_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_movement");
+
+                    b.HasAlternateKey("TenantId", "VolumeId", "Id")
+                        .HasName("ak_movements_tenant_id_volume_id_id");
+
+                    b.HasIndex("TenantId", "ActorId")
+                        .HasDatabaseName("ix_movement_tenant_id_actor_id");
+
+                    b.HasIndex("TenantId", "EvidenceId")
+                        .HasDatabaseName("ix_movement_tenant_id_evidence_id");
+
+                    b.HasIndex("TenantId", "ReversesId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_movement_tenant_id_reverses_id")
+                        .HasFilter("reverses_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "ShipmentId", "OccurredAt")
+                        .HasDatabaseName("ix_movement_tenant_id_shipment_id_occurred_at");
+
+                    b.HasIndex("TenantId", "ShipmentId", "VolumeId")
+                        .HasDatabaseName("ix_movement_tenant_id_shipment_id_volume_id");
+
+                    b.HasIndex("TenantId", "VolumeId", "ReversesId")
+                        .HasDatabaseName("ix_movement_tenant_id_volume_id_reverses_id");
+
+                    b.HasIndex("TenantId", "VolumeId", "Sequence")
+                        .IsUnique()
+                        .HasDatabaseName("ix_movement_tenant_id_volume_id_sequence");
+
+                    b.HasIndex("TenantId", "VolumeId", "SourceType", "SourceId", "Action")
+                        .IsUnique()
+                        .HasDatabaseName("ux_movement_source")
+                        .HasFilter("source_id IS NOT NULL AND reverses_id IS NULL");
+
+                    b.ToTable("movement", "ops", t =>
+                        {
+                            t.HasCheckConstraint("ck_movement_holder_ids", "(to_kind IN ('none','recipient','returned','lost') OR to_id IS NOT NULL) AND sequence > 0");
+
+                            t.HasCheckConstraint("ck_movement_holders", "from_kind IN ('none','depot','courier','transfer','recipient','returned','lost') AND to_kind IN ('none','depot','courier','transfer','recipient','returned','lost')");
+                        });
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.OperationalDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid?>("FileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("file_id");
+
+                    b.Property<string>("Format")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("format");
+
+                    b.Property<DateTimeOffset?>("IssuedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("issued_at");
+
+                    b.Property<Guid?>("JobId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("job_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("number");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("reason");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.Property<string>("Sha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("sha256");
+
+                    b.Property<Guid>("ShipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shipment_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("TemplateVersion")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("template_version");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.Property<Guid?>("VolumeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("volume_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_operational_document");
+
+                    b.HasIndex("TenantId", "FileId")
+                        .HasDatabaseName("ix_operational_document_tenant_id_file_id");
+
+                    b.HasIndex("TenantId", "ClientId", "ShipmentId")
+                        .HasDatabaseName("ix_operational_document_tenant_id_client_id_shipment_id");
+
+                    b.HasIndex("TenantId", "ShipmentId", "VolumeId")
+                        .HasDatabaseName("ix_operational_document_tenant_id_shipment_id_volume_id");
+
+                    b.HasIndex("TenantId", "BranchId", "Status", "CreatedAt")
+                        .HasDatabaseName("ix_operational_document_tenant_id_branch_id_status_created_at");
+
+                    b.HasIndex("TenantId", "ShipmentId", "Kind", "VolumeId", "Format")
+                        .IsUnique()
+                        .HasDatabaseName("ux_operational_document_active")
+                        .HasFilter("status = 'active'");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "ShipmentId", "Kind", "VolumeId", "Format"), false);
+
+                    b.HasIndex("TenantId", "ShipmentId", "Kind", "VolumeId", "Format", "Revision")
+                        .IsUnique()
+                        .HasDatabaseName("ux_operational_document_revision");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "ShipmentId", "Kind", "VolumeId", "Format", "Revision"), false);
+
+                    b.ToTable("operational_document", "io", t =>
+                        {
+                            t.HasCheckConstraint("ck_operational_document_file", "status <> 'active' OR file_id IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_operational_document_kind", "kind IN ('waybill','label') AND format IN ('a4','label100x150')");
+
+                            t.HasCheckConstraint("ck_operational_document_status", "status IN ('pending','active','superseded','canceled','failed')");
+
+                            t.HasCheckConstraint("ck_operational_document_volume", "(kind = 'label') = (volume_id IS NOT NULL) AND revision > 0");
+                        });
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.Pickup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("accepted_at");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("cancel_reason");
+
+                    b.Property<DateTimeOffset?>("CanceledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("canceled_at");
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("channel");
+
+                    b.Property<string>("ChargeJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("charge_snapshot");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<DateTimeOffset?>("CollectedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("collected_at");
+
+                    b.Property<int?>("CollectedVolumes")
+                        .HasColumnType("integer")
+                        .HasColumnName("collected_volumes");
+
+                    b.Property<Guid?>("CourierId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("courier_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("DiscrepancyReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("discrepancy_reason");
+
+                    b.Property<long>("EventSequence")
+                        .HasColumnType("bigint")
+                        .HasColumnName("event_sequence");
+
+                    b.Property<Guid?>("ExceptionApprovedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("exception_approved_by");
+
+                    b.Property<DateTimeOffset?>("ExceptionDueAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("exception_due_at");
+
+                    b.Property<string>("ExceptionReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("exception_reason");
+
+                    b.Property<int>("ExpectedVolumes")
+                        .HasColumnType("integer")
+                        .HasColumnName("expected_volumes");
+
+                    b.Property<DateTimeOffset?>("FailedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("failed_at");
+
+                    b.Property<string>("FailureReasonCode")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("failure_reason_code");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("OriginEmail")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("origin_email");
+
+                    b.Property<string>("OriginName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("origin_name");
+
+                    b.Property<string>("OriginPhone")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("origin_phone");
+
+                    b.Property<string>("PriceSource")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("price_source");
+
+                    b.Property<string>("Ref")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("ref");
+
+                    b.Property<string>("RefNorm")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("ref_norm");
+
+                    b.Property<Guid>("ServiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("service_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid?>("TariffId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tariff_id");
+
+                    b.Property<int?>("TariffRevision")
+                        .HasColumnType("integer")
+                        .HasColumnName("tariff_revision");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<Guid?>("VehicleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vehicle_id");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.Property<DateTimeOffset>("WindowEnd")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("window_end");
+
+                    b.Property<DateTimeOffset>("WindowStart")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("window_start");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pickup");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_pickup_tenant_id_id");
+
+                    b.HasAlternateKey("TenantId", "ClientId", "Id")
+                        .HasName("ak_pickup_tenant_id_client_id_id");
+
+                    b.HasIndex("TenantId", "CourierId")
+                        .HasDatabaseName("ix_pickup_tenant_id_courier_id");
+
+                    b.HasIndex("TenantId", "ServiceId")
+                        .HasDatabaseName("ix_pickup_tenant_id_service_id");
+
+                    b.HasIndex("TenantId", "TariffId")
+                        .HasDatabaseName("ix_pickup_tenant_id_tariff_id");
+
+                    b.HasIndex("TenantId", "BranchId", "VehicleId")
+                        .HasDatabaseName("ix_pickup_tenant_id_branch_id_vehicle_id");
+
+                    b.HasIndex("TenantId", "ClientId", "RefNorm")
+                        .IsUnique()
+                        .HasDatabaseName("ix_pickup_tenant_id_client_id_ref_norm");
+
+                    b.HasIndex("TenantId", "BranchId", "Status", "WindowStart")
+                        .HasDatabaseName("ix_pickup_tenant_id_branch_id_status_window_start");
+
+                    b.HasIndex("TenantId", "ClientId", "CreatedAt", "Id")
+                        .HasDatabaseName("ix_pickup_tenant_id_client_id_created_at_id");
+
+                    b.ToTable("pickup", "ops", t =>
+                        {
+                            t.HasCheckConstraint("ck_pickup_assigned", "status <> 'assigned' OR (courier_id IS NOT NULL AND vehicle_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_pickup_channel", "channel IN ('admin','client','import')");
+
+                            t.HasCheckConstraint("ck_pickup_exception", "(exception_reason IS NULL) = (exception_due_at IS NULL)");
+
+                            t.HasCheckConstraint("ck_pickup_expected", "expected_volumes > 0");
+
+                            t.HasCheckConstraint("ck_pickup_price_source", "price_source IS NULL OR price_source IN ('included','tariff','explicit')");
+
+                            t.HasCheckConstraint("ck_pickup_status", "status IN ('requested','scheduled','assigned','collected','failed','canceled')");
+
+                            t.HasCheckConstraint("ck_pickup_window", "window_end > window_start");
+                        });
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.PickupEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("event_type");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("payload");
+
+                    b.Property<Guid>("PickupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pickup_id");
+
+                    b.Property<string>("PublicJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("public_payload");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<long>("Sequence")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence");
+
+                    b.Property<Guid?>("SourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pickup_event");
+
+                    b.HasIndex("TenantId", "ActorId")
+                        .HasDatabaseName("ix_pickup_event_tenant_id_actor_id");
+
+                    b.HasIndex("TenantId", "ClientId", "PickupId")
+                        .HasDatabaseName("ix_pickup_event_tenant_id_client_id_pickup_id");
+
+                    b.HasIndex("TenantId", "PickupId", "Sequence")
+                        .IsUnique()
+                        .HasDatabaseName("ix_pickup_event_tenant_id_pickup_id_sequence");
+
+                    b.ToTable("pickup_event", "ops", t =>
+                        {
+                            t.HasCheckConstraint("ck_pickup_event_sequence", "sequence > 0");
+                        });
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.PickupShipment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean")
+                        .HasColumnName("active");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<Guid>("PickupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pickup_id");
+
+                    b.Property<Guid>("ShipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shipment_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pickup_shipment");
+
+                    b.HasIndex("TenantId", "PickupId")
+                        .HasDatabaseName("ix_pickup_shipment_tenant_id_pickup_id");
+
+                    b.HasIndex("TenantId", "ShipmentId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_pickup_shipment_active")
+                        .HasFilter("active");
+
+                    b.HasIndex("TenantId", "ClientId", "PickupId")
+                        .HasDatabaseName("ix_pickup_shipment_tenant_id_client_id_pickup_id");
+
+                    b.HasIndex("TenantId", "ClientId", "ShipmentId")
+                        .HasDatabaseName("ix_pickup_shipment_tenant_id_client_id_shipment_id");
+
+                    b.ToTable("pickup_shipment", "ops");
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.RouteReservation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean")
+                        .HasColumnName("active");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<Guid?>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("PickupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pickup_id");
+
+                    b.Property<DateTimeOffset>("RangeEnd")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("range_end");
+
+                    b.Property<DateTimeOffset>("RangeStart")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("range_start");
+
+                    b.Property<string>("ReleaseReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("release_reason");
+
+                    b.Property<DateTimeOffset?>("ReleasedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("released_at");
+
+                    b.Property<Guid>("ResourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resource_id");
+
+                    b.Property<string>("ResourceKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("resource_kind");
+
+                    b.Property<Guid?>("RouteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("route_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_route_reservation");
+
+                    b.HasIndex("TenantId", "BranchId")
+                        .HasDatabaseName("ix_route_reservation_tenant_id_branch_id");
+
+                    b.HasIndex("TenantId", "PickupId")
+                        .HasDatabaseName("ix_route_reservation_tenant_id_pickup_id");
+
+                    b.HasIndex("TenantId", "RouteId")
+                        .HasDatabaseName("ix_route_reservation_tenant_id_route_id");
+
+                    b.HasIndex("TenantId", "ResourceKind", "ResourceId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_route_reservation_item_active")
+                        .HasFilter("active AND resource_kind IN ('volume','pickup')");
+
+                    b.ToTable("route_reservation", "ops", t =>
+                        {
+                            t.HasCheckConstraint("ck_route_reservation_kind", "resource_kind IN ('courier','vehicle','volume','pickup')");
+
+                            t.HasCheckConstraint("ck_route_reservation_origin", "(route_id IS NULL) <> (pickup_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_route_reservation_range", "range_end > range_start");
+                        });
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.Shipment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("accepted_at");
+
+                    b.Property<Guid?>("AreaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("area_id");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("cancel_reason");
+
+                    b.Property<DateTimeOffset?>("CanceledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("canceled_at");
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("channel");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("DestinationEmail")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("destination_email");
+
+                    b.Property<string>("DestinationName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("destination_name");
+
+                    b.Property<string>("DestinationPhone")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("destination_phone");
+
+                    b.Property<DateTimeOffset?>("DueAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("due_at");
+
+                    b.Property<long>("EventSequence")
+                        .HasColumnType("bigint")
+                        .HasColumnName("event_sequence");
+
+                    b.Property<Guid?>("ExceptionApprovedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("exception_approved_by");
+
+                    b.Property<DateTimeOffset?>("ExceptionDueAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("exception_due_at");
+
+                    b.Property<string>("ExceptionReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("exception_reason");
+
+                    b.PrimitiveCollection<List<string>>("ExtraCodes")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("extra_codes");
+
+                    b.Property<string>("InputHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("input_hash");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("OriginEmail")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("origin_email");
+
+                    b.Property<string>("OriginName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("origin_name");
+
+                    b.Property<string>("OriginPhone")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("origin_phone");
+
+                    b.Property<Guid?>("PriceSnapshotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("price_snapshot_id");
+
+                    b.Property<Guid?>("RecipientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recipient_id");
+
+                    b.Property<string>("Ref")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("ref");
+
+                    b.Property<string>("RefNorm")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("ref_norm");
+
+                    b.Property<Guid>("ServiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("service_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("TrackingCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tracking_code");
+
+                    b.Property<string>("TrackingState")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tracking_state");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.Property<DateTimeOffset?>("WindowEnd")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("window_end");
+
+                    b.Property<DateTimeOffset?>("WindowStart")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("window_start");
+
+                    b.HasKey("Id")
+                        .HasName("pk_shipment");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_shipment_tenant_id_id");
+
+                    b.HasAlternateKey("TenantId", "ClientId", "Id")
+                        .HasName("ak_shipment_tenant_id_client_id_id");
+
+                    b.HasIndex("TrackingCode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_shipment_tracking_code");
+
+                    b.HasIndex("TenantId", "AreaId")
+                        .HasDatabaseName("ix_shipment_tenant_id_area_id");
+
+                    b.HasIndex("TenantId", "PriceSnapshotId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_shipment_tenant_id_price_snapshot_id");
+
+                    b.HasIndex("TenantId", "ServiceId")
+                        .HasDatabaseName("ix_shipment_tenant_id_service_id");
+
+                    b.HasIndex("TenantId", "ClientId", "RecipientId")
+                        .HasDatabaseName("ix_shipment_tenant_id_client_id_recipient_id");
+
+                    b.HasIndex("TenantId", "ClientId", "RefNorm")
+                        .IsUnique()
+                        .HasDatabaseName("ix_shipment_tenant_id_client_id_ref_norm");
+
+                    b.HasIndex("TenantId", "ClientId", "CreatedAt", "Id")
+                        .HasDatabaseName("ix_shipment_tenant_id_client_id_created_at_id");
+
+                    b.HasIndex("TenantId", "BranchId", "TrackingState", "CreatedAt", "Id")
+                        .HasDatabaseName("ix_shipment_tenant_id_branch_id_tracking_state_created_at_id");
+
+                    b.ToTable("shipment", "ops", t =>
+                        {
+                            t.HasCheckConstraint("ck_shipment_accept", "tracking_state IN ('requested','canceled') OR (accepted_at IS NOT NULL AND price_snapshot_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_shipment_channel", "channel IN ('admin','client','import')");
+
+                            t.HasCheckConstraint("ck_shipment_exception", "(exception_reason IS NULL) = (exception_due_at IS NULL)");
+
+                            t.HasCheckConstraint("ck_shipment_sequence", "event_sequence >= 0");
+
+                            t.HasCheckConstraint("ck_shipment_state", "tracking_state IN ('requested','accepted','in-operation','delivered','closed-partially','returned','canceled')");
+
+                            t.HasCheckConstraint("ck_shipment_window", "(window_start IS NULL) = (window_end IS NULL) AND (window_end IS NULL OR window_end > window_start)");
+                        });
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.ShipmentEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<Guid?>("CorrectsId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("corrects_id");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("event_type");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("payload");
+
+                    b.Property<string>("PublicJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("public_payload");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<long>("Sequence")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence");
+
+                    b.Property<Guid>("ShipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shipment_id");
+
+                    b.Property<Guid?>("SourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_shipment_event");
+
+                    b.HasIndex("TenantId", "ActorId")
+                        .HasDatabaseName("ix_shipment_event_tenant_id_actor_id");
+
+                    b.HasIndex("TenantId", "ClientId", "ShipmentId")
+                        .HasDatabaseName("ix_shipment_event_tenant_id_client_id_shipment_id");
+
+                    b.HasIndex("TenantId", "ShipmentId", "OccurredAt")
+                        .HasDatabaseName("ix_shipment_event_tenant_id_shipment_id_occurred_at");
+
+                    b.HasIndex("TenantId", "ShipmentId", "Sequence")
+                        .IsUnique()
+                        .HasDatabaseName("ix_shipment_event_tenant_id_shipment_id_sequence");
+
+                    b.ToTable("shipment_event", "ops", t =>
+                        {
+                            t.HasCheckConstraint("ck_shipment_event_sequence", "sequence > 0");
+                        });
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.SlaClock", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<Guid>("CalendarId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("calendar_id");
+
+                    b.Property<DateTimeOffset?>("CanceledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("canceled_at");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("DueSource")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("due_source");
+
+                    b.Property<DateTimeOffset>("EffectiveDueAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("effective_due_at");
+
+                    b.Property<DateTimeOffset>("OriginalDueAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("original_due_at");
+
+                    b.Property<Guid?>("PickupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pickup_id");
+
+                    b.Property<Guid>("PolicyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("policy_id");
+
+                    b.Property<int>("PolicyRevision")
+                        .HasColumnType("integer")
+                        .HasColumnName("policy_revision");
+
+                    b.Property<Guid?>("ShipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shipment_id");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("Timezone")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("timezone");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_clock");
+
+                    b.HasIndex("TenantId", "PickupId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_clock_tenant_id_pickup_id")
+                        .HasFilter("pickup_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "PolicyId")
+                        .HasDatabaseName("ix_clock_tenant_id_policy_id");
+
+                    b.HasIndex("TenantId", "ShipmentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_clock_tenant_id_shipment_id")
+                        .HasFilter("shipment_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "ClientId", "PickupId")
+                        .HasDatabaseName("ix_clock_tenant_id_client_id_pickup_id");
+
+                    b.HasIndex("TenantId", "ClientId", "ShipmentId")
+                        .HasDatabaseName("ix_clock_tenant_id_client_id_shipment_id");
+
+                    b.HasIndex("TenantId", "Status", "EffectiveDueAt")
+                        .HasDatabaseName("ix_clock_tenant_id_status_effective_due_at");
+
+                    b.ToTable("clock", "sla", t =>
+                        {
+                            t.HasCheckConstraint("ck_clock_due", "original_due_at >= starts_at AND effective_due_at >= starts_at");
+
+                            t.HasCheckConstraint("ck_clock_due_source", "due_source IN ('policy','window','exception')");
+
+                            t.HasCheckConstraint("ck_clock_status", "status IN ('active','paused','completed','canceled')");
+
+                            t.HasCheckConstraint("ck_clock_target", "(shipment_id IS NULL) <> (pickup_id IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.Volume", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid?>("CurrentMovementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("current_movement_id");
+
+                    b.Property<decimal>("HeightCm")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("height_cm");
+
+                    b.Property<Guid?>("HolderBranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("holder_branch_id");
+
+                    b.Property<Guid?>("HolderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("holder_id");
+
+                    b.Property<string>("HolderKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("holder_kind");
+
+                    b.Property<DateTimeOffset?>("LastMovementAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_movement_at");
+
+                    b.Property<decimal>("LengthCm")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("length_cm");
+
+                    b.Property<int>("Ordinal")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordinal");
+
+                    b.Property<Guid>("ShipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shipment_id");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("state");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.Property<decimal>("WeightKg")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)")
+                        .HasColumnName("weight_kg");
+
+                    b.Property<decimal>("WidthCm")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("width_cm");
+
+                    b.HasKey("Id")
+                        .HasName("pk_volume");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_volume_tenant_id_id");
+
+                    b.HasAlternateKey("TenantId", "ShipmentId", "Id")
+                        .HasName("ak_volume_tenant_id_shipment_id_id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_volume_code");
+
+                    b.HasIndex("TenantId", "BranchId")
+                        .HasDatabaseName("ix_volume_tenant_id_branch_id");
+
+                    b.HasIndex("TenantId", "ClientId", "ShipmentId")
+                        .HasDatabaseName("ix_volume_tenant_id_client_id_shipment_id");
+
+                    b.HasIndex("TenantId", "Id", "CurrentMovementId")
+                        .HasDatabaseName("ix_volume_tenant_id_id_current_movement_id");
+
+                    b.HasIndex("TenantId", "ShipmentId", "Ordinal")
+                        .IsUnique()
+                        .HasDatabaseName("ix_volume_tenant_id_shipment_id_ordinal");
+
+                    b.ToTable("volume", "ops", t =>
+                        {
+                            t.HasCheckConstraint("ck_volume_holder", "holder_kind IN ('none','depot','courier','transfer','recipient','returned','lost')");
+
+                            t.HasCheckConstraint("ck_volume_measures", "ordinal > 0 AND weight_kg > 0 AND length_cm > 0 AND width_cm > 0 AND height_cm > 0");
+
+                            t.HasCheckConstraint("ck_volume_state", "state IN ('no-custody','at-depot','with-courier','in-transfer','delivered','returned','lost')");
+                        });
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.VolumeBranchAccess", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("ActiveHandling")
+                        .HasColumnType("boolean")
+                        .HasColumnName("active_handling");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<DateTimeOffset>("FirstAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_at");
+
+                    b.Property<DateTimeOffset>("LastAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_at");
+
+                    b.Property<Guid>("ShipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shipment_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("VolumeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("volume_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_volume_branch_access");
+
+                    b.HasIndex("TenantId", "BranchId", "ShipmentId")
+                        .HasDatabaseName("ix_volume_branch_access_tenant_id_branch_id_shipment_id");
+
+                    b.HasIndex("TenantId", "ShipmentId", "VolumeId")
+                        .HasDatabaseName("ix_volume_branch_access_tenant_id_shipment_id_volume_id");
+
+                    b.HasIndex("TenantId", "VolumeId", "BranchId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_volume_branch_access_tenant_id_volume_id_branch_id");
+
+                    b.ToTable("volume_branch_access", "ops");
+                });
+
             modelBuilder.Entity("LogiFlow.Api.Modules.Organizacao.Data.Branch", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4083,6 +5461,440 @@ namespace LogiFlow.Api.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_vehicle_branch_tenant_id_branch_id");
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.Movement", b =>
+                {
+                    b.HasOne("LogiFlow.Api.Modules.Acesso.Data.Membership", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ActorId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_movement_membership_tenant_id_actor_id");
+
+                    b.HasOne("LogiFlow.Api.Infrastructure.Data.FileAsset", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "EvidenceId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_movement_file_asset_tenant_id_evidence_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Operacao.Volume", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ShipmentId", "VolumeId")
+                        .HasPrincipalKey("TenantId", "ShipmentId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_movement_volume_tenant_id_shipment_id_volume_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Operacao.Movement", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VolumeId", "ReversesId")
+                        .HasPrincipalKey("TenantId", "VolumeId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_movement_reverses");
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.OperationalDocument", b =>
+                {
+                    b.HasOne("LogiFlow.Api.Infrastructure.Data.FileAsset", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "FileId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_operational_document_file_asset_tenant_id_file_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Operacao.Shipment", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ClientId", "ShipmentId")
+                        .HasPrincipalKey("TenantId", "ClientId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_operational_document_shipment_tenant_id_client_id_shipment_");
+
+                    b.HasOne("LogiFlow.Api.Modules.Operacao.Volume", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ShipmentId", "VolumeId")
+                        .HasPrincipalKey("TenantId", "ShipmentId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_operational_document_volume_tenant_id_shipment_id_volume_id");
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.Pickup", b =>
+                {
+                    b.HasOne("LogiFlow.Api.Modules.Organizacao.Data.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BranchId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pickup_branch_tenant_id_branch_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Organizacao.Data.Client", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ClientId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pickup_client_tenant_id_client_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Cadastros.Courier", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CourierId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_pickup_courier_tenant_id_courier_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Cadastros.ServiceVersion", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ServiceId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pickup_service_version_tenant_id_service_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Tarifas.Tariff", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "TariffId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_pickup_tariff_tenant_id_tariff_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Cadastros.Vehicle", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BranchId", "VehicleId")
+                        .HasPrincipalKey("TenantId", "BranchId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_pickup_vehicle_tenant_id_branch_id_vehicle_id");
+
+                    b.OwnsOne("LogiFlow.Api.Infrastructure.Data.Address", "OriginAddress", b1 =>
+                        {
+                            b1.Property<Guid>("PickupId");
+
+                            b1.Property<string>("Cep")
+                                .IsRequired();
+
+                            b1.Property<string>("Complement");
+
+                            b1.Property<string>("District")
+                                .IsRequired();
+
+                            b1.Property<string>("IbgeCode");
+
+                            b1.Property<decimal?>("Lat");
+
+                            b1.Property<decimal?>("Lng");
+
+                            b1.Property<string>("Municipality")
+                                .IsRequired();
+
+                            b1.Property<string>("Number")
+                                .IsRequired();
+
+                            b1.Property<string>("Street")
+                                .IsRequired();
+
+                            b1.Property<string>("Uf")
+                                .IsRequired();
+
+                            b1.HasKey("PickupId");
+
+                            b1.ToTable("pickup", "ops");
+
+                            b1
+                                .ToJson("origin_address")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PickupId")
+                                .HasConstraintName("fk_pickup_pickup_id");
+                        });
+
+                    b.Navigation("OriginAddress")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.PickupEvent", b =>
+                {
+                    b.HasOne("LogiFlow.Api.Modules.Acesso.Data.Membership", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ActorId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_pickup_event_membership_tenant_id_actor_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Operacao.Pickup", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ClientId", "PickupId")
+                        .HasPrincipalKey("TenantId", "ClientId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pickup_event_pickup_tenant_id_client_id_pickup_id");
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.PickupShipment", b =>
+                {
+                    b.HasOne("LogiFlow.Api.Modules.Operacao.Pickup", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ClientId", "PickupId")
+                        .HasPrincipalKey("TenantId", "ClientId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pickup_shipment_pickup_tenant_id_client_id_pickup_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Operacao.Shipment", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ClientId", "ShipmentId")
+                        .HasPrincipalKey("TenantId", "ClientId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pickup_shipment_shipment_tenant_id_client_id_shipment_id");
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.RouteReservation", b =>
+                {
+                    b.HasOne("LogiFlow.Api.Modules.Organizacao.Data.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BranchId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_route_reservation_branch_tenant_id_branch_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Operacao.Pickup", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "PickupId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_route_reservation_pickup_tenant_id_pickup_id");
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.Shipment", b =>
+                {
+                    b.HasOne("LogiFlow.Api.Modules.Cadastros.Area", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "AreaId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_shipment_area_tenant_id_area_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Organizacao.Data.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BranchId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_shipment_branch_tenant_id_branch_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Organizacao.Data.Client", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ClientId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_shipment_client_tenant_id_client_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Tarifas.QuoteSnapshot", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "PriceSnapshotId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_shipment_quote_snapshot_tenant_id_price_snapshot_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Cadastros.ServiceVersion", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ServiceId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_shipment_service_version_tenant_id_service_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Cadastros.Recipient", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ClientId", "RecipientId")
+                        .HasPrincipalKey("TenantId", "ClientId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_shipment_recipient_tenant_id_client_id_recipient_id");
+
+                    b.OwnsOne("LogiFlow.Api.Infrastructure.Data.Address", "DestinationAddress", b1 =>
+                        {
+                            b1.Property<Guid>("ShipmentId");
+
+                            b1.Property<string>("Cep")
+                                .IsRequired();
+
+                            b1.Property<string>("Complement");
+
+                            b1.Property<string>("District")
+                                .IsRequired();
+
+                            b1.Property<string>("IbgeCode");
+
+                            b1.Property<decimal?>("Lat");
+
+                            b1.Property<decimal?>("Lng");
+
+                            b1.Property<string>("Municipality")
+                                .IsRequired();
+
+                            b1.Property<string>("Number")
+                                .IsRequired();
+
+                            b1.Property<string>("Street")
+                                .IsRequired();
+
+                            b1.Property<string>("Uf")
+                                .IsRequired();
+
+                            b1.HasKey("ShipmentId");
+
+                            b1.ToTable("shipment", "ops");
+
+                            b1
+                                .ToJson("destination_address")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ShipmentId")
+                                .HasConstraintName("fk_shipment_shipment_id");
+                        });
+
+                    b.OwnsOne("LogiFlow.Api.Infrastructure.Data.Address", "OriginAddress", b1 =>
+                        {
+                            b1.Property<Guid>("ShipmentId");
+
+                            b1.Property<string>("Cep")
+                                .IsRequired();
+
+                            b1.Property<string>("Complement");
+
+                            b1.Property<string>("District")
+                                .IsRequired();
+
+                            b1.Property<string>("IbgeCode");
+
+                            b1.Property<decimal?>("Lat");
+
+                            b1.Property<decimal?>("Lng");
+
+                            b1.Property<string>("Municipality")
+                                .IsRequired();
+
+                            b1.Property<string>("Number")
+                                .IsRequired();
+
+                            b1.Property<string>("Street")
+                                .IsRequired();
+
+                            b1.Property<string>("Uf")
+                                .IsRequired();
+
+                            b1.HasKey("ShipmentId");
+
+                            b1.ToTable("shipment", "ops");
+
+                            b1
+                                .ToJson("origin_address")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ShipmentId")
+                                .HasConstraintName("fk_shipment_shipment_id");
+                        });
+
+                    b.Navigation("DestinationAddress")
+                        .IsRequired();
+
+                    b.Navigation("OriginAddress")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.ShipmentEvent", b =>
+                {
+                    b.HasOne("LogiFlow.Api.Modules.Acesso.Data.Membership", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ActorId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_shipment_event_membership_tenant_id_actor_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Operacao.Shipment", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ClientId", "ShipmentId")
+                        .HasPrincipalKey("TenantId", "ClientId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_shipment_event_shipment_tenant_id_client_id_shipment_id");
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.SlaClock", b =>
+                {
+                    b.HasOne("LogiFlow.Api.Modules.Cadastros.SlaPolicy", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "PolicyId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_clock_policy_tenant_id_policy_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Operacao.Pickup", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ClientId", "PickupId")
+                        .HasPrincipalKey("TenantId", "ClientId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_clock_pickup_tenant_id_client_id_pickup_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Operacao.Shipment", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ClientId", "ShipmentId")
+                        .HasPrincipalKey("TenantId", "ClientId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_clock_shipment_tenant_id_client_id_shipment_id");
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.Volume", b =>
+                {
+                    b.HasOne("LogiFlow.Api.Modules.Organizacao.Data.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BranchId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_volume_branch_tenant_id_branch_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Operacao.Shipment", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ClientId", "ShipmentId")
+                        .HasPrincipalKey("TenantId", "ClientId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_volume_shipment_tenant_id_client_id_shipment_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Operacao.Movement", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "Id", "CurrentMovementId")
+                        .HasPrincipalKey("TenantId", "VolumeId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_volume_current_movement");
+                });
+
+            modelBuilder.Entity("LogiFlow.Api.Modules.Operacao.VolumeBranchAccess", b =>
+                {
+                    b.HasOne("LogiFlow.Api.Modules.Organizacao.Data.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BranchId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_volume_branch_access_branch_tenant_id_branch_id");
+
+                    b.HasOne("LogiFlow.Api.Modules.Operacao.Volume", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ShipmentId", "VolumeId")
+                        .HasPrincipalKey("TenantId", "ShipmentId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_volume_branch_access_volume_tenant_id_shipment_id_volume_id");
                 });
 
             modelBuilder.Entity("LogiFlow.Api.Modules.Organizacao.Data.Branch", b =>
