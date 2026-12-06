@@ -71,6 +71,9 @@ export const jobKinds: Record<string, string> = {
   'documentos.lote': 'Documentos em lote',
   'coletas.lote': 'Coletas em lote',
   'encomendas.lote': 'Encomendas em lote',
+  // PK-06 · M08
+  'importacoes.validar': 'Validação de planilha',
+  'importacoes.aplicar': 'Aplicação de planilha',
 };
 
 export const jobKindLabel = (k: string): string => jobKinds[k] ?? k;

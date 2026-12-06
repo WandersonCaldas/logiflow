@@ -117,6 +117,14 @@ clientNav.splice(1, 0, {
   ],
 });
 // ---- fim PK-04 ----
+// ---- PK-06 · Importações (M08) ----
+adminNav
+  .find((g) => g.id === 'operacao')
+  ?.items.push({ label: 'Importações', to: '/admin/operacao/importacoes', icon: 'upload', any: ['importacoes.read'], searchable: true });
+clientNav
+  .find((g) => g.id === 'operacao')
+  ?.items.push({ label: 'Importar', to: '/cliente/importacoes', icon: 'upload', any: ['importacoes.read-client'], searchable: true });
+// ---- fim PK-06 ----
 
 export interface HeaderLinks {
   notifications: { to: string; cap: string };

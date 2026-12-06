@@ -15,6 +15,7 @@ public static class ModuleRegistry
         Auditoria.AuditoriaModule.Add(services); // PK-12
         Tarifas.TarifasModule.Add(services); // PK-05
         Operacao.OperacaoModule.Add(services); // PK-04
+        Importacoes.ImportacoesModule.Add(services); // PK-06
     }
 
     /// <summary>
@@ -28,6 +29,7 @@ public static class ModuleRegistry
         Cadastros.CadastrosModule.AddPrivacyExtensions(services); // PK-03
         Tarifas.TarifasModule.AddPrivacyExtensions(services); // PK-05
         Operacao.OperacaoModule.AddPrivacyExtensions(services); // PK-04
+        Importacoes.ImportacoesModule.AddPrivacyExtensions(services); // PK-06
     }
 
     /// <summary>Comandos de container por módulo (Commands.Register).</summary>
